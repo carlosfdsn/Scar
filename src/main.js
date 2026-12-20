@@ -1,0 +1,98 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {Store,Engine,specialties,inspect} from './core.js';
+const base=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const dataDir=process.env.LUTIC_DATA_DIR||path.join(os.homedir(),'.lutic');
+const store=new Store(path.join(dataDir,'state.json'));await store.init();
+const engine=new Engine(store);
+const token=crypto.randomBytes(24).toString('hex');
+const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));};
+const server=http.createServer(async(req,res)=>{
+ try{
+  const url=new URL(req.url,'http://localhost');
+  if(url.pathname.startsWith('/api/')){
+   if(req.headers['x-lutic-token']!==token)return send(res,403,{error:'Sessão inválida.'});
+   const d=store.data;
+   if(req.method==='GET'&&url.pathname==='/api/state')return send(res,200,{...d,specialties});
+   if(req.method!=='POST')return send(res,405,{error:'Método inválido.'});
+   let body='';for await(const chunk of req){body+=chunk;if(body.length>14000000)throw Error('Solicitação muito grande.');}
+   const b=JSON.parse(body||'{}');
+   if(url.pathname==='/api/task'){
+    const input=String(b.input||'').trim().slice(0,4000);if(!input)throw Error('Escreva uma solicitação.');
+    const t=await engine.submit(input);
+    d.chats.unshift({id:crypto.randomUUID(),thread:b.thread&&d.chats.some(c=>c.id===b.thread||c.thread===b.thread)?b.thread:null,text:input,taskId:t.id,created:new Date().toISOString()});
+    if(!d.chats[0].thread)d.chats[0].thread=d.chats[0].id;
+   }else if(url.pathname==='/api/attachment'){
+    if(!d.workspace)throw Error('Selecione uma pasta em Computer.');
+    const name=String(b.name||'');if(!name||path.basename(name)!==name||/[\\\\/]/.test(name)||name==='.'||name==='..')throw Error('Nome inválido.');
+    const bytes=Buffer.from(String(b.base64||''),'base64');if(bytes.length>10000000)throw Error('Arquivo excede 10 MB.');
+    await fs.writeFile(path.join(d.workspace,name),bytes,{flag:'wx'});
+    d.notifications.unshift({id:crypto.randomUUID(),text:'Arquivo anexado à pasta: '+name,read:false});
+   }else if(url.pathname==='/api/workspace'){
+    const root=path.resolve(String(b.path||''));if(!b.path||!(await fs.stat(root)).isDirectory())throw Error('Informe uma pasta existente.');
+    d.workspace=root;
+   }else if(url.pathname==='/api/theme'){d.theme=b.theme==='light'?'light':'dark';
+   }else if(url.pathname==='/api/memory'){
+    const text=String(b.text||'').trim().slice(0,4000);if(!text)throw Error('Memória vazia.');
+    d.memory.unshift({id:crypto.randomUUID(),text,created:new Date().toISOString()});
+   }else if(url.pathname==='/api/memory/delete'){d.memory=d.memory.filter(m=>m.id!==b.id);
+   }else if(url.pathname==='/api/task/stop'){engine.stop(b.id);
+   }else if(url.pathname==='/api/task/resume'){
+    const t=d.tasks.find(t=>t.id===b.id);if(!t||!['paused','failed'].includes(t.status))throw Error('Tarefa indisponível.');
+    t.error='';engine.execute(t);
+   }else if(url.pathname==='/api/schedule'){
+    const input=String(b.input||'').trim();const minutes=Number(b.minutes);
+    if(!input||!Number.isInteger(minutes)||minutes<1)throw Error('Informe uma tarefa e intervalo em minutos.');
+    d.schedules.push({id:crypto.randomUUID(),input,minutes,condition:String(b.condition||'').trim(),workspace:d.workspace,next:Date.now()+minutes*60000,enabled:true});
+   }else if(url.pathname==='/api/schedule/toggle'){
+    const s=d.schedules.find(x=>x.id===b.id);if(s){s.enabled=!s.enabled;s.next=Date.now()+s.minutes*60000;}
+   }else if(url.pathname==='/api/shutdown'){
+    if(engine.running.size)throw Error('Interrompa as tarefas em execução antes de encerrar.');
+    await store.save();send(res,200,{ok:true});setTimeout(()=>server.close(()=>process.exit(0)),100);return;
+   }else if(url.pathname==='/api/notifications/read'){d.notifications.forEach(n=>n.read=true);
+   }else if(url.pathname==='/api/project'){
+    if(!d.workspace)throw Error('Selecione uma pasta em Computer.');
+    const name=String(b.name||'').trim();if(!name)throw Error('Informe um nome.');
+    d.projects.unshift({id:crypto.randomUUID(),name,workspace:d.workspace});
+   }else throw Error('Ação desconhecida.');
+   await store.save();return send(res,200,{ok:true});
+  }
+  const files={'/':'index.html','/app.js':'app.js','/style.css':'style.css'};
+  const file=files[url.pathname];if(!file){res.writeHead(404);return res.end();}
+  let content=await fs.readFile(path.join(base,'public',file),'utf8');
+  if(file==='index.html')content=content.replace('__TOKEN__',token);
+  res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});res.end(content);
+ }catch(e){send(res,400,{error:e.message});}
+});
+let ticking=false;
+setInterval(async()=>{if(ticking)return;ticking=true;try{
+ for(const s of store.data.schedules){if(s.enabled&&s.next<=Date.now()){
+  s.next=Date.now()+s.minutes*60000;
+  let ready=true;if(s.condition){try{const {within}=await import('./core.js');await fs.access(within(s.workspace,s.condition));}catch{ready=false;}}
+  if(ready)await engine.submit(s.input,s.workspace??store.data.workspace);
+  await store.save();
+ }}
+}catch(e){console.error(e);}finally{ticking=false;}},5000).unref();
+function openDesktop(address){
+ if(process.argv.includes('--open')){
+  import('node:child_process').then(({spawn})=>{
+   const edge=path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Microsoft','Edge','Application','msedge.exe');
+   const child=spawn(edge,['--app='+address,'--user-data-dir='+path.join(dataDir,'desktop-profile')],{detached:true,stdio:'ignore',windowsHide:true});
+   child.on('error',()=>console.log('Abra '+address+' no navegador.'));child.unref();
+  });
+ }
+}
+const port=Number(process.env.LUTIC_PORT||(process.argv.includes('--open')?43127:0));
+server.on('error',e=>{
+ if(e.code==='EADDRINUSE'&&process.argv.includes('--open')){openDesktop('http://127.0.0.1:'+port);process.exitCode=0;}
+ else{console.error(e);process.exitCode=1;}
+});
+server.listen(port,'127.0.0.1',()=>{
+ const address='http://127.0.0.1:'+server.address().port;
+ console.log('LUTIC: '+address);
+ openDesktop(address);
+});

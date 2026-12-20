@@ -9,6 +9,20 @@ test('planejamento seleciona capacidades locais',()=>{
  assert.equal(plan('Crie um site chamado exemplo').kind,'create');
  assert.equal(plan('Mostre memórias').kind,'recall');
  assert.equal(plan('Olá').kind,'help');
+ assert.equal(plan('Pode criar um site chamado exemplo').kind,'create');
+ assert.equal(plan('Crie um site e depois compacte o site').kind,'sequence');
+});
+test('sequência usa o resultado da etapa anterior',async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'lutic-sequence-'));
+ try{
+  const store=new Store(path.join(dir,'state.json'));await store.init();store.data.workspace=dir;
+  const engine=new Engine(store);
+  const t=await engine.submit('Crie um site de lista de tarefas chamado tarefas e depois verifique o site');
+  for(let i=0;i<300&&['queued','running'].includes(t.status);i++)await new Promise(r=>setTimeout(r,20));
+  assert.equal(t.status,'done',t.error);
+  assert.equal(t.children.length,2);
+  assert.ok((await fs.stat(path.join(dir,'tarefas','app.js'))).isFile());
+ }finally{await fs.rm(dir,{recursive:true,force:true});}
 });
 test('tarefas criam arquivos e memória persistente',async()=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'lutic-test-'));

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {validatePlan} from './planner.js';
+import {buildSite} from './builder.js';
 const run = promisify(execFile);
 export const specialties = [
  ['Purple','Planejamento','#a78bfa'],['Blue','Análise','#60a5fa'],['Green','Arquivos','#34d399'],
@@ -21,6 +22,11 @@ export class Store {
 }
 export function plan(input){
  const s=input.trim(), l=s.toLowerCase();
+ const steps=s.split(/\s+(?:e depois|depois|em seguida|a seguir)\s*[, :]?\s*/i).filter(Boolean);
+ if(steps.length>1&&steps.length<=5)return {kind:'sequence',roles:[...new Set(['Purple','Silver',...steps.flatMap(s=>plan(s).roles)])],steps};
+ if(/^(qual|quais|o que)\b.*(lembra|memória|memoria|prefiro|preferência|preferencia|sobre mim)/i.test(s))return {kind:'recall',roles:['Purple','Blue']};
+ if(/^(por favor[, ]+|pode(?:ria)?\s+|quero que (?:voc[eê]\s+)?|faça o favor de\s+)/i.test(s))
+  return plan(s.replace(/^(por favor[, ]+|pode(?:ria)?\s+|quero que (?:voc[eê]\s+)?|faça o favor de\s+)/i,''));
  if(/^(diagnosticar|diagnostique|diagnostico)\b/.test(l))return {kind:'diagnose',roles:['Red','Blue','Silver']};
  if(/^(redigir|redija)\s*:/i.test(s))return {kind:'draft',roles:['Pink','Purple']};
  if(/^(verificar|verifique)\s+/.test(l))return {kind:'verify',roles:['Silver','Green']};
@@ -28,7 +34,7 @@ export function plan(input){
  if(/^(ler|leia|resumir|resuma)\s+(o |a )?(arquivo|documento|planilha)\b/.test(l)&&s.includes('"'))return {kind:'read',roles:['Blue','Teal','Silver']};
  if(/^(consultar|consulte|mostrar|mostre|listar|liste).*mem[oó]rias/.test(l)) return {kind:'recall',roles:['Purple','Blue']};
  if(/^(listar|liste|list|arquivos|analisar|analise|resumir|resuma)/.test(l)) return {kind:'inspect',roles:['Blue','Green','Silver']};
- if(/^(criar|crie|create|gerar|gere)/.test(l)&&/(site|página|pagina|projeto|project)/.test(l)) return {kind:'create',roles:['Purple','Indigo','Silver']};
+ if(/^(criar|crie|create|gerar|gere|monte|montar|construa)/.test(l)&&/(site|página|pagina|projeto|project|portfolio|portfólio|app de tarefas|lista de tarefas)/.test(l)) return {kind:'create',roles:['Purple','Indigo','Silver']};
  if(/^(compactar|compacte|zip)/.test(l)) return {kind:'zip',roles:['Green','Silver']};
  if(/^(descompactar|descompacte|extrair|extraia)/.test(l)) return {kind:'unzip',roles:['Green','Silver']};
  if(/^(lembrar|lembre|memorizar)/.test(l)) return {kind:'remember',roles:['Purple']};
@@ -54,6 +60,11 @@ export class Engine{
   const key=crypto.createHash('sha256').update(JSON.stringify([input.trim().toLowerCase(),workspace])).digest('hex');
   const duplicate=d.tasks.find(t=>t.key===key&&['running','queued'].includes(t.status));
   if(duplicate)return duplicate;
+  const previous=d.tasks.find(t=>t.key===key&&t.status==='done'&&['create','remember'].includes(p.kind));
+  if(previous){
+   if(p.kind==='remember'&&d.memory.some(m=>m.text===previous.input.replace(/^\S+\s*/,'')))return previous;
+   if(p.kind==='create'&&previous.artifact){try{await fs.access(previous.artifact);return previous;}catch{}}
+  }
   const t={id:crypto.randomUUID(),input,key,workspace,...p,status:'queued',created:new Date().toISOString(),logs:[]};
   d.tasks.unshift(t);await this.store.save();this.execute(t);return t;
  }
@@ -63,11 +74,27 @@ export class Engine{
   t.status='running';t.logs.push('Planejamento concluído.');await this.store.save();
   const d=this.store.data;
   try{
-   const root=t.workspace??d.workspace;
+   const root=t.workspace||d.workspace;
    if(['inspect','create','zip','unzip','read','script','diagnose','verify'].includes(t.kind)&&!root)throw Error('Selecione uma pasta em Computer.');
    if(root)await fs.access(root);
    if(controller.signal.aborted)throw Error('Tarefa interrompida.');
-   if(t.kind==='inspect'){
+   if(t.kind==='sequence'){
+    const results=[];let artifact='';
+    for(const raw of t.steps){
+     let input=raw.replace(/^[, :]+/,'').trim();
+     if(artifact&&/^(compacte|compactar|verifique|verificar)\s+(o site|a pasta|o projeto|isso|ele|ela)\b/i.test(input))
+      input=input.replace(/(o site|a pasta|o projeto|isso|ele|ela)\b/i,'"'+path.relative(root,artifact)+'"');
+     const p=validatePlan(plan(input));if(p.kind==='sequence')throw Error('Sequência aninhada não suportada.');
+     const child={id:crypto.randomUUID(),input,workspace:root,...p,status:'queued',logs:[]};
+     const abort=()=>this.stop(child.id);controller.signal.addEventListener('abort',abort,{once:true});
+     if(controller.signal.aborted)throw Error('Tarefa interrompida.');
+     await this.execute(child);controller.signal.removeEventListener('abort',abort);
+     (t.children??=[]).push(child);results.push(input+'\n'+(child.result||child.error||''));
+     t.result=results.join('\n\n');if(child.artifact){artifact=child.artifact;t.artifact=artifact;}
+     if(child.status!=='done')throw Error(child.error||'Etapa interrompida.');
+     if(controller.signal.aborted)throw Error('Tarefa interrompida.');
+    }
+   }else if(t.kind==='inspect'){
     const r=await inspect(root);t.result=JSON.stringify(r,null,2);
    }else if(t.kind==='diagnose'){
     const r=await inspect(root);
@@ -94,13 +121,14 @@ export class Engine{
     t.result=(result.stdout+'\n'+result.stderr).trim()||'Comando concluído com código 0.';
    }else if(t.kind==='create'){
     const name=t.input.match(/(?:chamad[oa]|nomead[oa])\s+([\w-]+)/i)?.[1]||'site-'+t.id.slice(0,8);
-    const dest=within(root,name);await fs.mkdir(dest);
-    const title=name.replace(/[-_]/g,' ');
-    await fs.writeFile(path.join(dest,'index.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="stylesheet" href="style.css"><main><h1>'+title+'</h1><p>Seu novo projeto está pronto.</p></main></html>');
-    await fs.writeFile(path.join(dest,'style.css'),'body{font:18px system-ui;background:#171321;color:#f5efff;display:grid;place-items:center;min-height:95vh}main{padding:3rem;border:1px solid #7058a0;border-radius:20px}');
-    await fs.access(path.join(dest,'index.html'));t.result='Site criado em '+dest;
+    const dest=within(root,name);await buildSite(root,name,t.input);
+    t.artifact=dest;t.result='Site criado em '+dest;
    }else if(t.kind==='recall'){
-    t.result=d.memory.length?d.memory.map(m=>m.text).join('\n'):'Nenhuma memória salva.';
+    const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const words=normalize(t.input).split(/\W+/).filter(w=>w.length>3&&!['mostre','listar','liste','consultar','consulte','memorias','qual','quais','lembra','sobre','prefiro','preferencia'].includes(w));
+    const ranked=d.memory.map(m=>({m,score:words.filter(w=>normalize(m.text).includes(w)).length})).sort((a,b)=>b.score-a.score);
+    const matches=words.length?ranked.filter(x=>x.score>0):ranked;
+    t.result=matches.length?matches.map(x=>x.m.text).join('\n'):'Nenhuma memória correspondente encontrada.';
    }else if(t.kind==='remember'){
     const value=t.input.replace(/^\S+\s*/,'');if(!value)throw Error('Informe o que deseja lembrar.');
     d.memory.unshift({id:crypto.randomUUID(),text:value,created:new Date().toISOString()});t.result='Memória salva.';

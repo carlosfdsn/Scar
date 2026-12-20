@@ -8,6 +8,10 @@ import {Store,Engine,specialties,inspect} from './core.js';
 const base=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dataDir=process.env.LUTIC_DATA_DIR||path.join(os.homedir(),'.lutic');
 const store=new Store(path.join(dataDir,'state.json'));await store.init();
+if(!store.data.workspace){
+ const workspace=path.join(dataDir,'workspace');
+ await fs.mkdir(workspace,{recursive:true});store.data.workspace=workspace;await store.save();
+}
 const engine=new Engine(store);
 const token=crypto.randomBytes(24).toString('hex');
 const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));};
@@ -61,7 +65,7 @@ const server=http.createServer(async(req,res)=>{
    }else throw Error('Ação desconhecida.');
    await store.save();return send(res,200,{ok:true});
   }
-  const files={'/':'index.html','/app.js':'app.js','/style.css':'style.css'};
+  const files={'/':'index.html','/app.js':'app.js','/orb.js':'orb.js','/style.css':'style.css'};
   const file=files[url.pathname];if(!file){res.writeHead(404);return res.end();}
   let content=await fs.readFile(path.join(base,'public',file),'utf8');
   if(file==='index.html')content=content.replace('__TOKEN__',token);

@@ -16,6 +16,9 @@ test('servidor entrega interface e executa uma tarefa local',async()=>{
   const html=await (await fetch(address)).text();assert.match(html,/LUTIC/);
   const token=html.match(/name="lutic-token" content="([^"]+)"/)[1];
   const headers={'x-lutic-token':token,'content-type':'application/json'};
+  const initial=await (await fetch(address+'/api/state',{headers})).json();
+  assert.equal(initial.workspace,path.join(dir,'workspace'));
+  assert.ok((await fs.stat(initial.workspace)).isDirectory());
   const post=(route,body)=>fetch(address+'/api/'+route,{method:'POST',headers,body:JSON.stringify(body)});
   assert.equal((await post('workspace',{path:dir})).status,200);
   assert.equal((await post('task',{input:'Crie um site chamado exemplo'})).status,200);

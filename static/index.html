@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>Cater · Local command companion</title>
+  <link rel="icon" type="image/png" href="/static/sprites/cater-logo.png?v=3">
+  <link rel="apple-touch-icon" href="/static/sprites/cater-logo.png?v=3">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="/static/sprites/cater-higgsfield.webp?v=1" type="image/webp"><img src="/static/sprites/cater-logo.png?v=3" alt="Rosto do Cater"></picture></span><span>Cater<small data-i18n="brand">COMPANHEIRO LOCAL</small></span></div>
+      <button id="new-conversation" class="new-conversation" type="button"><span>＋</span><span data-i18n="newChat">Nova conversa</span></button>
+      <button id="memory-open" class="memory-open" type="button"><span>◌</span><span data-i18n="memoryGraph">Grafo de memórias</span></button>
+      <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
+      <div class="side-section"><div class="section-heading" data-i18n="shortcuts">ATALHOS</div><div id="shortcuts"></div></div>
+      <div class="side-section history-section"><div class="section-heading" data-i18n="history">COMANDOS RECENTES</div><div id="history" class="history"></div></div>
+      <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" title="Alternar tema" aria-label="Alternar tema">◐</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral">☰</button><span data-i18n="topbar">SEU ESPAÇO DE TRABALHO, A UM COMANDO</span><span class="top-right"><label class="language-picker"><span data-i18n="language">IDIOMA</span><select id="language" aria-label="Idioma"><option value="pt">Português</option><option value="en">English</option></select></label>⌘ <kbd>K</kbd></span></header>
+      <div class="hero">
+        <div class="mascot-wrap"><div class="mascot-halo"></div><div class="cat-stage"><img id="mascot" src="/static/sprites/idle.svg?v=eyes2" alt="Cater"><svg class="eye-overlay" viewBox="0 0 24 22" aria-hidden="true"><g id="cat-eyes" fill="#292726"><rect x="6" y="8" width="2" height="2"/><rect x="13" y="8" width="2" height="2"/></g></svg></div><span class="mascot-shadow"></span></div>
+        <div class="intro"><div class="eyebrow"><span class="red-dot"></span> <span data-i18n="ready">PRONTO PARA AJUDAR</span></div>
+        <h1><span data-i18n="headline1">O que posso fazer</span><br><em data-i18n="headline2">por você?</em></h1>
+        <p class="subtitle" data-i18n="subtitle">Arquivos, projetos e tarefas do dia a dia. É só pedir.</p></div>
+        <section id="conversation" class="conversation" aria-live="polite"></section>
+        <form id="command-form" class="command-bar">
+          <span class="prompt-icon">›</span>
+          <input id="command" autocomplete="off" spellcheck="false" aria-label="Comando" placeholder="Tente ‘estado’ ou ‘descompactar recente’">
+          <button type="submit" aria-label="Executar comando">↗</button>
+        </form>
+        <div class="hint"><span data-i18n="enter">ENTER PARA ENVIAR</span><span><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="historyHint">HISTÓRICO</span></span></div>
+        <div class="suggestions"><div class="suggestions-label" data-i18n="suggestions">EXPERIMENTE</div><div class="suggestion-grid"><button data-command="status"><span>◴</span><b data-i18n="statusLabel">Estado do sistema</b><small data-i18n="statusDesc">Veja seu computador</small></button><button data-command="unzip recent"><span>▣</span><b data-i18n="unzipLabel">Descompactar recente</b><small data-i18n="unzipDesc">Extraia o último arquivo</small></button><button data-command="organize downloads"><span>▤</span><b data-i18n="organizeLabel">Organizar Downloads</b><small data-i18n="organizeDesc">Arrume seus arquivos</small></button><button data-command="help"><span>⌘</span><b data-i18n="helpLabel">Todos os comandos</b><small data-i18n="helpDesc">Veja o que posso fazer</small></button></div></div>
+      </div>
+      <div id="events" class="events"></div>
+      <footer><span data-i18n="footer1">FEITO PARA AS PEQUENAS TAREFAS DO DIA</span> <span>●</span> <span data-i18n="footer2">SEM NUVEM. SEM ADIVINHAÇÃO.</span></footer>
+    </main>
+  </div>
+  <section id="memory-panel" class="memory-panel hidden" role="dialog" aria-modal="true" aria-labelledby="memory-title">
+    <div class="memory-window">
+      <header class="memory-header"><div><small data-i18n="memoryLabel">MEMÓRIA LOCAL</small><h2 id="memory-title" data-i18n="memoryGraph">Grafo de memórias</h2></div><button id="memory-close" type="button" aria-label="Fechar">×</button></header>
+      <p id="memory-summary" class="memory-summary"></p>
+      <label class="memory-search"><span>⌕</span><input id="memory-query" type="search" autocomplete="off" data-placeholder-pt="Buscar nas memórias" data-placeholder-en="Search memories" placeholder="Buscar nas memórias"></label>
+      <div class="memory-body"><div id="memory-graph" class="memory-graph" aria-label="Grafo de memórias"></div><div id="memory-detail" class="memory-detail"></div></div>
+    </div>
+  </section>
+  <script src="/static/vendor/d3.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

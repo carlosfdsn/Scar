@@ -1,8 +1,9 @@
 __pycache__/
 *.pyc
-.lutic/
-.work/
 *.sqlite3
 *.sqlite3-*
 *.exe
 node_modules/
+.venv/
+.cater/
+.tmp/

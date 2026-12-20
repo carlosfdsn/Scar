@@ -5,6 +5,8 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {Store,Engine,specialties,inspect} from './core.js';
+import {skillStats,link} from './cognition.js';
+import {initObserver,inventory,applyInventory} from './observer.js';
 const base=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dataDir=process.env.LUTIC_DATA_DIR||path.join(os.homedir(),'.lutic');
 const store=new Store(path.join(dataDir,'state.json'));await store.init();
@@ -13,6 +15,24 @@ if(!store.data.workspace){
  await fs.mkdir(workspace,{recursive:true});store.data.workspace=workspace;await store.save();
 }
 const engine=new Engine(store);
+initObserver(store.data);
+store.data.observer.applicationRoot=base;
+let observing=false;
+async function observe(){
+ const d=store.data,o=initObserver(d),root=d.workspace;
+ if(observing||!o.enabled||!root)return;
+ observing=true;
+ try{
+  let changed=false;
+  for(const source of new Set([root,base])){
+   const result=await inventory(source);
+   if(!o.enabled||d.workspace!==root)return;
+   changed=applyInventory(d,source,result)||changed;
+  }
+  if(changed)await store.save();
+ }catch(e){o.error=e.message;await store.save();}
+ finally{observing=false;}
+}
 const token=crypto.randomBytes(24).toString('hex');
 const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));};
 const server=http.createServer(async(req,res)=>{
@@ -21,7 +41,7 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/')){
    if(req.headers['x-lutic-token']!==token)return send(res,403,{error:'Sessão inválida.'});
    const d=store.data;
-   if(req.method==='GET'&&url.pathname==='/api/state')return send(res,200,{...d,specialties});
+   if(req.method==='GET'&&url.pathname==='/api/state')return send(res,200,{...d,specialties,skillStats:skillStats(d)});
    if(req.method!=='POST')return send(res,405,{error:'Método inválido.'});
    let body='';for await(const chunk of req){body+=chunk;if(body.length>14000000)throw Error('Solicitação muito grande.');}
    const b=JSON.parse(body||'{}');
@@ -39,11 +59,22 @@ const server=http.createServer(async(req,res)=>{
    }else if(url.pathname==='/api/workspace'){
     const root=path.resolve(String(b.path||''));if(!b.path||!(await fs.stat(root)).isDirectory())throw Error('Informe uma pasta existente.');
     d.workspace=root;
+    setTimeout(()=>observe().catch(console.error),0);
+   }else if(url.pathname==='/api/observer'){
+    d.observer.enabled=b.enabled===true;
+    if(d.observer.enabled)setTimeout(()=>observe().catch(console.error),0);
+   }else if(url.pathname==='/api/observer/scan'){
+    if(!d.observer.enabled)throw Error('Ative a observação primeiro.');
+    await observe();
    }else if(url.pathname==='/api/theme'){d.theme=b.theme==='light'?'light':'dark';
    }else if(url.pathname==='/api/memory'){
     const text=String(b.text||'').trim().slice(0,4000);if(!text)throw Error('Memória vazia.');
     d.memory.unshift({id:crypto.randomUUID(),text,created:new Date().toISOString()});
-   }else if(url.pathname==='/api/memory/delete'){d.memory=d.memory.filter(m=>m.id!==b.id);
+   }else if(url.pathname==='/api/memory/delete'){d.memory=d.memory.filter(m=>m.id!==b.id);d.cognition.edges=d.cognition.edges.filter(e=>e.from!==b.id&&e.to!==b.id);
+   }else if(url.pathname==='/api/memory/link'){link(d,b.from,b.to);
+   }else if(url.pathname==='/api/feedback'){
+    const t=d.tasks.find(x=>x.id===b.id&&['done','failed'].includes(x.status));if(!t)throw Error('Tarefa indisponível.');
+    d.cognition.feedback=d.cognition.feedback.filter(f=>f.taskId!==t.id);d.cognition.feedback.push({taskId:t.id,good:b.good===true});
    }else if(url.pathname==='/api/task/stop'){engine.stop(b.id);
    }else if(url.pathname==='/api/task/resume'){
     const t=d.tasks.find(t=>t.id===b.id);if(!t||!['paused','failed'].includes(t.status))throw Error('Tarefa indisponível.');
@@ -98,5 +129,7 @@ server.on('error',e=>{
 server.listen(port,'127.0.0.1',()=>{
  const address='http://127.0.0.1:'+server.address().port;
  console.log('LUTIC: '+address);
+ observe().catch(console.error);
+ setInterval(()=>observe().catch(console.error),30000).unref();
  openDesktop(address);
 });

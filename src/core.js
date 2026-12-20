@@ -5,6 +5,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {validatePlan} from './planner.js';
 import {buildSite} from './builder.js';
+import {learnExecution} from './observer.js';
+import {initCognition,retrieve,link,recordOutcome,contradictions,normalize,skillStats,connection} from './cognition.js';
 const run = promisify(execFile);
 export const specialties = [
  ['Purple','Planejamento','#a78bfa'],['Blue','Análise','#60a5fa'],['Green','Arquivos','#34d399'],
@@ -17,11 +19,25 @@ export class Store {
   try {this.data=JSON.parse(await fs.readFile(this.file,'utf8'));}
   catch(e){if(e.code!=='ENOENT') throw e;this.data={theme:'dark',workspace:'',memory:[],tasks:[],projects:[],schedules:[],chats:[],notifications:[]};}
   for(const t of this.data.tasks) if(t.status==='running') t.status='paused';
+  initCognition(this.data);
  }
- save(){const job=this.queue.then(async()=>{await fs.mkdir(path.dirname(this.file),{recursive:true});await fs.writeFile(this.file+'.tmp',JSON.stringify(this.data,null,2));await fs.rename(this.file+'.tmp',this.file);});this.queue=job.catch(()=>{});return job;}
+ save(){const job=this.queue.then(async()=>{
+  await fs.mkdir(path.dirname(this.file),{recursive:true});await fs.writeFile(this.file+'.tmp',JSON.stringify(this.data,null,2));
+  for(let attempt=0;;attempt++){
+   try{await fs.rename(this.file+'.tmp',this.file);break;}
+   catch(e){if(attempt>=4||!['EPERM','EBUSY'].includes(e.code))throw e;await new Promise(r=>setTimeout(r,25*(attempt+1)));}
+  }
+ });this.queue=job.catch(()=>{});return job;}
 }
 export function plan(input){
  const s=input.trim(), l=s.toLowerCase();
+ if(/^(qual|quais|o que voc[eê] sabe|me explique|explique)\b.*(tecnologia|linguagem|stack|projeto|workspace|depend[eê]ncia|sabe sobre)/i.test(s))return {kind:'recall',roles:['Teal','Blue']};
+ if(/^(raciocine sobre|pense sobre|analise a ideia de)\s+/i.test(s))return {kind:'reason',roles:['Purple','Blue','Red','Teal','Silver']};
+ if(/^qual a rela[cç][aã]o entre\s+.+\s+e\s+.+/i.test(s))return {kind:'connection',roles:['Teal','Blue']};
+ if(/^aprenda que\s+/i.test(s))return {kind:'remember',roles:['Purple','Teal']};
+ if(/^relacione\s+.+\s+com\s+.+/i.test(s))return {kind:'relate',roles:['Teal','Blue']};
+ if(/^contradi[cç][oõ]es\b/i.test(s))return {kind:'contradictions',roles:['Red','Silver']};
+ if(/^(recupere|associa[cç][oõ]es de|o que [eé])\s+/i.test(s))return {kind:'recall',roles:['Teal','Blue']};
  const steps=s.split(/\s+(?:e depois|depois|em seguida|a seguir)\s*[, :]?\s*/i).filter(Boolean);
  if(steps.length>1&&steps.length<=5)return {kind:'sequence',roles:[...new Set(['Purple','Silver',...steps.flatMap(s=>plan(s).roles)])],steps};
  if(/^(qual|quais|o que)\b.*(lembra|memória|memoria|prefiro|preferência|preferencia|sobre mim)/i.test(s))return {kind:'recall',roles:['Purple','Blue']};
@@ -57,6 +73,9 @@ export class Engine{
  constructor(store,planner=plan){this.store=store;this.planner=planner;this.running=new Map();}
  async submit(input,workspace=this.store.data.workspace){
   const p=validatePlan(await this.planner(input,{memory:this.store.data.memory,workspace})), d=this.store.data;
+  const stats=new Map(skillStats(d).map(s=>[s.role,s]));
+  const score=r=>{const s=stats.get(r);return s&&s.success+s.failed>=3?s.confidence:.5;};
+  p.roles.sort((a,b)=>score(b)-score(a));
   const key=crypto.createHash('sha256').update(JSON.stringify([input.trim().toLowerCase(),workspace])).digest('hex');
   const duplicate=d.tasks.find(t=>t.key===key&&['running','queued'].includes(t.status));
   if(duplicate)return duplicate;
@@ -71,7 +90,7 @@ export class Engine{
  async execute(t){
   if(this.running.has(t.id))return;
   const controller=new AbortController();this.running.set(t.id,controller);
-  t.status='running';t.logs.push('Planejamento concluído.');await this.store.save();
+  t.attempt=(t.attempt||0)+1;t.status='running';t.logs.push('Planejamento concluído.');await this.store.save();
   const d=this.store.data;
   try{
    const root=t.workspace||d.workspace;
@@ -123,15 +142,52 @@ export class Engine{
     const name=t.input.match(/(?:chamad[oa]|nomead[oa])\s+([\w-]+)/i)?.[1]||'site-'+t.id.slice(0,8);
     const dest=within(root,name);await buildSite(root,name,t.input);
     t.artifact=dest;t.result='Site criado em '+dest;
+   }else if(t.kind==='reason'){
+    const query=t.input.replace(/^(raciocine sobre|pense sobre|analise a ideia de)\s+/i,'');
+    const evidence=retrieve(query,d.memory,initCognition(d).edges,5);
+    const conflicts=contradictions(d.memory).filter(p=>evidence.some(e=>e.document.id===p.a.id||e.document.id===p.b.id));
+    t.result=JSON.stringify({
+     tema:query,
+     evidencias:evidence.map(e=>({texto:e.document.text,relevancia:Number(e.score.toFixed(3)),associacao:!!e.via.length})),
+     ressalvas:conflicts.map(p=>[p.a.text,p.b.text]),
+     conclusao:evidence.length?'Há registros locais relacionados ao tema. A relevância textual não confirma sua veracidade.':'Não há evidências locais suficientes para concluir.',
+     proximoPasso:conflicts.length?'Revise os registros divergentes.':'Acrescente fatos verificáveis ou relações para aprofundar a análise.'
+    },null,2);
+   }else if(t.kind==='connection'){
+    const m=t.input.match(/^qual a rela[cç][aã]o entre\s+(.+?)\s+e\s+(.+?)\??$/i);
+    if(!m)throw Error('Informe dois conceitos.');
+    const route=connection(d,m[1],m[2]);t.result=route.length?route.join(' → '):'Nenhum caminho registrado entre esses conceitos.';
+   }else if(t.kind==='relate'){
+    const m=t.input.match(/^relacione\s+(.+?)\s+com\s+(.+)$/i);if(!m)throw Error('Informe dois conceitos.');
+    const ids=[m[1],m[2]].map(text=>{
+     let entry=d.memory.find(x=>normalize(x.text)===normalize(text));
+     if(!entry){entry={id:crypto.randomUUID(),text,created:new Date().toISOString()};d.memory.unshift(entry);}
+     return entry.id;
+    });
+    link(d,...ids);t.result='Relação registrada: '+m[1]+' ↔ '+m[2];
+   }else if(t.kind==='contradictions'){
+    const pairs=contradictions(d.memory);
+    t.result=pairs.length?pairs.map(p=>p.a.text+' ↔ '+p.b.text).join('\n\n'):'Nenhuma contradição textual simples encontrada.';
    }else if(t.kind==='recall'){
-    const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-    const words=normalize(t.input).split(/\W+/).filter(w=>w.length>3&&!['mostre','listar','liste','consultar','consulte','memorias','qual','quais','lembra','sobre','prefiro','preferencia'].includes(w));
-    const ranked=d.memory.map(m=>({m,score:words.filter(w=>normalize(m.text).includes(w)).length})).sort((a,b)=>b.score-a.score);
-    const matches=words.length?ranked.filter(x=>x.score>0):ranked;
-    t.result=matches.length?matches.map(x=>x.m.text).join('\n'):'Nenhuma memória correspondente encontrada.';
+    const stackQuestion=/^(qual|quais)\b.*(tecnologia|linguagem|stack|depend[eê]ncia)/i.test(t.input);
+    const observed=d.memory.filter(m=>m.origin?.type==='observation'&&m.origin.workspace===root);
+    const projectFacts=observed.filter(m=>m.origin.source==='.'||path.basename(m.origin.source)==='package.json');
+    if(stackQuestion&&projectFacts.length){
+     t.result=projectFacts.map(m=>m.text).join('\n\n');
+    }else{
+    const query=t.input.replace(/^(recupere|associa[cç][oõ]es de|o que [eé]|(?:mostre|mostrar|liste|listar|consultar|consulte) mem[oó]rias(?: sobre)?|qual|quais)\s*/i,'').replace(/\?$/,'');
+    const natural=/^(qual|quais|o que voc[eê] sabe|me explique|explique)\b/i.test(t.input);
+    const docs=natural?d.memory.filter(m=>!m.origin||m.origin.workspace===root||m.origin.workspace===d.observer?.applicationRoot):d.memory;
+    const matches=natural?retrieve(t.input+' projeto '+(root?path.basename(root):''),docs,initCognition(d).edges):query&&query!==t.input?retrieve(query,docs,initCognition(d).edges):[];
+    t.result=matches.length?matches.map(x=>x.document.text+(x.via.length?' [associação]':'')).join('\n'):!query||/^(mostre|liste|listar).*mem[oó]rias$/i.test(t.input)?d.memory.map(m=>m.text).join('\n')||'Nenhuma memória salva.':'Nenhuma memória correspondente encontrada.';
+    }
    }else if(t.kind==='remember'){
-    const value=t.input.replace(/^\S+\s*/,'');if(!value)throw Error('Informe o que deseja lembrar.');
+    const value=/^aprenda que\s+/i.test(t.input)?t.input.replace(/^aprenda que\s+/i,''):t.input.replace(/^\S+\s*/,'');
+    if(!value)throw Error('Informe o que deseja lembrar.');
+    if(d.memory.some(m=>normalize(m.text)===normalize(value))){t.result='Esta memória já existe.';}
+    else{
     d.memory.unshift({id:crypto.randomUUID(),text:value,created:new Date().toISOString()});t.result='Memória salva.';
+    }
    }else if(t.kind==='zip'||t.kind==='unzip'){
     const target=t.input.match(/"([^"]+)"/)?.[1];if(!target)throw Error('Informe o nome do arquivo ou pasta entre aspas.');
     const src=within(root,target);
@@ -143,11 +199,11 @@ export class Engine{
      const dest=within(root,target.replace(/\.zip$/i,'')+'-extraido');
      await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop'; [void][Reflection.Assembly]::LoadWithPartialName('System.IO.Compression.FileSystem'); [IO.Compression.ZipFile]::ExtractToDirectory($env:LUTIC_SRC,$env:LUTIC_DEST)"],{signal:controller.signal,env:{...process.env,LUTIC_SRC:src,LUTIC_DEST:dest}});await fs.access(dest);t.result='Extraído em '+dest;
     }
-   }else t.result='Posso analisar arquivos da pasta, criar um site, compactar ou extrair ZIP e guardar uma memória. Experimente “Analise os arquivos” ou “Crie um site chamado exemplo”.';
+   }else t.result='Posso analisar arquivos, criar sites, executar sequências e guardar conhecimento. Experimente “Crie um site chamado exemplo e depois verifique o site”, “Aprenda que projeto usa JavaScript”, “Recupere projeto” ou “Raciocine sobre projeto”.';
    if(controller.signal.aborted)throw Error('Tarefa interrompida.');
    t.status='done';t.logs.push('Resultado verificado.');
   }catch(e){t.status=controller.signal.aborted?'paused':'failed';t.error=e.message;t.logs.push(e.message);}
-  finally{this.running.delete(t.id);d.notifications.unshift({id:crypto.randomUUID(),text:'Tarefa '+(t.status==='done'?'concluída':'interrompida')+': '+t.input,read:false});await this.store.save();}
+  finally{this.running.delete(t.id);recordOutcome(d,t);if(d.observer?.enabled!==false)learnExecution(d,t);d.notifications.unshift({id:crypto.randomUUID(),text:'Tarefa '+(t.status==='done'?'concluída':'interrompida')+': '+t.input,read:false});await this.store.save();}
  }
  stop(id){this.running.get(id)?.abort();}
 }

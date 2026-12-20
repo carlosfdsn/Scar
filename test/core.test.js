@@ -22,6 +22,7 @@ test('sequência usa o resultado da etapa anterior',async()=>{
   assert.equal(t.status,'done',t.error);
   assert.equal(t.children.length,2);
   assert.ok((await fs.stat(path.join(dir,'tarefas','app.js'))).isFile());
+  await store.queue;
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 });
 test('tarefas criam arquivos e memória persistente',async()=>{
@@ -34,9 +35,10 @@ test('tarefas criam arquivos e memória persistente',async()=>{
   assert.match(await fs.readFile(path.join(dir,'exemplo','index.html'),'utf8'),/exemplo/);
   await finish(await engine.submit('Lembre preferência por português'));
   await store.save();const restored=new Store(store.file);await restored.init();
-  assert.equal(restored.data.memory.length,1);
+  assert.ok(restored.data.memory.some(m=>m.text==='preferência por português'));
   assert.ok((await inspect(dir)).files.some(f=>f.name==='exemplo'));
   assert.throws(()=>within(dir,'../fora'));
+  await store.queue;
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 });
 test('ZIP e extração no Windows',{skip:process.platform!=='win32'},async()=>{

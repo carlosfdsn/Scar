@@ -1,0 +1,551 @@
+{
+  "profile": {
+    "values": {
+      "help": "Mostrar resultados e testes em poucas linhas",
+      "projects": "API de tarefas e catálogo",
+      "goals": "Validar o LUTIC Builder",
+      "language": "pt-BR",
+      "name": "Perfil de demonstração"
+    },
+    "skipped": [],
+    "next": null
+  },
+  "restart": {
+    "checkpoint": 2,
+    "status": "paused",
+    "newProcess": true
+  },
+  "tasks": [
+    {
+      "id": "py-d1e58fec9d05440b9240551b5d80cdb3",
+      "input": "Crie uma API em Go chamada tarefas com página HTML",
+      "thread": "proof",
+      "kind": "builder",
+      "roles": [
+        "Purple",
+        "Indigo",
+        "Silver"
+      ],
+      "status": "done",
+      "spec": {
+        "name": "tarefas",
+        "language": "go",
+        "endpoint": "/api/tarefas",
+        "title": "Minhas tarefas",
+        "fields": [
+          {
+            "name": "titulo",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "concluida",
+            "type": "boolean",
+            "required": false
+          }
+        ],
+        "filters": [],
+        "storage": "memory"
+      },
+      "acceptance": [
+        "GET /api/tarefas retorna coleção JSON vazia inicialmente",
+        "POST valida tipos/campos obrigatórios, retorna 201 e id; GET inclui o registro",
+        "Campos desconhecidos e JSON inválido retornam 400",
+        "Métodos não suportados retornam 405",
+        "HTML usa app.js; formulário envia JSON à API e renderiza os dados retornados"
+      ],
+      "plan": [
+        "inspect",
+        "generate",
+        "test",
+        "publish"
+      ],
+      "checkpoint": 4,
+      "logs": [
+        "inspect concluído · 2026-12-20T16:16:40.870709+00:00",
+        "generate concluído · 2026-12-20T16:16:40.964145+00:00",
+        "Processo reiniciado. Retome a partir do checkpoint salvo.",
+        "test concluído · 2026-12-20T16:18:48.072682+00:00",
+        "publish concluído · 2026-12-20T16:18:48.430606+00:00"
+      ],
+      "evidence": [
+        {
+          "command": [
+            "go",
+            "version"
+          ],
+          "code": 0,
+          "output": "go version go1.27.3 windows/amd64\n"
+        },
+        {
+          "command": [
+            "gofmt",
+            "-w",
+            "main.go",
+            "main_test.go"
+          ],
+          "code": 0,
+          "output": ""
+        },
+        {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "./..."
+          ],
+          "code": 0,
+          "output": "ok  \tlutic.local/tarefas\t3.487s\n"
+        },
+        {
+          "command": [
+            "go",
+            "build",
+            "-o",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\.lutic\\proof-verified\\.work\\py-d1e58fec9d05440b9240551b5d80cdb3\\app.exe",
+            "."
+          ],
+          "code": 0,
+          "output": ""
+        },
+        {
+          "command": [
+            "acceptance-http"
+          ],
+          "code": 0,
+          "output": "API real: criação, listagem, tipos, obrigatórios, filtros e métodos passaram."
+        },
+        {
+          "command": [
+            "node",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\scripts\\verify-consumer.mjs",
+            "http://127.0.0.1:36463",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\.lutic\\proof-verified\\.work\\py-d1e58fec9d05440b9240551b5d80cdb3\\requirements.json"
+          ],
+          "code": 0,
+          "output": "Consumidor JS servido: GET, POST pelo formulário, renderização e filtros passaram.\n"
+        }
+      ],
+      "reusedSkills": [],
+      "workspace": "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified",
+      "artifact": "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified\\tarefas",
+      "project": "py-9efc55ad2d8d42ae84002698ad67c511",
+      "parent": null,
+      "revision": 1,
+      "context": [
+        "py-6a00c5bc11a4497fbc48b0bb33f7e773"
+      ],
+      "result": "Projeto verificado: C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified\\tarefas\ngo version go1.27.3 windows/amd64\n\nok  \tlutic.local/tarefas\t3.487s\n\nAPI real: criação, listagem, tipos, obrigatórios, filtros e métodos passaram.\nConsumidor JS servido: GET, POST pelo formulário, renderização e filtros passaram.\nInicie com go run .. Dados em memória.",
+      "created": "2026-12-20T16:16:40.818842+00:00",
+      "updated": "2026-12-20T16:18:48.430674+00:00",
+      "inspection": {
+        "files": [],
+        "truncated": false
+      },
+      "manifest": {
+        "index.html": "582b5b75ad5d883aba99754f7f7c1f927ddf9e700c796afc3ddd9671b1badace",
+        "app.js": "0e21c2381fca87d3dfd2887ab7ee73b3da1602246d9c63fcfa914ffd21d1df55",
+        "style.css": "7024daa026a05b555ad39a64375d8ba456174282ec88ca56adfc53117b52f3cc",
+        "requirements.json": "10f610d873ee461d75ee384ea0bbdafa8ede883fda96c69a6f349edaef2015fa",
+        "go.mod": "50f358e9c723ae6b7ad179c6e0eff4dac9ccd895472de11a40c715c6ed2c3385",
+        "main.go": "a1bfd95d74470874197a7e824005596edaa3fde3a9bcc5836905e14d0f5f45e2",
+        "main_test.go": "efeefa5ddae289f0b19f51e57972b3d5d5490c3ccaed877fda58bd454c341878",
+        "README.md": "bb92695424b865b6a9b38838b2aa9cc6a0628ee97687e099313cef103348c196"
+      },
+      "error": ""
+    },
+    {
+      "id": "py-1901ee38712c40489a240956ea23b99e",
+      "input": "Adicione prioridade:number e filtro por concluida ao anterior",
+      "thread": "proof",
+      "kind": "builder",
+      "roles": [
+        "Purple",
+        "Indigo",
+        "Silver"
+      ],
+      "status": "done",
+      "spec": {
+        "name": "tarefas",
+        "language": "go",
+        "endpoint": "/api/tarefas",
+        "title": "Minhas tarefas",
+        "fields": [
+          {
+            "name": "titulo",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "concluida",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "prioridade",
+            "type": "number",
+            "required": true
+          }
+        ],
+        "filters": [
+          "concluida"
+        ],
+        "storage": "memory"
+      },
+      "acceptance": [
+        "GET /api/tarefas retorna coleção JSON vazia inicialmente",
+        "POST valida tipos/campos obrigatórios, retorna 201 e id; GET inclui o registro",
+        "Campos desconhecidos e JSON inválido retornam 400",
+        "Métodos não suportados retornam 405",
+        "HTML usa app.js; formulário envia JSON à API e renderiza os dados retornados",
+        "GET aceita filtro exato por concluida"
+      ],
+      "plan": [
+        "inspect",
+        "generate",
+        "test",
+        "publish"
+      ],
+      "checkpoint": 4,
+      "logs": [
+        "inspect concluído · 2026-12-20T16:18:48.594533+00:00",
+        "generate concluído · 2026-12-20T16:18:48.710802+00:00",
+        "test concluído · 2026-12-20T16:19:17.546384+00:00",
+        "publish concluído · 2026-12-20T16:19:17.717370+00:00"
+      ],
+      "evidence": [
+        {
+          "command": [
+            "go",
+            "version"
+          ],
+          "code": 0,
+          "output": "go version go1.27.3 windows/amd64\n"
+        },
+        {
+          "command": [
+            "gofmt",
+            "-w",
+            "main.go",
+            "main_test.go"
+          ],
+          "code": 0,
+          "output": ""
+        },
+        {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "./..."
+          ],
+          "code": 0,
+          "output": "ok  \tlutic.local/tarefas\t4.425s\n"
+        },
+        {
+          "command": [
+            "go",
+            "build",
+            "-o",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\.lutic\\proof-verified\\.work\\py-1901ee38712c40489a240956ea23b99e\\app.exe",
+            "."
+          ],
+          "code": 0,
+          "output": ""
+        },
+        {
+          "command": [
+            "acceptance-http"
+          ],
+          "code": 0,
+          "output": "API real: criação, listagem, tipos, obrigatórios, filtros e métodos passaram."
+        },
+        {
+          "command": [
+            "node",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\scripts\\verify-consumer.mjs",
+            "http://127.0.0.1:36483",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\.lutic\\proof-verified\\.work\\py-1901ee38712c40489a240956ea23b99e\\requirements.json"
+          ],
+          "code": 0,
+          "output": "Consumidor JS servido: GET, POST pelo formulário, renderização e filtros passaram.\n"
+        }
+      ],
+      "reusedSkills": [
+        "skill-py-d1e58fec9d05440b9240551b5d80cdb3"
+      ],
+      "workspace": "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified",
+      "artifact": "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified\\tarefas-r2",
+      "project": "py-ac30da9df91749b8a3c169b0aaef809e",
+      "parent": "py-9efc55ad2d8d42ae84002698ad67c511",
+      "revision": 2,
+      "context": [],
+      "result": "Projeto verificado: C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified\\tarefas-r2\ngo version go1.27.3 windows/amd64\n\nok  \tlutic.local/tarefas\t4.425s\n\nAPI real: criação, listagem, tipos, obrigatórios, filtros e métodos passaram.\nConsumidor JS servido: GET, POST pelo formulário, renderização e filtros passaram.\nInicie com go run .. Dados em memória.",
+      "created": "2026-12-20T16:18:48.459239+00:00",
+      "updated": "2026-12-20T16:19:17.717402+00:00",
+      "inspection": {
+        "files": [
+          {
+            "path": "tarefas\\README.md",
+            "symbols": [],
+            "language": ".md"
+          },
+          {
+            "path": "tarefas\\app.js",
+            "symbols": [
+              "request",
+              "refresh"
+            ],
+            "language": ".js"
+          },
+          {
+            "path": "tarefas\\index.html",
+            "symbols": [],
+            "language": ".html"
+          },
+          {
+            "path": "tarefas\\main.go",
+            "symbols": [
+              "init",
+              "handler",
+              "main"
+            ],
+            "language": ".go"
+          },
+          {
+            "path": "tarefas\\main_test.go",
+            "symbols": [
+              "TestAcceptance"
+            ],
+            "language": ".go"
+          },
+          {
+            "path": "tarefas\\requirements.json",
+            "symbols": [],
+            "language": ".json"
+          },
+          {
+            "path": "tarefas\\style.css",
+            "symbols": [],
+            "language": ".css"
+          }
+        ],
+        "truncated": false
+      },
+      "manifest": {
+        "index.html": "666abdd576c5c3b342e23931d1da47e182767e6329e73501b2439da05961987e",
+        "app.js": "94cc4f18f3cd7974ad46b72bb92521fe742b945f96e336c423ee5980f8e03380",
+        "style.css": "7024daa026a05b555ad39a64375d8ba456174282ec88ca56adfc53117b52f3cc",
+        "requirements.json": "3f070f31d65d01b555542c73d7d9bdeac540e14fd5c5d54c3e614e0333537fc2",
+        "go.mod": "50f358e9c723ae6b7ad179c6e0eff4dac9ccd895472de11a40c715c6ed2c3385",
+        "main.go": "75fda433ea80043cb79d932b7fc12f593de6eb3359d3e365ce3dc888bcbcc41d",
+        "main_test.go": "efeefa5ddae289f0b19f51e57972b3d5d5490c3ccaed877fda58bd454c341878",
+        "README.md": "ec46ffcd71b8d97a492ef6a937a56051dde3d0c7cc97c9f2f59f7d81e9e349f1"
+      }
+    },
+    {
+      "id": "py-c4dde3559a55432491f4a28876aaf2b4",
+      "input": "Crie API Python de produtos chamada catalogo com filtro por preco",
+      "thread": null,
+      "kind": "builder",
+      "roles": [
+        "Purple",
+        "Indigo",
+        "Silver"
+      ],
+      "status": "done",
+      "spec": {
+        "name": "catalogo",
+        "language": "python",
+        "endpoint": "/api/produtos",
+        "title": "Catálogo de produtos",
+        "fields": [
+          {
+            "name": "nome",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "preco",
+            "type": "number",
+            "required": true
+          }
+        ],
+        "filters": [
+          "preco"
+        ],
+        "storage": "memory"
+      },
+      "acceptance": [
+        "GET /api/produtos retorna coleção JSON vazia inicialmente",
+        "POST valida tipos/campos obrigatórios, retorna 201 e id; GET inclui o registro",
+        "Campos desconhecidos e JSON inválido retornam 400",
+        "Métodos não suportados retornam 405",
+        "HTML usa app.js; formulário envia JSON à API e renderiza os dados retornados",
+        "GET aceita filtro exato por preco"
+      ],
+      "plan": [
+        "inspect",
+        "generate",
+        "test",
+        "publish"
+      ],
+      "checkpoint": 4,
+      "logs": [
+        "inspect concluído · 2026-12-20T16:19:17.765800+00:00",
+        "generate concluído · 2026-12-20T16:19:17.854996+00:00",
+        "test concluído · 2026-12-20T16:19:22.668450+00:00",
+        "publish concluído · 2026-12-20T16:19:22.922418+00:00"
+      ],
+      "evidence": [
+        {
+          "command": [
+            "C:\\Users\\carlo\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+            "-I",
+            "-m",
+            "py_compile",
+            "main.py"
+          ],
+          "code": 0,
+          "output": ""
+        },
+        {
+          "command": [
+            "acceptance-http"
+          ],
+          "code": 0,
+          "output": "API real: criação, listagem, tipos, obrigatórios, filtros e métodos passaram."
+        },
+        {
+          "command": [
+            "node",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\scripts\\verify-consumer.mjs",
+            "http://127.0.0.1:18175",
+            "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\.lutic\\proof-verified\\.work\\py-c4dde3559a55432491f4a28876aaf2b4\\requirements.json"
+          ],
+          "code": 0,
+          "output": "Consumidor JS servido: GET, POST pelo formulário, renderização e filtros passaram.\n"
+        }
+      ],
+      "reusedSkills": [],
+      "workspace": "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified",
+      "artifact": "C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified\\catalogo",
+      "project": "py-0efef6fdf47e4ec59ac5e9865785af0c",
+      "parent": null,
+      "revision": 1,
+      "context": [
+        "py-6a00c5bc11a4497fbc48b0bb33f7e773"
+      ],
+      "result": "Projeto verificado: C:\\Users\\carlo\\Downloads\\LUTIC\\LUTIC\\examples\\verified\\catalogo\n\nAPI real: criação, listagem, tipos, obrigatórios, filtros e métodos passaram.\nConsumidor JS servido: GET, POST pelo formulário, renderização e filtros passaram.\nInicie com python main.py. Dados em memória.",
+      "created": "2026-12-20T16:19:17.724510+00:00",
+      "updated": "2026-12-20T16:19:22.922458+00:00",
+      "inspection": {
+        "files": [
+          {
+            "path": "tarefas\\README.md",
+            "symbols": [],
+            "language": ".md"
+          },
+          {
+            "path": "tarefas\\app.js",
+            "symbols": [
+              "request",
+              "refresh"
+            ],
+            "language": ".js"
+          },
+          {
+            "path": "tarefas\\index.html",
+            "symbols": [],
+            "language": ".html"
+          },
+          {
+            "path": "tarefas\\main.go",
+            "symbols": [
+              "init",
+              "handler",
+              "main"
+            ],
+            "language": ".go"
+          },
+          {
+            "path": "tarefas\\main_test.go",
+            "symbols": [
+              "TestAcceptance"
+            ],
+            "language": ".go"
+          },
+          {
+            "path": "tarefas\\requirements.json",
+            "symbols": [],
+            "language": ".json"
+          },
+          {
+            "path": "tarefas\\style.css",
+            "symbols": [],
+            "language": ".css"
+          },
+          {
+            "path": "tarefas-r2\\README.md",
+            "symbols": [],
+            "language": ".md"
+          },
+          {
+            "path": "tarefas-r2\\app.js",
+            "symbols": [
+              "request",
+              "refresh"
+            ],
+            "language": ".js"
+          },
+          {
+            "path": "tarefas-r2\\index.html",
+            "symbols": [],
+            "language": ".html"
+          },
+          {
+            "path": "tarefas-r2\\main.go",
+            "symbols": [
+              "init",
+              "handler",
+              "main"
+            ],
+            "language": ".go"
+          },
+          {
+            "path": "tarefas-r2\\main_test.go",
+            "symbols": [
+              "TestAcceptance"
+            ],
+            "language": ".go"
+          },
+          {
+            "path": "tarefas-r2\\requirements.json",
+            "symbols": [],
+            "language": ".json"
+          },
+          {
+            "path": "tarefas-r2\\style.css",
+            "symbols": [],
+            "language": ".css"
+          }
+        ],
+        "truncated": false
+      },
+      "manifest": {
+        "index.html": "1fa17a00148db252f7eaa7b37e27e5e6a6d8860ec87c46d81e6fef59f9ce04f2",
+        "app.js": "ccf17d40e0178155f58df87727bcf9936740ffae12e6fd2fbf43c7521b6e44d6",
+        "style.css": "7024daa026a05b555ad39a64375d8ba456174282ec88ca56adfc53117b52f3cc",
+        "requirements.json": "4d566ce44481dfdcb6cb9ffc348bfcee4680394f017164c2fbbd187c0d7adf3a",
+        "main.py": "48dd70d8b456f4b4fd687c17ad4a1ef3f2479f45fca8fb8dee8bfff311181499",
+        "README.md": "c66b9efc06f34dedbd438a2ad638fb67837d208900911e357903a7fa90a52b96"
+      }
+    }
+  ],
+  "limitations": [
+    "Perfil fictício, não configura identidade do usuário.",
+    "Coleções em memória.",
+    "Teste JS usa adaptador DOM mínimo e API real; não substitui um navegador completo.",
+    "Diretório/processo isolado, não VM."
+  ]
+}

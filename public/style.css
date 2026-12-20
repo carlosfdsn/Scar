@@ -1,4 +1,10 @@
 @import url('data:text/css,');
+.content>.panel{max-width:890px;margin:24px auto;padding:20px}
+form[data-core-form] textarea{flex-basis:100%;min-height:90px}
+form[data-core-form] label{display:flex;align-items:center;gap:6px;font-size:13px}
+form[data-core-form] input[type=checkbox]{accent-color:var(--accent)}
+form[data-core-form] button{align-self:center}
+@media(max-width:600px){.content>.panel{margin:16px}form[data-core-form]>.field{flex-basis:100%}}
 :root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color-scheme:dark;--bg:#101015;--side:#15151c;--surface:#1b1b24;--raised:#22222d;--line:#2c2b38;--text:#f2eff9;--muted:#a09bad;--dim:#746f84;--accent:#ae91ff;--accent2:#7546ed;--glow:#7344da;--shadow:0 18px 50px #0003}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}body.light{color-scheme:light;--bg:#f7f6fb;--side:#f0eef7;--surface:#fff;--raised:#f1eef9;--line:#dcd8e8;--text:#211b32;--muted:#655d77;--dim:#797186;--accent:#6840c6;--accent2:#7040dc;--glow:#a888ff;--shadow:0 18px 50px #39216b14}
 button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button{border:0;background:none}svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}

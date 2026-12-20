@@ -15,7 +15,7 @@ export async function inventory(root){
   let entries;try{entries=await fs.readdir(dir,{withFileTypes:true});}catch(e){if(depth===0)throw e;return;}
   entries.sort((a,b)=>a.name.localeCompare(b.name));
   for(const e of entries){
-   if(e.name.startsWith('.')||ignored.has(e.name)||e.isSymbolicLink())continue;
+   if(e.name.startsWith('.')||ignored.has(e.name)||e.isSymbolicLink()||/secret|credential|password|token|private|\.pem$|\.key$/i.test(e.name))continue;
    if(++visited>1500){truncated=true;return;}
    const full=path.join(dir,e.name),relative=path.relative(root,full);
    if(e.isDirectory()){if(depth<2)await walk(full,depth+1);continue;}
@@ -61,6 +61,7 @@ export function applyInventory(data,root,result){
  const removed=new Set([...oldBySource].filter(([s])=>!sources.has(s)).map(([,m])=>m.id));
  data.memory=data.memory.filter(m=>!removed.has(m.id));
  for(const f of result.facts){
+  if(o.suppressed?.some(s=>s.root===root&&s.source===f.source))continue;
   const previous=oldBySource.get(f.source);
   if(previous){previous.text=f.text;previous.updated=now;}
   else data.memory.unshift({id:crypto.randomUUID(),text:f.text,created:now,origin:{type:'observation',workspace:root,source:f.source}});

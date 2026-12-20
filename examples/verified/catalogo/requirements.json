@@ -1,0 +1,32 @@
+{
+  "spec": {
+    "name": "catalogo",
+    "language": "python",
+    "endpoint": "/api/produtos",
+    "title": "Catálogo de produtos",
+    "fields": [
+      {
+        "name": "nome",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "preco",
+        "type": "number",
+        "required": true
+      }
+    ],
+    "filters": [
+      "preco"
+    ],
+    "storage": "memory"
+  },
+  "acceptance": [
+    "GET /api/produtos retorna coleção JSON vazia inicialmente",
+    "POST valida tipos/campos obrigatórios, retorna 201 e id; GET inclui o registro",
+    "Campos desconhecidos e JSON inválido retornam 400",
+    "Métodos não suportados retornam 405",
+    "HTML usa app.js; formulário envia JSON à API e renderiza os dados retornados",
+    "GET aceita filtro exato por preco"
+  ]
+}

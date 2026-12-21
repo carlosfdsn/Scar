@@ -22,7 +22,7 @@ dependencies = [
 package = false
 
 [dependency-groups]
-dev = ["pytest>=8,<9"]
+dev = ["pytest>=9.2.0,<10"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

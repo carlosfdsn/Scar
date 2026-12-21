@@ -23,6 +23,7 @@ from urllib.request import urlopen
 import psutil
 
 from .config import Settings
+from . import git_commit
 from .state import State
 
 
@@ -170,6 +171,11 @@ class Actions:
         if op == "git_pull":
             folder = self.settings.allowed(Path(action["folder"]))
             return result(run(["git", "-C", str(folder), "pull", "--ff-only"], timeout=60), state="coding")
+        if op == "git_commit":
+            plan = action["plan"]
+            if self.settings.allowed(Path(plan["repo"])) != Path(plan["repo"]).resolve():
+                raise ValueError("Repository is outside configured folders.")
+            return git_commit.commit(plan)
         raise ValueError("Unknown confirmation action.")
 
     def unzip(self, query: str, open_after: bool = False) -> dict:
@@ -331,14 +337,25 @@ class Actions:
             raise ValueError("Cater cannot terminate itself.")
         return self.state.confirm(f"Terminate {proc.name()} (PID {proc.pid})?", {"op": "kill", "pid": proc.pid})
 
-    def git(self, verb: str, query: str) -> dict:
+    def git(self, verb: str, query: str, custom_message: str | None = None) -> dict:
         found = self.resolve(query, kind="dir")
         if isinstance(found, dict):
             return found
+        if verb == "init":
+            if (found / ".git").exists():
+                return result(f"Git repository already exists in {found}.")
+            return result(run(["git", "-C", str(found), "init"], timeout=30), state="coding")
         if not (found / ".git").exists():
-            raise ValueError("This folder is not a Git repository.")
+            raise ValueError("This folder is not a Git repository. Use git init <project> first.")
         if verb == "pull":
             return self.state.confirm(f"Run git pull --ff-only in {found}?", {"op": "git_pull", "folder": str(found)})
+        if verb == "commit":
+            plan = git_commit.plan(found, custom_message)
+            preview = self.state.confirm(f"Create local commit: {plan['message']}?", {"op": "git_commit", "plan": plan})
+            preview["items"] = plan["files"]
+            if plan["skipped"]:
+                preview["output"] = "Excluded sensitive paths: " + ", ".join(plan["skipped"])
+            return preview
         return result(run(["git", "-C", str(found), "status", "--short", "--branch"]), state="thinking")
 
     def new(self, kind: str, name: str) -> dict:

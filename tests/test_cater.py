@@ -3,6 +3,8 @@ import tempfile
 import unittest
 import zipfile
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -124,6 +126,63 @@ class CaterCoreTests(unittest.TestCase):
         with patch("skills.web.DDGS", side_effect=AssertionError("Web search should not run")):
             cached = self.engine.execute("/web O que é JavaScript?", language="pt")
         self.assertTrue(cached["cached"])
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required")
+    def test_auto_commit_previews_files_and_excludes_secrets(self):
+        repo = self.root / "projects" / "demo"
+        repo.mkdir()
+        def git(*args):
+            return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+        git("init", "-q")
+        git("config", "user.name", "Cater Test")
+        git("config", "user.email", "cater@example.invalid")
+        (repo / "README.md").write_text("Demo\n", encoding="utf-8")
+        git("add", "README.md")
+        git("commit", "-qm", "chore: initial commit")
+        (repo / "feature.py").write_text("def show_status():\n    return 'ready'\n", encoding="utf-8")
+        (repo / ".env").write_text("TOKEN=secret\n", encoding="utf-8")
+        preview = self.engine.execute(f"git commit {repo}")
+        self.assertTrue(preview["ok"])
+        self.assertIn("confirm", preview)
+        self.assertEqual(preview["items"], ["feature.py"])
+        self.assertIn(".env", preview["output"])
+        self.assertIn("feat:", preview["message"])
+        saved = self.state.consume(preview["confirm"])
+        committed = self.engine.actions.execute_confirmed(saved)
+        self.assertTrue(committed["ok"])
+        self.assertIn("feat:", git("log", "-1", "--format=%s"))
+        self.assertIn("?? .env", git("status", "--short"))
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required")
+    def test_auto_commit_rejects_changed_preview(self):
+        repo = self.root / "projects" / "demo"
+        repo.mkdir()
+        def git(*args):
+            return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+        git("init", "-q")
+        git("config", "user.name", "Cater Test")
+        git("config", "user.email", "cater@example.invalid")
+        (repo / "README.md").write_text("Demo\n", encoding="utf-8")
+        git("add", "README.md")
+        git("commit", "-qm", "chore: initial commit")
+        (repo / "README.md").write_text("Demo changed\n", encoding="utf-8")
+        preview = self.engine.execute(f"git commit {repo}")
+        (repo / "README.md").write_text("Demo changed again\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Files changed since the preview"):
+            self.engine.actions.execute_confirmed(self.state.consume(preview["confirm"]))
+        self.assertEqual(git("log", "-1", "--format=%s"), "chore: initial commit")
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required")
+    def test_git_init_and_first_auto_commit(self):
+        repo = self.root / "projects" / "fresh"
+        repo.mkdir()
+        self.assertTrue(self.engine.execute(f"git init {repo}")["ok"])
+        subprocess.run(["git", "-C", str(repo), "config", "user.name", "Cater Test"], check=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.email", "cater@example.invalid"], check=True)
+        (repo / "main.py").write_text("def greet():\n    return 'hello'\n", encoding="utf-8")
+        preview = self.engine.execute(f"git commit {repo}")
+        self.assertIn("confirm", preview)
+        self.assertTrue(self.engine.actions.execute_confirmed(self.state.consume(preview["confirm"]))["ok"])
 
     def test_everyday_commands(self):
         self.assertEqual(self.engine.execute("calcular 2 + 3 * 4")["message"], "14")

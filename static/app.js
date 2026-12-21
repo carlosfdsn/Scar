@@ -53,6 +53,8 @@ function localizeMessage(message) {
   if (/^\d+ listening ports$/.test(message)) return message.replace(' listening ports',' portas em escuta');
   if (/^Copied a \d+-character password to clipboard\.$/.test(message)) return message.replace('Copied a ','Senha de ').replace('-character password to clipboard.',' caracteres copiada.');
   if (message.startsWith('Known docs: ')) return message.replace('Known docs: ','Documentações disponíveis: ');
+  if (message.startsWith('Create local commit: ')) return message.replace('Create local commit: ', 'Criar commit local: ');
+  if (message.startsWith('Git repository already exists in ')) return message.replace('Git repository already exists in ', 'Repositório Git já existe em ');
   if (message.startsWith('Largest files in ')) return message.replace('Largest files in ','Maiores arquivos em ');
   return message;
 }
@@ -121,7 +123,7 @@ function showResult(data, restore = false) {
         const button = element('button', label);
         button.addEventListener('click', () => {
           const current = commandInput.value.trim();
-          const prefix = /^(git\s+(?:status|pull)|batch rename|convert|unzip|zip|backup|open|largest|watch)\b/i.exec(current);
+          const prefix = /^(git\s+(?:init|status|pull|commit)|batch rename|convert|unzip|zip|backup|open|largest|watch)\b/i.exec(current);
           if (prefix) setCommand(`${prefix[0]} ${label}`);
           else setCommand(label);
         });

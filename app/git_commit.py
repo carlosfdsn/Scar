@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import ast
+import os
 import re
 import subprocess
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
 
-SENSITIVE = re.compile(r"(^|/)(?:\.env(?:\..*)?|\.cater|\.venv|venv|node_modules|__pycache__|\.aws|\.ssh|secrets?|credentials?|id_(?:rsa|ed25519)|.*\.(?:pem|p12|pfx|key|sqlite3?|db))($|/)", re.I)
+SENSITIVE = re.compile(r"(^|/)(?:\.env(?:\..*)?|\.cater|\.venv|venv|node_modules|__pycache__|\.aws|\.ssh|secrets?(?:\..*)?|credentials?(?:\..*)?|id_(?:rsa|ed25519)|.*\.(?:pem|p12|pfx|key|sqlite3?|db))($|/)", re.I)
 GENERIC = {"app", "src", "static", "tests", "test", "main", "index", "__init__", "style", "readme", "pyproject"}
 
 
@@ -52,7 +53,23 @@ def status(repo: Path) -> tuple[str, list[dict]]:
             raise ValueError("Invalid path in Git status.")
         changes.append({"code": code, "path": path, "paths": paths})
         index += 1
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest(), changes
+    digest = hashlib.sha256(raw.encode("utf-8"))
+    for change in changes:
+        for relative in change["paths"]:
+            path = repo / relative
+            digest.update(relative.encode("utf-8"))
+            if path.is_symlink():
+                digest.update(os.readlink(path).encode("utf-8", errors="replace"))
+            elif path.is_file():
+                try:
+                    with path.open("rb") as stream:
+                        for block in iter(lambda: stream.read(1024 * 1024), b""):
+                            digest.update(block)
+                except OSError as exc:
+                    raise ValueError(f"Could not inspect changed file: {relative}") from exc
+            else:
+                digest.update(b"<deleted>")
+    return digest.hexdigest(), changes
 
 
 def added_python_symbols(repo: Path, changes: list[dict]) -> list[str]:
@@ -115,7 +132,8 @@ def plan(repo: Path, custom_message: str | None = None) -> dict:
         raise ValueError("Choose the repository root folder.")
     if git(repo, "diff", "--cached", "--quiet").returncode != 0:
         raise ValueError("There are already staged changes. Commit or unstage them before using auto commit.")
-    head = checked(repo, "rev-parse", "HEAD")
+    head_check = git(repo, "rev-parse", "HEAD")
+    head = head_check.stdout.strip() if head_check.returncode == 0 else ""
     fingerprint, changes = status(repo)
     if any(change["code"] in {"DD", "AU", "UD", "UA", "DU", "AA", "UU"} for change in changes):
         raise ValueError("Resolve Git merge conflicts before committing.")
@@ -143,7 +161,8 @@ def commit(expected: dict) -> dict:
             raise ValueError("There is nothing staged to commit.")
         output = checked(repo, "commit", "-m", current["message"], timeout=90)
     except Exception:
-        git(repo, "restore", "--staged", "--", *paths)
+        for start in range(0, len(paths), 40):
+            git(repo, "restore", "--staged", "--", *paths[start:start + 40])
         raise
     commit_id = checked(repo, "rev-parse", "--short", "HEAD")
     return {"ok": True, "message": f"Commit {commit_id}: {current['message']}", "state": "coding",

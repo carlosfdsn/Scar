@@ -13,8 +13,8 @@ from skills import ROUTES, load_skills, route
 HELP = ["unzip recent", "unzip recent && open", "unzip <name>", "zip <folder>",
         "open <folder|code|terminal>", "organize downloads", "status", "largest <folder>",
         "clean temp", "clean cache", "backup <project>", "watch <folder>",
-        "batch rename <folder>", "ports", "kill <port|name>", "git status <project>",
-        "git pull <project>", "new python <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
+        "batch rename <folder>", "ports", "kill <port|name>", "git init <project>", "git status <project>",
+        "git pull <project>", "git commit <project> [--message \"feat: ...\"]", "new python <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
         "qr <text>", "convert <file> to <format>", "note <text>", "remind 10m <text>",
         "google/search/yt/gh <query>", "docs <library>", "ip", "ping <host>",
         "alias <name> = <command>", "aliases", "/web <query>", "/browser title|text|links|screenshot <url>", "/create-graph <tema|pasta>", "notes", "remember <query>", "find <name>", "calc <expression>", "hash <file>", "help",
@@ -135,8 +135,13 @@ class Engine:
         if lower.startswith("watch "): return a.watch(command[6:].strip())
         if lower.startswith("batch rename "): return a.batch_rename(command[13:].strip())
         if lower.startswith("kill "): return a.kill(command[5:].strip())
-        match = re.fullmatch(r"git\s+(status|pull)\s+(.+)", command, re.I)
-        if match: return a.git(match[1].lower(), match[2].strip())
+        match = re.fullmatch(r"git\s+(init|status|pull|commit)\s+(.+)", command, re.I)
+        if match:
+            verb, target = match[1].lower(), match[2].strip()
+            custom_message = None
+            if verb == "commit" and re.search(r"\s+--message\s+", target, re.I):
+                target, custom_message = re.split(r"\s+--message\s+", target, maxsplit=1, flags=re.I)
+            return a.git(verb, target.strip(), custom_message)
         match = re.fullmatch(r"new\s+(\w+)\s+(.+)", command, re.I)
         if match: return a.new(match[1].lower(), match[2].strip())
         match = re.fullmatch(r"password(?:\s+(\d+))?", command, re.I)

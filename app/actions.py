@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import ctypes
 import csv
 import io
 import json
@@ -24,6 +25,7 @@ import psutil
 
 from .config import Settings
 from . import git_commit
+from .locale import current_language
 from .state import State
 
 
@@ -176,7 +178,48 @@ class Actions:
             if self.settings.allowed(Path(plan["repo"])) != Path(plan["repo"]).resolve():
                 raise ValueError("Repository is outside configured folders.")
             return git_commit.commit(plan)
+        if op == "empty_trash":
+            return self._empty_trash(action.get("language", "pt"))
         raise ValueError("Unknown confirmation action.")
+
+    def system_info(self) -> dict:
+        pt = current_language() == "pt"
+        cpu = psutil.cpu_percent(interval=0.1)
+        ram = psutil.virtual_memory()
+        disk = psutil.disk_usage(Path.home().anchor or os.path.abspath(os.sep))
+        processes = []
+        for proc in psutil.process_iter(["pid", "name", "memory_info"]):
+            try:
+                info = proc.info
+                rss = info["memory_info"].rss if info["memory_info"] else 0
+                processes.append({"pid": info["pid"], "name": info["name"] or "?", "rss": rss})
+            except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess):
+                continue
+        processes.sort(key=lambda item: item["rss"], reverse=True)
+        gib = 1024 ** 3
+        lines = [f"CPU: {cpu:.1f}%",
+                 f"RAM: {ram.used / gib:.1f}/{ram.total / gib:.1f} GiB ({ram.percent:.1f}%)",
+                 f"{'Disco' if pt else 'Disk'}: {disk.free / gib:.1f}/{disk.total / gib:.1f} GiB {'livres' if pt else 'free'} ({disk.percent:.1f}% {'usado' if pt else 'used'})"]
+        return result("\n".join(lines), items=[f"{p['name']} (PID {p['pid']}) · {p['rss'] / 1048576:.1f} MiB" for p in processes[:5]])
+
+    def empty_trash(self) -> dict:
+        if os.name != "nt":
+            raise ValueError("A Lixeira do Windows só está disponível no Windows." if current_language() == "pt" else "Windows Recycle Bin is available only on Windows.")
+        label = "Esvaziar a Lixeira do Windows?" if current_language() == "pt" else "Empty the Windows Recycle Bin?"
+        return self.state.confirm(label, {"op": "empty_trash", "language": current_language()})
+
+    def _empty_trash(self, language: str = "pt") -> dict:
+        if os.name != "nt":
+            raise ValueError("Windows only.")
+        # Suppress the Shell's second prompt; Cater already required confirmation.
+        flags = 0x1 | 0x2 | 0x4
+        shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+        shell32.SHEmptyRecycleBinW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint]
+        shell32.SHEmptyRecycleBinW.restype = ctypes.c_long
+        status = shell32.SHEmptyRecycleBinW(None, None, flags)
+        if status != 0:
+            raise OSError(f"SHEmptyRecycleBinW failed (HRESULT 0x{status & 0xffffffff:08X}).")
+        return result("Lixeira esvaziada." if language == "pt" else "Recycle Bin emptied.", state="coding")
 
     def unzip(self, query: str, open_after: bool = False) -> dict:
         if query.casefold() == "recent":

@@ -13,6 +13,7 @@ from .config import DATA_DIR
 
 
 STOP = {"para", "como", "qual", "quais", "sobre", "isso", "esta", "este", "uma", "uns", "das", "dos", "com", "que", "the", "and", "what", "from", "this", "have", "does", "using", "http", "https", "www"}
+GRAPH_STOP = STOP | {"nota", "notas", "tem", "alto", "alta", "altos", "altas", "muito", "mais", "menos", "bem", "tambem", "pode", "podem", "usar", "usado", "usada", "utiliza", "utilizar", "fazer", "feito", "feita", "parte", "coisa", "coisas", "some", "more", "very", "high", "used", "use", "about", "with", "there", "their", "other"}
 
 
 def terms(text: str) -> list[str]:
@@ -25,7 +26,8 @@ def now() -> str:
 
 
 def web_key(query: str, language: str) -> str:
-    return language + ":" + re.sub(r"\s+", " ", unicodedata.normalize("NFKC", query).casefold().strip())
+    # Bump the key when answer selection changes so older weak summaries are not reused.
+    return "v3:" + language + ":" + re.sub(r"\s+", " ", unicodedata.normalize("NFKC", query).casefold().strip())
 
 
 class MemoryStore:
@@ -111,17 +113,21 @@ class MemoryStore:
     def graph(self) -> dict:
         with self._db() as db:
             memories = db.execute("SELECT id,kind,title,content,sources,updated_at FROM memories ORDER BY updated_at DESC,id DESC").fetchall()
-            tag_rows = db.execute("SELECT memory_id,term FROM memory_terms ORDER BY term").fetchall()
+        # Graph links use subjects named in titles, not arbitrary words buried in bodies.
         tags_by_id: dict[int, list[str]] = {}
         counts: dict[str, int] = {}
-        for row in tag_rows:
-            tags_by_id.setdefault(row["memory_id"], []).append(row["term"])
-            counts[row["term"]] = counts.get(row["term"], 0) + 1
+        for row in memories:
+            candidates = [tag for tag in terms(row["title"]) if len(tag) >= 4 and tag not in GRAPH_STOP and not tag.isdecimal()]
+            # A note's title is its first 64 characters; later words are often mere descriptions.
+            tags = candidates[:1] if row["kind"] == "note" else candidates[:2]
+            tags_by_id[row["id"]] = tags
+            for tag in tags:
+                counts[tag] = counts.get(tag, 0) + 1
         nodes = [{"id": f"m{row['id']}", "type": row["kind"], "label": row["title"], "detail": row["content"], "sources": json.loads(row["sources"]), "updated_at": row["updated_at"]} for row in memories]
         edges = []
         used_topics = set()
         for row in memories:
-            shared = sorted((tag for tag in tags_by_id.get(row["id"], []) if counts[tag] > 1), key=lambda tag: (-counts[tag], tag))[:5]
+            shared = sorted((tag for tag in tags_by_id.get(row["id"], []) if counts[tag] > 1), key=lambda tag: (counts[tag], tag))[:3]
             for tag in shared:
                 used_topics.add(tag)
                 edges.append({"source": f"m{row['id']}", "target": f"t:{tag}"})

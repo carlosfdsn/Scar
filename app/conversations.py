@@ -54,6 +54,14 @@ class Conversations:
             rows = db.execute("SELECT role,content,created_at FROM messages WHERE conversation_id=? ORDER BY id LIMIT 300", (thread_id,)).fetchall()
         return [{"role": row["role"], "content": json.loads(row["content"]), "created_at": row["created_at"]} for row in rows]
 
+    def delete(self, thread_id: str) -> bool:
+        with self._db() as db:
+            if db.execute("SELECT 1 FROM conversations WHERE id=?", (thread_id,)).fetchone() is None:
+                return False
+            db.execute("DELETE FROM messages WHERE conversation_id=?", (thread_id,))
+            db.execute("DELETE FROM conversations WHERE id=?", (thread_id,))
+        return True
+
     def add(self, thread_id: str, role: str, content) -> None:
         if role not in {"user", "assistant"}:
             raise ValueError("Invalid message role")

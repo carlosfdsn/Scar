@@ -10,18 +10,38 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+<symbol id="i-memory" viewBox="0 0 24 24"><path d="M8 7.6l8 .8M7.4 8.9l3.6 6.9M16.6 10.2l-3.7 5.6"/><circle cx="6" cy="7" r="2.4" class="f"/><circle cx="18" cy="9" r="2.4" class="f"/><circle cx="12" cy="17.6" r="2.6" class="f"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.7"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M2.5 12h2m15 0h2M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 15.7A8.8 8.8 0 0 1 8.3 3.8 8.8 8.8 0 1 0 20.2 15.7Z"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M9.8 3.7h4.4l.5 2.1 1.8 1 2.1-.6 2.2 3.8-1.6 1.5v2l1.6 1.5-2.2 3.8-2.1-.6-1.8 1-.5 2.1H9.8l-.5-2.1-1.8-1-2.1.6-2.2-3.8 1.6-1.5v-2L3.2 10l2.2-3.8 2.1.6 1.8-1z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h9.5M4.5 17h15"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17L17 7M9.5 7H17v7.5"/></symbol>
+<symbol id="i-prompt" viewBox="0 0 24 24"><path d="M9 6.5l5.5 5.5L9 17.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="5.8" class="f"/><path d="M15.2 15.2L19.5 19.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+<symbol id="i-status" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="4.5" class="f"/><path d="M7 12h2.2l1.6-3.4 2.4 6.8 1.6-3.4H17"/></symbol>
+<symbol id="i-unzip" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.8" rx="1.8" class="f"/><path d="M5.5 9.3v7.2a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5V9.3M12 11.8v5M9.8 14.8l2.2 2.2 2.2-2.2"/></symbol>
+<symbol id="i-organize" viewBox="0 0 24 24"><path d="M3.5 8a2.5 2.5 0 0 1 2.5-2.5h3.6l2 2.4H18A2.5 2.5 0 0 1 20.5 10.4V16.5A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5z" class="f"/><path d="M8.5 13.2h7"/></symbol>
+<symbol id="i-commands" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="4.5" class="f"/><path d="M8.2 10l2.8 2-2.8 2M13 14.6h3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2" class="f"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" class="f"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 7.5A3 3 0 0 1 8 4.5h8a3 3 0 0 1 3 3v5.2a3 3 0 0 1-3 3h-4.6L8 19v-3.3A3 3 0 0 1 5 12.7z" class="f"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.3" class="f"/><path d="M5.5 19.2a6.5 6.5 0 0 1 13 0"/></symbol>
+<symbol id="i-cmd" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="4.5"/><path d="M9.5 9.5h5v5h-5z" class="f"/></symbol>
+</defs></svg>
+  <div id="cursor-glow" aria-hidden="true"></div>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><span class="brand-mark"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="/static/sprites/cater-higgsfield.webp?v=1" type="image/webp"><img src="/static/sprites/cater-logo.png?v=3" alt="Rosto do Cater"></picture></span><span>Cater<small data-i18n="brand">COMPANHEIRO LOCAL</small></span></div>
-      <button id="new-conversation" class="new-conversation" type="button"><span>＋</span><span data-i18n="newChat">Nova conversa</span></button>
-      <button id="memory-open" class="memory-open" type="button"><span>◌</span><span data-i18n="memoryGraph">Grafo de memórias</span></button>
+      <div class="brand"><span class="brand-mark"><img src="/static/sprites/cater-logo.png?v=3" alt="Rosto do Cater"></span><span>Cater</span></div>
+      <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
+      <button id="memory-open" class="memory-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-memory"/></svg></span><span data-i18n="memoryGraph">Grafo de memórias</span></button>
+      <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
       <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
-      <div class="side-section"><div class="section-heading" data-i18n="shortcuts">ATALHOS</div><div id="shortcuts"></div></div>
-      <div class="side-section history-section"><div class="section-heading" data-i18n="history">COMANDOS RECENTES</div><div id="history" class="history"></div></div>
-      <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" title="Alternar tema" aria-label="Alternar tema">◐</button></div>
+      <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" type="button" title="Tema escuro" aria-label="Tema escuro"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="settings-open" type="button" title="Configurações" aria-label="Configurações"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral">☰</button><span data-i18n="topbar">SEU ESPAÇO DE TRABALHO, A UM COMANDO</span><span class="top-right"><label class="language-picker"><span data-i18n="language">IDIOMA</span><select id="language" aria-label="Idioma"><option value="pt">Português</option><option value="en">English</option></select></label>⌘ <kbd>K</kbd></span></header>
+      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button></header>
       <div class="hero">
         <div class="mascot-wrap"><div class="mascot-halo"></div><div class="cat-stage"><img id="mascot" src="/static/sprites/idle.svg?v=eyes2" alt="Cater"><svg class="eye-overlay" viewBox="0 0 24 22" aria-hidden="true"><g id="cat-eyes" fill="#292726"><rect x="6" y="8" width="2" height="2"/><rect x="13" y="8" width="2" height="2"/></g></svg></div><span class="mascot-shadow"></span></div>
         <div class="intro"><div class="eyebrow"><span class="red-dot"></span> <span data-i18n="ready">PRONTO PARA AJUDAR</span></div>
@@ -29,23 +49,41 @@
         <p class="subtitle" data-i18n="subtitle">Arquivos, projetos e tarefas do dia a dia. É só pedir.</p></div>
         <section id="conversation" class="conversation" aria-live="polite"></section>
         <form id="command-form" class="command-bar">
-          <span class="prompt-icon">›</span>
+          <span class="prompt-icon"><svg class="ico" aria-hidden="true"><use href="#i-prompt"/></svg></span>
           <input id="command" autocomplete="off" spellcheck="false" aria-label="Comando" placeholder="Tente ‘estado’ ou ‘descompactar recente’">
-          <button type="submit" aria-label="Executar comando">↗</button>
+          <button type="submit" aria-label="Executar comando"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
         </form>
         <div class="hint"><span data-i18n="enter">ENTER PARA ENVIAR</span><span><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="historyHint">HISTÓRICO</span></span></div>
-        <div class="suggestions"><div class="suggestions-label" data-i18n="suggestions">EXPERIMENTE</div><div class="suggestion-grid"><button data-command="status"><span>◴</span><b data-i18n="statusLabel">Estado do sistema</b><small data-i18n="statusDesc">Veja seu computador</small></button><button data-command="unzip recent"><span>▣</span><b data-i18n="unzipLabel">Descompactar recente</b><small data-i18n="unzipDesc">Extraia o último arquivo</small></button><button data-command="organize downloads"><span>▤</span><b data-i18n="organizeLabel">Organizar Downloads</b><small data-i18n="organizeDesc">Arrume seus arquivos</small></button><button data-command="help"><span>⌘</span><b data-i18n="helpLabel">Todos os comandos</b><small data-i18n="helpDesc">Veja o que posso fazer</small></button></div></div>
+        <div class="suggestions"><div class="suggestions-label" data-i18n="suggestions">EXPERIMENTE</div><div class="suggestion-grid"><button data-command="status"><span><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><b data-i18n="statusLabel">Estado do sistema</b><small data-i18n="statusDesc">Veja seu computador</small></button><button data-command="unzip recent"><span><svg class="ico" aria-hidden="true"><use href="#i-unzip"/></svg></span><b data-i18n="unzipLabel">Descompactar recente</b><small data-i18n="unzipDesc">Extraia o último arquivo</small></button><button data-command="organize downloads"><span><svg class="ico" aria-hidden="true"><use href="#i-organize"/></svg></span><b data-i18n="organizeLabel">Organizar Downloads</b><small data-i18n="organizeDesc">Arrume seus arquivos</small></button><button data-command="help"><span><svg class="ico" aria-hidden="true"><use href="#i-commands"/></svg></span><b data-i18n="helpLabel">Todos os comandos</b><small data-i18n="helpDesc">Veja o que posso fazer</small></button></div></div>
       </div>
       <div id="events" class="events"></div>
-      <footer><span data-i18n="footer1">FEITO PARA AS PEQUENAS TAREFAS DO DIA</span> <span>●</span> <span data-i18n="footer2">SEM NUVEM. SEM ADIVINHAÇÃO.</span></footer>
     </main>
   </div>
   <section id="memory-panel" class="memory-panel hidden" role="dialog" aria-modal="true" aria-labelledby="memory-title">
     <div class="memory-window">
-      <header class="memory-header"><div><small data-i18n="memoryLabel">MEMÓRIA LOCAL</small><h2 id="memory-title" data-i18n="memoryGraph">Grafo de memórias</h2></div><button id="memory-close" type="button" aria-label="Fechar">×</button></header>
+      <header class="memory-header"><div><small data-i18n="memoryLabel">MEMÓRIA LOCAL</small><h2 id="memory-title" data-i18n="memoryGraph">Grafo de memórias</h2></div><button id="memory-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
       <p id="memory-summary" class="memory-summary"></p>
-      <label class="memory-search"><span>⌕</span><input id="memory-query" type="search" autocomplete="off" data-placeholder-pt="Buscar nas memórias" data-placeholder-en="Search memories" placeholder="Buscar nas memórias"></label>
+      <label class="memory-search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input id="memory-query" type="search" autocomplete="off" data-placeholder-pt="Buscar nas memórias" data-placeholder-en="Search memories" placeholder="Buscar nas memórias"></label>
       <div class="memory-body"><div id="memory-graph" class="memory-graph" aria-label="Grafo de memórias"></div><div id="memory-detail" class="memory-detail"></div></div>
+    </div>
+  </section>
+  <section id="skills-panel" class="skills-panel hidden" role="dialog" aria-modal="true" aria-labelledby="skills-title">
+    <div class="skills-window">
+      <header class="skills-header"><div><small data-i18n="skillsEyebrow">RECURSOS</small><h2 id="skills-title" data-i18n="allSkills">Skills</h2></div><button id="skills-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <p id="skills-summary" class="skills-summary"></p>
+      <div class="skills-body"><nav id="skills-list" class="skills-list" aria-label="Skills"></nav><article id="skills-detail" class="skills-detail"></article></div>
+    </div>
+  </section>
+  <section id="settings-panel" class="settings-panel hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-window">
+      <header class="settings-header"><div><small data-i18n="preferences">PREFERÊNCIAS</small><h2 id="settings-title" data-i18n="settings">Configurações</h2></div><button id="settings-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="settings-fields">
+        <label class="setting-row"><span data-i18n="languageSetting">Idioma</span><select id="language" aria-label="Idioma"><option value="pt">Português</option><option value="en">English</option></select></label>
+        <label class="setting-row"><span data-i18n="themeSetting">Tema</span><select id="theme-preference"><option value="system" data-i18n="systemTheme">Sistema</option><option value="light" data-i18n="lightTheme">Claro</option><option value="dark" data-i18n="darkTheme">Escuro</option></select></label>
+        <label class="setting-row"><span data-i18n="progressSetting">Mostrar etapas do comando</span><input id="setting-progress" type="checkbox" checked></label>
+        <label class="setting-row"><span data-i18n="glowSetting">Brilho ao mover o mouse</span><input id="setting-glow" type="checkbox" checked></label>
+        <label class="setting-row"><span data-i18n="motionSetting">Animações da interface</span><input id="setting-motion" type="checkbox" checked></label>
+      </div>
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>

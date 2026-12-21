@@ -7,6 +7,33 @@ from collections.abc import Callable
 
 ROUTES: dict[str, Callable] = {}
 
+DESCRIPTIONS = {
+    "compare": {
+        "pt": ("Comparar temas", "Coloca duas pesquisas com fontes lado a lado.", "Pesquisa cada tema separadamente e mostra os resultados com referências numeradas. Útil para comparar definições e usos sem misturar afirmações de fontes diferentes.", ["/compare Python | golang", "/compare SQLite | PostgreSQL"]),
+        "en": ("Compare topics", "Shows two sourced searches side by side.", "Researches each topic separately and shows both results with numbered references. Useful for comparing definitions and uses without mixing claims from different sources.", ["/compare Python | golang", "/compare SQLite | PostgreSQL"]),
+    },
+    "inspect": {
+        "pt": ("Inspecionar arquivo", "Mostra estrutura e metadados de um arquivo local.", "Lê um arquivo nas pastas configuradas sem executá-lo. Mostra tamanho e tipo; em Python, classes, funções e imports; em Markdown, seções; em JSON, chaves ou quantidade de itens.", ["/inspect main.py", "/inspect C:\\Users\\voce\\Projects\\meu-projeto\\pyproject.toml"]),
+        "en": ("Inspect file", "Shows local file structure and metadata.", "Reads a file in configured folders without executing it. Shows size and type; for Python, classes, functions and imports; for Markdown, sections; for JSON, keys or item count.", ["/inspect main.py", "/inspect C:\\Users\\you\\Projects\\my-project\\pyproject.toml"]),
+    },
+    "todo": {
+        "pt": ("Tarefas", "Guarda tarefas locais no SQLite.", "Adicione uma tarefa com texto livre, liste as tarefas com seus IDs ou remova por ID ou texto. Se houver textos iguais, informe o ID para evitar remover a tarefa errada.", ["/todo comprar leite", "/todo", "/todo rem 3", "/todo rem comprar leite"]),
+        "en": ("Tasks", "Stores local tasks in SQLite.", "Add a task with free text, list tasks and their IDs, or remove one by ID or text. If several tasks share the same text, use the ID.", ["/todo buy milk", "/todo", "/todo rem 3", "/todo rem buy milk"]),
+    },
+    "web": {
+        "pt": ("Pesquisa na web", "Pesquisa fontes públicas e responde com links.", "Busca páginas relacionadas à pergunta, lê trechos relevantes e mostra as fontes usadas. Respostas recentes com fontes podem vir da memória local. Não usa LLM.", ["/web o que é FastAPI?", "/web como funciona SQLite?"]),
+        "en": ("Web search", "Searches public sources and returns linked answers.", "Searches pages relevant to the question, reads useful passages, and shows the sources. Recent sourced answers may come from local memory. No LLM is used.", ["/web what is FastAPI?", "/web how does SQLite work?"]),
+    },
+    "browser": {
+        "pt": ("Navegador", "Lê páginas e captura telas com Playwright.", "Abre uma URL HTTP ou HTTPS no navegador local para extrair o título, o texto, até 25 links ou uma captura de tela. Para texto, aceite um seletor CSS após |.", ["/browser title https://example.com", "/browser text https://example.com | main", "/browser links https://example.com", "/browser screenshot https://example.com"]),
+        "en": ("Browser", "Reads pages and takes screenshots with Playwright.", "Opens an HTTP or HTTPS URL in a local browser to get its title, text, up to 25 links, or a screenshot. For text, add a CSS selector after |.", ["/browser title https://example.com", "/browser text https://example.com | main", "/browser links https://example.com", "/browser screenshot https://example.com"]),
+    },
+    "create-graph": {
+        "pt": ("Criar grafo", "Gera um mapa visual e um vault Obsidian.", "Para um tema, pesquisa três aspectos e cria notas com fontes. Para uma pasta configurada, mapeia diretórios, arquivos e imports detectáveis. A resposta inclui prévia interativa e um ZIP para abrir no Obsidian.", ["/create-graph javascript", "/create-graph C:\\Users\\voce\\Projects\\meu-projeto"]),
+        "en": ("Create graph", "Builds a visual map and an Obsidian vault.", "For a topic, researches three aspects and creates sourced notes. For a configured folder, maps directories, files, and detectable imports. The response includes an interactive preview and an Obsidian ZIP.", ["/create-graph javascript", "/create-graph C:\\Users\\you\\Projects\\my-project"]),
+    },
+}
+
 
 def skill(name: str):
     def register(handler: Callable):
@@ -19,9 +46,31 @@ def skill(name: str):
 
 
 def load_skills() -> None:
-    for module in pkgutil.iter_modules(__path__):
-        if not module.name.startswith("_"):
-            importlib.import_module(f"{__name__}.{module.name}")
+    # Static imports make the built-in skills visible to frozen-app analyzers.
+    from . import browser, compare, graph, inspect, todo, web  # noqa: F401
+    # Frozen builds cannot enumerate modules stored in PyInstaller's archive.
+    bundled = {"browser", "compare", "graph", "inspect", "todo", "web"}
+    discovered = {module.name for module in pkgutil.iter_modules(__path__)
+                  if not module.name.startswith("_")}
+    for name in sorted(bundled | discovered):
+        importlib.import_module(f"{__name__}.{name}")
+
+
+def catalog(language: str = "pt") -> list[dict]:
+    load_skills()
+    groups: dict[Callable, list[str]] = {}
+    for name, handler in ROUTES.items():
+        groups.setdefault(handler, []).append(name)
+    entries = []
+    for handler, names in groups.items():
+        canonical = next((name for name in names if name in DESCRIPTIONS), names[0])
+        description = DESCRIPTIONS.get(canonical, {}).get(language)
+        if description is None:
+            description = (canonical, (handler.__doc__ or "").strip().splitlines()[0] if handler.__doc__ else "", "", ["/" + canonical])
+        title, summary, detail, examples = description
+        entries.append({"name": canonical, "title": title, "summary": summary, "detail": detail,
+                        "aliases": ["/" + name for name in names if name != canonical], "examples": examples})
+    return sorted(entries, key=lambda item: item["name"])
 
 
 def route(command: str, engine) -> dict:

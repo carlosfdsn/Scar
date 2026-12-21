@@ -11,10 +11,14 @@ let memorySimulation = null;
 let language = localStorage.getItem('cater-language') || (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en');
 const sprites = new Set(['idle', 'coding', 'thinking', 'sleeping', 'idea']);
 const copy = {
-  pt: {newChat:'Nova conversa',memoryGraph:'Grafo de memórias',memoryLabel:'MEMÓRIA LOCAL',conversations:'CONVERSAS',brand:'COMPANHEIRO LOCAL',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',topbar:'SEU ESPAÇO DE TRABALHO, A UM COMANDO',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',footer1:'FEITO PARA AS PEQUENAS TAREFAS DO DIA',footer2:'SEM NUVEM. SEM ADIVINHAÇÃO.',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Cater. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.'},
-  en: {newChat:'New conversation',memoryGraph:'Memory graph',memoryLabel:'LOCAL MEMORY',conversations:'CONVERSATIONS',brand:'LOCAL COMPANION',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',topbar:'YOUR WORKSPACE, ONE COMMAND AWAY',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Cater can do',footer1:'MADE FOR THE LITTLE THINGS THAT ADD UP',footer2:'NO CLOUD. NO GUESSWORK.',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Cater. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.'}
+  pt: {newChat:'Nova conversa',memoryGraph:'Grafo de memórias',allSkills:'Skills',skillsEyebrow:'RECURSOS',memoryLabel:'MEMÓRIA LOCAL',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Cater. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.'},
+  en: {newChat:'New conversation',memoryGraph:'Memory graph',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',memoryLabel:'LOCAL MEMORY',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Cater can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Cater. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.'}
 };
-const t = key => copy[language][key];
+const settingsCopy = {
+  pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
+  en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
+};
+const t = key => copy[language][key] ?? settingsCopy[language][key] ?? key;
 
 function setLanguage(value) {
   language = value === 'en' ? 'en' : 'pt';
@@ -24,11 +28,31 @@ function setLanguage(value) {
   document.querySelectorAll('[data-i18n]').forEach(node => node.textContent = t(node.dataset.i18n));
   commandInput.placeholder = t('placeholder');
   $('#memory-query').placeholder = language === 'pt' ? 'Buscar nas memórias' : 'Search memories';
-  $('#theme').title = language === 'pt' ? 'Alternar tema' : 'Toggle theme';
-  $('#theme').setAttribute('aria-label', $('#theme').title);
+  $('#settings-open').title = t('settings');
+  $('#settings-open').setAttribute('aria-label', t('settings'));
+  updateThemeButton();
   const welcome = $('#welcome-message'); if (welcome) welcome.textContent = t('welcome');
   document.querySelectorAll('.result-title[data-original]').forEach(node => node.textContent = localizeMessage(node.dataset.original));
+  if (!$('#skills-panel').classList.contains('hidden')) openSkills();
+  refreshConversationList();
   refresh();
+}
+
+function updateThemeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const label = language === 'pt' ? (dark ? 'Tema claro' : 'Tema escuro') : (dark ? 'Light theme' : 'Dark theme');
+  const button = $('#theme');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+}
+
+function applyTheme(preference) {
+  const theme = preference === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : preference;
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('cater-theme', preference);
+  $('#theme-preference').value = preference;
+  updateThemeButton();
 }
 
 function localizeMessage(message) {
@@ -66,6 +90,7 @@ function setMascot(state) {
   $('.cat-stage').dataset.state = name;
   $('.eye-overlay').style.display = name === 'sleeping' ? 'none' : '';
 }
+function icon(name) { const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','ico'); svg.setAttribute('aria-hidden','true'); const use = document.createElementNS('http://www.w3.org/2000/svg','use'); use.setAttribute('href', '#i-' + name); svg.append(use); return svg; }
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -79,12 +104,11 @@ function openConversation() {
 function setCommand(command) { openConversation(); commandInput.value = command; commandInput.focus(); }
 function appendMessage(role, content) {
   const row = element('div', '', `chat-row ${role}`);
-  const avatar = element('div', role === 'assistant' ? '' : '↗', 'chat-avatar');
-  if (role === 'assistant') { const face = element('img'); face.src = matchMedia('(prefers-reduced-motion: reduce)').matches ? '/static/sprites/cater-logo.png?v=3' : '/static/sprites/cater-higgsfield.webp?v=1'; face.alt = 'Cater'; avatar.append(face); }
   const bubble = element('div', '', 'chat-bubble');
   if (typeof content === 'string') bubble.textContent = content;
   else bubble.append(content);
-  row.append(avatar, bubble); conversation.append(row);
+  if (role === 'user') { const avatar = element('div', '', 'chat-avatar'); avatar.append(icon('user')); row.append(avatar); }
+  row.append(bubble); conversation.append(row);
   conversation.scrollTop = conversation.scrollHeight;
   return bubble;
 }
@@ -114,11 +138,11 @@ function showResult(data, restore = false) {
   if (data.image) { const img = element('img'); img.src = data.image; img.alt = 'QR code'; resultBox.append(img); }
   if (data.output) resultBox.append(element('pre', data.output));
   if (data.items || data.options) {
-    const list = element('ul', '', 'result-items');
+    const list = element('ul', '', `result-items${data.item_style === 'todo' ? ' todo-items' : ''}`);
     const values = data.options || (Array.isArray(data.items) ? data.items : Object.entries(data.items).map(([key,value]) => `${key}: ${value}`));
     values.forEach(value => {
       const item = element('li');
-      const label = typeof value === 'object' ? (value.port ? `${value.port} · ${value.process} (PID ${value.pid})` : value.text ? `${value.text} · ${value.at}` : value.path ? `${value.path}${value.bytes ? ` · ${(value.bytes / 1048576).toFixed(1)} MB` : ''}` : value.title && value.url ? `${value.title || value.url} · ${value.url}` : JSON.stringify(value)) : String(value);
+      const label = data.item_style === 'todo' ? `#${value.id} ${value.text}` : typeof value === 'object' ? (value.port ? `${value.port} · ${value.process} (PID ${value.pid})` : value.text ? `${value.text} · ${value.at}` : value.path ? `${value.path}${value.bytes ? ` · ${(value.bytes / 1048576).toFixed(1)} MB` : ''}` : value.title && value.url ? `${value.title || value.url} · ${value.url}` : JSON.stringify(value)) : String(value);
       if (data.options) {
         const button = element('button', label);
         button.addEventListener('click', () => {
@@ -150,8 +174,8 @@ function showResult(data, restore = false) {
   appendMessage('assistant', resultBox);
   if (!restore) { setMascot(data.state || 'idle'); resultUntil = Date.now() + 5500; }
 }
-async function api(path, payload) {
-  const response = await fetch(path, payload ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {});
+async function api(path, payload, method = payload ? 'POST' : 'GET') {
+  const response = await fetch(path, {method, ...(payload ? {headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {})});
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json();
 }
@@ -161,11 +185,28 @@ async function refreshConversationList() {
     const box = $('#conversation-list'); box.replaceChildren();
     if (!data.conversations.length) { box.append(element('div', t('empty'), 'empty')); return; }
     data.conversations.forEach(item => {
+      const row = element('div', '', 'conversation-entry');
       const button = element('button', item.title, 'conversation-link');
       button.title = item.title;
       if (item.id === currentConversationId) button.classList.add('active');
       button.addEventListener('click', () => loadConversation(item.id));
-      box.append(button);
+      const remove = element('button', '×', 'conversation-delete'); remove.type = 'button';
+      remove.title = t('deleteChat'); remove.setAttribute('aria-label', `${t('deleteChat')}: ${item.title}`);
+      remove.addEventListener('click', async () => {
+        if (isSending || !window.confirm(t('deleteConfirm'))) return;
+        remove.disabled = true;
+        try {
+          await api(`/api/conversations/${encodeURIComponent(item.id)}`, undefined, 'DELETE');
+          if (currentConversationId === item.id) {
+            currentConversationId = null;
+            localStorage.removeItem('cater-current-conversation');
+            $('.main').classList.remove('chat-open');
+            showWelcome();
+          }
+          await refreshConversationList();
+        } catch (_) { window.alert(t('deleteError')); remove.disabled = false; }
+      });
+      row.append(button, remove); box.append(row);
     });
   } catch (error) { console.error(error); }
 }
@@ -229,14 +270,35 @@ async function execute(command) {
   isSending = true;
   openConversation();
   const form = $('#command-form'); form.classList.add('sending');
-  let loading;
+  let loading, progressTimer;
+  let progressActive = true;
   try {
     const threadId = await ensureConversation();
     appendMessage('user', command);
     commandInput.value = '';
     setMascot('thinking');
-    loading = appendMessage('assistant', element('span', '', 'typing-dots'));
-    const response = await api('/api/command', {command, conversation_id: threadId, language});
+    const indicator = element('span', '...', 'thinking-text');
+    indicator.setAttribute('aria-label', language === 'pt' ? 'Processando' : 'Working');
+    loading = appendMessage('assistant', indicator);
+    const progressId = crypto.randomUUID();
+    const labels = {
+      pt: {command:'Executando comando',memory:'Consultando a memória',web_search:'Pesquisando na web',reading_source:'Lendo fonte',translating:'Traduzindo resposta',saving_memory:'Salvando na memória',graph_research:'Pesquisando tema',scanning_folder:'Analisando pasta',exporting_graph:'Criando grafo',opening_page:'Abrindo página',reading_page:'Lendo página',screenshot:'Capturando tela'},
+      en: {command:'Running command',memory:'Checking memory',web_search:'Searching the web',reading_source:'Reading source',translating:'Translating answer',saving_memory:'Saving to memory',graph_research:'Researching topic',scanning_folder:'Scanning folder',exporting_graph:'Creating graph',opening_page:'Opening page',reading_page:'Reading page',screenshot:'Taking screenshot'}
+    };
+    const pollProgress = async () => {
+      if (!progressActive) return;
+      try {
+        const {progress} = await api(`/api/progress/${progressId}`);
+        if (progress && progressActive && $('#setting-progress').checked) {
+          const label = labels[language][progress.stage] || labels[language].command;
+          indicator.textContent = progress.detail ? `${label}: ${progress.detail}` : label;
+          indicator.className = 'thinking-status';
+        }
+      } catch (_) { /* The command result handles request errors. */ }
+      if (progressActive) progressTimer = setTimeout(pollProgress, 450);
+    };
+    progressTimer = setTimeout(pollProgress, 1400);
+    const response = await api('/api/command', {command, conversation_id: threadId, language, progress_id: progressId});
     loading.closest('.chat-row').remove();
     showResult(response);
     await refreshConversationList();
@@ -245,20 +307,12 @@ async function execute(command) {
     if (loading) loading.closest('.chat-row').remove();
     showResult({ok:false, message:error.message || t('error')});
   } finally {
+    progressActive = false;
+    clearTimeout(progressTimer);
     isSending = false;
     form.classList.remove('sending');
     commandInput.focus();
   }
-}
-function renderHistory(items) {
-  history = items.map(item => item.command);
-  const box = $('#history'); box.replaceChildren();
-  if (!items.length) { box.append(element('div', t('empty'), 'empty')); return; }
-  items.slice(0,20).forEach(item => { const button = element('button', item.command); button.title = item.command; button.addEventListener('click', () => setCommand(item.command)); box.append(button); });
-}
-function renderShortcuts(items) {
-  const icons = ['◴','▣','▤','⊞','⌘']; const box = $('#shortcuts'); box.replaceChildren();
-  items.forEach((item,index) => { const button = element('button'); button.append(element('span',icons[index] || '›','side-icon'),element('span',item)); button.addEventListener('click',() => setCommand(item)); box.append(button); });
 }
 function renderEvents(events) {
   const box = $('#events'); box.replaceChildren();
@@ -282,7 +336,7 @@ function renderEvents(events) {
 async function refresh() {
   try {
     const data = await api('/api/state');
-    renderHistory(data.history); renderShortcuts(data.shortcuts); renderEvents(data.events);
+    history = data.history.map(item => item.command); renderEvents(data.events);
     const info = data.index;
     $('#background-status').textContent = info?.scanning ? `${t('indexing')} ${info.files.toLocaleString()} ${language === 'pt' ? 'itens' : 'items'}` : info?.ready ? `${info.files.toLocaleString()} ${t('indexed')}` : t('starting');
     if (Date.now() > resultUntil) setMascot(data.mascot === 'sleeping' && Date.now() - lastPointerAt < 15000 ? 'idle' : data.mascot || 'idle');
@@ -298,10 +352,24 @@ commandInput.addEventListener('keydown', event => {
 });
 document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); commandInput.focus(); commandInput.select(); } });
 $('#new-conversation').addEventListener('click', () => newConversation().catch(error => showResult({ok:false,message:error.message})));
+$('#skills-open').addEventListener('click', openSkills);
 $('#menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-$('#theme').addEventListener('click', () => { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('cater-theme',dark ? 'dark' : 'light'); });
+$('#theme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 $('#language').addEventListener('change', event => setLanguage(event.target.value));
-document.documentElement.dataset.theme = localStorage.getItem('cater-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+$('#theme-preference').addEventListener('change', event => applyTheme(event.target.value));
+applyTheme(localStorage.getItem('cater-theme') || 'system');
+$('#setting-progress').checked = localStorage.getItem('cater-show-progress') !== 'false';
+$('#setting-glow').checked = localStorage.getItem('cater-cursor-glow') !== 'false';
+$('#setting-motion').checked = localStorage.getItem('cater-motion') !== 'false';
+document.documentElement.dataset.glow = $('#setting-glow').checked ? 'on' : 'off';
+document.documentElement.dataset.motion = $('#setting-motion').checked ? 'on' : 'off';
+$('#setting-progress').addEventListener('change', event => localStorage.setItem('cater-show-progress', String(event.target.checked)));
+$('#setting-glow').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('cater-cursor-glow', String(on)); document.documentElement.dataset.glow = on ? 'on' : 'off'; $('#cursor-glow').classList.toggle('on', on); });
+$('#setting-motion').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('cater-motion', String(on)); document.documentElement.dataset.motion = on ? 'on' : 'off'; });
+$('#settings-open').addEventListener('click', () => { $('#settings-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open'); $('#settings-close').focus(); });
+$('#settings-close').addEventListener('click', () => $('#settings-panel').classList.add('hidden'));
+$('#settings-panel').addEventListener('click', event => { if (event.target.id === 'settings-panel') $('#settings-close').click(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#settings-panel').classList.contains('hidden')) $('#settings-close').click(); });
 showWelcome();
 setLanguage(language);
 (async () => { const saved = localStorage.getItem('cater-current-conversation'); if (saved) { try { await loadConversation(saved); } catch (_) { localStorage.removeItem('cater-current-conversation'); await refreshConversationList(); } } else await refreshConversationList(); })();
@@ -448,3 +516,47 @@ $('#memory-query').addEventListener('input', event => {
     } catch (error) { $('#memory-detail').replaceChildren(element('p', error.message)); }
   }, 180);
 });
+
+function showSkill(skill, buttons) {
+  buttons.forEach(button => button.classList.toggle('active', button.dataset.skill === skill.name));
+  const detail = $('#skills-detail'); detail.replaceChildren();
+  detail.append(element('small', `/${skill.name}`), element('h3', skill.title), element('p', skill.detail || skill.summary));
+  if (skill.aliases.length) detail.append(element('p', `${language === 'pt' ? 'Também disponível como' : 'Also available as'}: ${skill.aliases.join(', ')}`, 'skill-aliases'));
+  detail.append(element('h4', language === 'pt' ? 'Exemplos de uso' : 'Usage examples'));
+  const examples = element('div', '', 'skill-examples');
+  skill.examples.forEach(example => examples.append(element('code', example)));
+  detail.append(examples);
+}
+
+async function openSkills() {
+  $('#skills-panel').classList.remove('hidden');
+  $('#sidebar').classList.remove('open');
+  $('#skills-summary').textContent = language === 'pt' ? 'Carregando skills…' : 'Loading skills…';
+  $('#skills-list').replaceChildren(); $('#skills-detail').replaceChildren();
+  $('#skills-close').focus();
+  try {
+    const {skills} = await api(`/api/skills?language=${language}`);
+    $('#skills-summary').textContent = language === 'pt' ? `${skills.length} skills disponíveis` : `${skills.length} available skills`;
+    const buttons = [];
+    skills.forEach(skill => {
+      const button = element('button', '', 'skill-card'); button.type = 'button'; button.dataset.skill = skill.name;
+      button.append(element('strong', skill.title), element('small', `/${skill.name}`), element('span', skill.summary));
+      button.addEventListener('click', () => showSkill(skill, buttons));
+      buttons.push(button); $('#skills-list').append(button);
+    });
+    if (skills.length) showSkill(skills[0], buttons);
+  } catch (error) { $('#skills-summary').textContent = error.message; }
+}
+
+$('#skills-close').addEventListener('click', () => $('#skills-panel').classList.add('hidden'));
+$('#skills-panel').addEventListener('click', event => { if (event.target.id === 'skills-panel') $('#skills-close').click(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#skills-panel').classList.contains('hidden')) $('#skills-close').click(); });
+
+(() => {
+  const glow = document.getElementById('cursor-glow'); let frame = 0, x = 0, y = 0;
+  document.addEventListener('pointermove', event => {
+    x = event.clientX; y = event.clientY; glow.classList.add('on');
+    if (!frame) frame = requestAnimationFrame(() => { glow.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`; frame = 0; });
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => glow.classList.remove('on'));
+})();

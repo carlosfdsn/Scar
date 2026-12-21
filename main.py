@@ -15,7 +15,9 @@ from app.conversations import Conversations
 from app.engine import Engine
 from app.indexer import FileIndex
 from app.memory import MemoryStore
+from app.progress import current as current_progress
 from app.state import State
+from skills import catalog
 
 
 settings = Settings()
@@ -58,6 +60,7 @@ class Command(BaseModel):
     command: str = Field(max_length=2048)
     conversation_id: str | None = None
     language: Literal["pt", "en"] = "pt"
+    progress_id: str | None = Field(default=None, pattern=r"^[0-9a-f-]{36}$")
 
 
 class Confirmation(BaseModel):
@@ -73,8 +76,7 @@ def index():
 @app.get("/api/state")
 def get_state():
     return {"history": state.data["history"], "notes": state.data["notes"],
-            "events": state.events, "mascot": state.mascot, "index": file_index.status(),
-            "shortcuts": ["status", "unzip recent", "organize downloads", "ports", "help"]}
+            "events": state.events, "mascot": state.mascot, "index": file_index.status()}
 
 
 @app.get("/api/conversations")
@@ -92,6 +94,16 @@ def memory_search(q: str = ""):
     return {"results": memory.search(q)}
 
 
+@app.get("/api/skills")
+def list_skills(language: Literal["pt", "en"] = "pt"):
+    return {"skills": catalog(language)}
+
+
+@app.get("/api/progress/{progress_id}")
+def get_progress(progress_id: str):
+    return {"progress": current_progress(progress_id)}
+
+
 @app.post("/api/conversations")
 def create_conversation():
     return conversations.create()
@@ -104,13 +116,20 @@ def get_conversation(thread_id: str):
     return {"id": thread_id, "messages": conversations.messages(thread_id)}
 
 
+@app.delete("/api/conversations/{thread_id}")
+def delete_conversation(thread_id: str):
+    if not conversations.delete(thread_id):
+        raise HTTPException(404, "Conversation not found")
+    return {"ok": True}
+
+
 @app.post("/api/command")
 def command(payload: Command):
     thread_id = payload.conversation_id or conversations.create()["id"]
     if not conversations.exists(thread_id):
         raise HTTPException(404, "Conversation not found")
     conversations.add(thread_id, "user", payload.command)
-    output = engine.execute(payload.command, payload.language)
+    output = engine.execute(payload.command, payload.language, payload.progress_id)
     conversations.add(thread_id, "assistant", output)
     return {**output, "conversation_id": thread_id}
 

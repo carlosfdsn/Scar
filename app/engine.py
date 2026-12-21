@@ -5,22 +5,23 @@ import re
 from .actions import Actions, result
 from .config import Settings
 from .state import State
-from .locale import language as request_language
+from .locale import current_language, language as request_language
 from .memory import MemoryStore
+from .progress import report, track
 from skills import ROUTES, load_skills, route
 
 
 HELP = ["unzip recent", "unzip recent && open", "unzip <name>", "zip <folder>",
         "open <folder|code|terminal>", "organize downloads", "status", "largest <folder>",
-        "clean temp", "clean cache", "backup <project>", "watch <folder>",
+        "clean temp", "clean cache", "sys", "empty trash", "backup <project>", "watch <folder>",
         "batch rename <folder>", "ports", "kill <port|name>", "git init <project>", "git status <project>",
         "git pull <project>", "git commit <project> [--message \"feat: ...\"]", "new python <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
         "qr <text>", "convert <file> to <format>", "note <text>", "remind 10m <text>",
         "google/search/yt/gh <query>", "docs <library>", "ip", "ping <host>",
-        "alias <name> = <command>", "aliases", "/web <query>", "/browser title|text|links|screenshot <url>", "/create-graph <tema|pasta>", "notes", "remember <query>", "find <name>", "calc <expression>", "hash <file>", "help",
-        "Português: ajuda, estado, nota, lembrar, abrir, descompactar, compactar, buscar"]
+        "alias <name> = <command>", "aliases", "notes", "remember <query>", "find <name>", "calc <expression>", "hash <file>", "help / menu",
+        "Português: ajuda/menu, estado, sistema/pc, esvaziar lixeira/limpar lixeira, nota, lembrar, abrir, descompactar, compactar, buscar"]
 
-PT_COMMANDS = {"ajuda": "help", "estado": "status", "portas": "ports", "ip": "ip",
+PT_COMMANDS = {"ajuda": "help", "menu": "help", "estado": "status", "sistema": "sys", "pc": "sys", "portas": "ports", "ip": "ip",
                "nota": "note", "lembrar": "remind", "abrir": "open",
                "descompactar": "unzip", "compactar": "zip", "buscar": "search",
                "pesquisar": "search", "senha": "password", "maiores": "largest",
@@ -36,6 +37,8 @@ def normalize_command(command: str) -> str:
         return "unzip recent"
     if command.casefold() == "organizar downloads":
         return "organize downloads"
+    if command.casefold() in {"esvaziar lixeira", "limpar lixeira"}:
+        return "empty trash"
     return command
 
 
@@ -46,10 +49,11 @@ class Engine:
         self.memory = memory
         self.actions = Actions(settings, state)
 
-    def execute(self, command: str, language: str = "pt") -> dict:
+    def execute(self, command: str, language: str = "pt", progress_id: str | None = None) -> dict:
         token = request_language.set(language if language in {"pt", "en"} else "pt")
         try:
-            return self._execute(command)
+            with track(progress_id):
+                return self._execute(command)
         finally:
             request_language.reset(token)
 
@@ -73,6 +77,7 @@ class Engine:
                     output = self.actions.unzip("recent", open_after=True)
                     index += 2
                 else:
+                    report("command")
                     output = self.one(part)
                     index += 1
                 outputs.append(output)
@@ -107,6 +112,9 @@ class Engine:
         a = self.actions
         if lower in {"help", "?"}:
             return result("Available commands", items=HELP)
+        if lower in {"skills", "habilidades"}:
+            return result("Skills disponíveis" if current_language() == "pt" else "Available skills",
+                          items=["/" + name for name in sorted(ROUTES)])
         if lower == "aliases":
             return result("Aliases", items=self.settings.data["aliases"])
         match = re.fullmatch(r"alias\s+([a-z][a-z0-9_-]*)\s*=\s*(.+)", command, re.I)
@@ -115,6 +123,8 @@ class Engine:
             self.settings.save()
             return result(f"Alias {match[1]} saved.")
         if lower == "status": return a.status()
+        if lower == "sys": return a.system_info()
+        if lower == "empty trash": return a.empty_trash()
         if lower == "notes": return a.notes()
         if lower.startswith("remember "):
             if self.memory is None: return result("Memory is not configured.", items=[])

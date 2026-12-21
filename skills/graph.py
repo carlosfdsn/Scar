@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from app.config import DATA_DIR
 from app.obsidian_vault import export_vault
+from app.progress import report
 from . import skill
 from .web import web
 
@@ -23,6 +24,7 @@ def label(value: str) -> str:
 
 
 def save(name: str, markdown: str, nodes: list, edges: list, file_notes=None, project_info=None) -> dict:
+    report("exporting_graph")
     GRAPH_DIR.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9-]+", "-", name.casefold()).strip("-")[:48] or "graph"
     filename = f"{slug}-{datetime.now():%Y%m%d-%H%M%S}-{uuid4().hex[:6]}.zip"
@@ -42,6 +44,7 @@ def topic_graph(topic: str, engine) -> dict:
     sections = []
     references = []
     for key, heading, question in prompts:
+        report("graph_research", heading)
         response = web(question, engine)
         answer = response.get("message", "") if response.get("ok") and response.get("sources") else "Não encontrei uma fonte verificável para esta seção."
         nodes.append({"id": key, "label": heading, "type": "section", "detail": answer})
@@ -75,6 +78,7 @@ def topic_graph(topic: str, engine) -> dict:
 
 
 def folder_graph(folder: Path) -> dict:
+    report("scanning_folder", folder.name)
     nodes = [{"id": "root", "label": folder.name, "type": "root"}]
     edges = []
     files = []

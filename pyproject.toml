@@ -16,6 +16,7 @@ dependencies = [
   "playwright>=1.50,<2",
   "deep-translator>=1.11,<2",
   "langdetect>=1.0,<2",
+  "pywebpush>=2,<3",
 ]
 
 [tool.uv]

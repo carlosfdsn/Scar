@@ -10,6 +10,7 @@ from app.conversations import Conversations
 from app.engine import Engine
 from app.memory import MemoryStore
 from app.progress import current as current_progress, report
+from app.push import PushService
 from app.state import State
 from skills import catalog
 from skills.todo import TodoStore
@@ -59,6 +60,38 @@ def test_todo_add_list_remove_and_persist(engine, tmp_path):
     assert len(engine.execute("/todo")["items"]) == 1
     assert engine.execute("/todo rem comprar leite", "en")["ok"]
     assert engine.execute("/todo", "en")["items"] == []
+
+
+def test_todo_full_crud_completion_and_multiple_reminders(tmp_path):
+    store = TodoStore(tmp_path / "todos.sqlite3")
+    reminders = ["2099-01-01T10:00:00+00:00", "2099-01-02T11:30:00+00:00"]
+    task_id = store.add("estudar", reminders)
+    created = store.get(task_id)
+    assert created["text"] == "estudar"
+    assert not created["completed"]
+    assert [item["remind_at"] for item in created["reminders"]] == reminders
+    updated = store.update(task_id, text="estudar Python", completed=True,
+                           reminders=["2099-02-01T12:00:00+00:00"])
+    assert updated["text"] == "estudar Python"
+    assert updated["completed"]
+    assert len(updated["reminders"]) == 1
+    assert store.delete(task_id)
+    assert store.get(task_id) is None
+
+
+def test_due_todo_sends_browser_push_and_marks_reminder(tmp_path, monkeypatch):
+    store = TodoStore(tmp_path / "todos.sqlite3")
+    store.add("reunião", ["2000-01-01T10:00:00+00:00"])
+    store.save_subscription("https://push.example/1", '{"endpoint":"https://push.example/1","keys":{"p256dh":"x","auth":"y"}}')
+    events, pushes = [], []
+    state = type("StateStub", (), {"event": lambda self, kind, text: events.append((kind, text))})()
+    monkeypatch.setattr("pywebpush.webpush", lambda **kwargs: pushes.append(kwargs))
+    service = PushService(store, state, tmp_path)
+    service.deliver_due()
+    assert events == [("timer", "reunião")]
+    assert len(pushes) == 1
+    assert pushes[0]["vapid_private_key"] == str(tmp_path / "web-push-private.pem")
+    assert store.due_reminders() == []
 
 
 def test_menu_and_skills_are_separate(engine):

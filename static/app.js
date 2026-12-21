@@ -11,8 +11,8 @@ let memorySimulation = null;
 let language = localStorage.getItem('cater-language') || (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en');
 const sprites = new Set(['idle', 'coding', 'thinking', 'sleeping', 'idea']);
 const copy = {
-  pt: {newChat:'Nova conversa',memoryGraph:'Grafo de memórias',allSkills:'Skills',skillsEyebrow:'RECURSOS',memoryLabel:'MEMÓRIA LOCAL',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Cater. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.'},
-  en: {newChat:'New conversation',memoryGraph:'Memory graph',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',memoryLabel:'LOCAL MEMORY',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Cater can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Cater. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.'}
+  pt: {newChat:'Nova conversa',memoryGraph:'Grafo de memórias',allSkills:'Skills',skillsEyebrow:'RECURSOS',memoryLabel:'MEMÓRIA LOCAL',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Cater. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.',tasks:'Tarefas',tasksEyebrow:'ORGANIZAÇÃO',taskText:'Tarefa',reminderTimes:'Horários de lembrete',addTime:'+ Adicionar horário',saveTask:'Salvar tarefa',enableNotifications:'Ativar notificações do navegador'},
+  en: {newChat:'New conversation',memoryGraph:'Memory graph',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',memoryLabel:'LOCAL MEMORY',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Cater can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Cater. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.',tasks:'Tasks',tasksEyebrow:'ORGANIZATION',taskText:'Task',reminderTimes:'Reminder times',addTime:'+ Add time',saveTask:'Save task',enableNotifications:'Enable browser notifications'}
 };
 const settingsCopy = {
   pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
@@ -178,6 +178,80 @@ async function api(path, payload, method = payload ? 'POST' : 'GET') {
   const response = await fetch(path, {method, ...(payload ? {headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {})});
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json();
+}
+
+function addReminderField(value = '') {
+  const row = element('div', '', 'reminder-row');
+  const input = document.createElement('input'); input.type = 'datetime-local'; input.value = value;
+  const remove = element('button', '×', 'reminder-remove'); remove.type = 'button';
+  remove.setAttribute('aria-label', language === 'pt' ? 'Remover horário' : 'Remove time');
+  remove.addEventListener('click', () => row.remove());
+  row.append(input, remove); $('#reminder-fields').append(row);
+}
+
+function resetTodoForm() {
+  $('#todo-id').value = ''; $('#todo-text').value = ''; $('#reminder-fields').replaceChildren();
+  $('#todo-cancel-edit').classList.add('hidden');
+}
+
+function localDateTime(iso) {
+  const date = new Date(iso); if (Number.isNaN(date.getTime())) return '';
+  const pad = value => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function readableDate(iso) {
+  return new Intl.DateTimeFormat(language === 'pt' ? 'pt-BR' : 'en', {dateStyle:'short', timeStyle:'short'}).format(new Date(iso));
+}
+
+async function refreshTodos() {
+  const {todos} = await api('/api/todos');
+  const pending = todos.filter(item => !item.completed).length;
+  $('#todo-count').textContent = pending;
+  $('#todo-summary').textContent = language === 'pt' ? `${pending} pendente(s) · ${todos.length} no total` : `${pending} pending · ${todos.length} total`;
+  const list = $('#todo-list'); list.replaceChildren();
+  if (!todos.length) { list.append(element('div', language === 'pt' ? 'Nenhuma tarefa. Adicione a primeira ao lado.' : 'No tasks. Add your first one.', 'todo-empty')); return; }
+  todos.forEach(item => {
+    const card = element('article', '', `todo-card${item.completed ? ' completed' : ''}`); card.tabIndex = 0;
+    const check = element('button', item.completed ? '✓' : '', 'todo-check'); check.type = 'button';
+    check.setAttribute('aria-label', item.completed ? 'Reabrir tarefa' : 'Concluir tarefa');
+    const body = element('div'); body.append(element('div', item.text, 'todo-card-text'));
+    if (item.reminders.length) body.append(element('div', item.reminders.map(value => readableDate(value.remind_at)).join(' · '), 'todo-card-times'));
+    const actions = element('div', '', 'todo-card-actions');
+    const edit = element('button', language === 'pt' ? 'Editar' : 'Edit'); edit.type = 'button';
+    const remove = element('button', language === 'pt' ? 'Excluir' : 'Delete', 'todo-delete'); remove.type = 'button';
+    const toggle = async () => { await api(`/api/todos/${item.id}`, {completed:!item.completed}, 'PATCH'); await refreshTodos(); };
+    check.addEventListener('click', event => { event.stopPropagation(); toggle(); });
+    card.addEventListener('click', event => { if (!event.target.closest('.todo-card-actions')) toggle(); });
+    card.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button')) { event.preventDefault(); toggle(); } });
+    edit.addEventListener('click', event => { event.stopPropagation(); $('#todo-id').value = item.id; $('#todo-text').value = item.text; $('#reminder-fields').replaceChildren(); item.reminders.forEach(value => addReminderField(localDateTime(value.remind_at))); $('#todo-cancel-edit').classList.remove('hidden'); $('#todo-text').focus(); });
+    remove.addEventListener('click', async event => { event.stopPropagation(); if (!confirm(language === 'pt' ? 'Excluir esta tarefa?' : 'Delete this task?')) return; await api(`/api/todos/${item.id}`, undefined, 'DELETE'); await refreshTodos(); });
+    actions.append(edit, remove); card.append(check, body, actions); list.append(card);
+  });
+}
+
+async function openTodos() {
+  $('#todo-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open');
+  await refreshTodos(); $('#todo-text').focus();
+}
+
+function urlBase64ToBytes(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(char => char.charCodeAt(0)));
+}
+
+async function enablePushNotifications() {
+  const status = $('#notification-status');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error(language === 'pt' ? 'Este navegador não suporta notificações em segundo plano.' : 'This browser does not support background notifications.');
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') throw new Error(language === 'pt' ? 'Permissão de notificação não concedida.' : 'Notification permission was not granted.');
+  const registration = await navigator.serviceWorker.register('/sw.js');
+  const {public_key} = await api('/api/push/public-key');
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) subscription = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlBase64ToBytes(public_key)});
+  await api('/api/push/subscribe', subscription.toJSON());
+  status.textContent = language === 'pt' ? 'Notificações ativadas. O Cater precisa continuar aberto no computador.' : 'Notifications enabled. Cater must keep running on your computer.';
 }
 async function refreshConversationList() {
   try {
@@ -353,6 +427,21 @@ commandInput.addEventListener('keydown', event => {
 document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); commandInput.focus(); commandInput.select(); } });
 $('#new-conversation').addEventListener('click', () => newConversation().catch(error => showResult({ok:false,message:error.message})));
 $('#skills-open').addEventListener('click', openSkills);
+$('#todo-open').addEventListener('click', () => openTodos().catch(error => window.alert(error.message)));
+$('#todo-close').addEventListener('click', () => $('#todo-panel').classList.add('hidden'));
+$('#todo-panel').addEventListener('click', event => { if (event.target.id === 'todo-panel') $('#todo-close').click(); });
+$('#add-reminder').addEventListener('click', () => addReminderField());
+$('#todo-cancel-edit').addEventListener('click', resetTodoForm);
+$('#todo-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = $('#todo-id').value;
+  const reminders = [...document.querySelectorAll('#reminder-fields input')].filter(input => input.value).map(input => new Date(input.value).toISOString());
+  const payload = {text:$('#todo-text').value.trim(), reminders};
+  if (!payload.text) return;
+  await api(id ? `/api/todos/${id}` : '/api/todos', payload, id ? 'PATCH' : 'POST');
+  resetTodoForm(); await refreshTodos();
+});
+$('#enable-notifications').addEventListener('click', () => enablePushNotifications().catch(error => { $('#notification-status').textContent = error.message; }));
 $('#menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 $('#theme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 $('#language').addEventListener('change', event => setLanguage(event.target.value));
@@ -372,6 +461,7 @@ $('#settings-panel').addEventListener('click', event => { if (event.target.id ==
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#settings-panel').classList.contains('hidden')) $('#settings-close').click(); });
 showWelcome();
 setLanguage(language);
+(async () => { try { await refreshTodos(); if ('serviceWorker' in navigator) await navigator.serviceWorker.register('/sw.js'); } catch (error) { console.error(error); } })();
 (async () => { const saved = localStorage.getItem('cater-current-conversation'); if (saved) { try { await loadConversation(saved); } catch (_) { localStorage.removeItem('cater-current-conversation'); await refreshConversationList(); } } else await refreshConversationList(); })();
 setInterval(refresh, 5000);
 let eyeFrame = 0;

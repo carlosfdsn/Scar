@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.actions import result
@@ -15,18 +16,104 @@ class TodoStore:
         self.path = path or DATA_DIR / "todos.sqlite3"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
-            db.execute("CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+            db.execute("""CREATE TABLE IF NOT EXISTS todos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                text TEXT NOT NULL,
+                completed INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(todos)")}
+            if "completed" not in columns:
+                db.execute("ALTER TABLE todos ADD COLUMN completed INTEGER NOT NULL DEFAULT 0")
+            if "updated_at" not in columns:
+                db.execute("ALTER TABLE todos ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''")
+                db.execute("UPDATE todos SET updated_at=created_at WHERE updated_at='' ")
+            db.execute("""CREATE TABLE IF NOT EXISTS todo_reminders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                todo_id INTEGER NOT NULL REFERENCES todos(id) ON DELETE CASCADE,
+                remind_at TEXT NOT NULL,
+                notified INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(todo_id, remind_at)
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS push_subscriptions (
+                endpoint TEXT PRIMARY KEY,
+                payload TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""")
 
     def _db(self):
-        return sqlite3.connect(self.path, timeout=10)
+        db = sqlite3.connect(self.path, timeout=10)
+        db.execute("PRAGMA foreign_keys=ON")
+        return db
 
-    def add(self, text: str) -> int:
+    def add(self, text: str, reminders: list[str] | None = None) -> int:
         with self._db() as db:
-            return db.execute("INSERT INTO todos(text) VALUES(?)", (text,)).lastrowid
+            task_id = db.execute("INSERT INTO todos(text) VALUES(?)", (text,)).lastrowid
+            self._replace_reminders(db, task_id, reminders or [])
+            return task_id
 
     def list(self) -> list[dict]:
         with self._db() as db:
-            return [{"id": row[0], "text": row[1]} for row in db.execute("SELECT id,text FROM todos ORDER BY id")]
+            rows = db.execute("SELECT id,text,completed,created_at,updated_at FROM todos ORDER BY completed,id DESC").fetchall()
+            return [self._item(db, row) for row in rows]
+
+    def get(self, task_id: int) -> dict | None:
+        with self._db() as db:
+            row = db.execute("SELECT id,text,completed,created_at,updated_at FROM todos WHERE id=?", (task_id,)).fetchone()
+            return self._item(db, row) if row else None
+
+    def update(self, task_id: int, *, text: str | None = None, completed: bool | None = None,
+               reminders: list[str] | None = None) -> dict | None:
+        with self._db() as db:
+            if not db.execute("SELECT 1 FROM todos WHERE id=?", (task_id,)).fetchone():
+                return None
+            if text is not None:
+                db.execute("UPDATE todos SET text=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (text, task_id))
+            if completed is not None:
+                db.execute("UPDATE todos SET completed=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (int(completed), task_id))
+            if reminders is not None:
+                self._replace_reminders(db, task_id, reminders)
+            row = db.execute("SELECT id,text,completed,created_at,updated_at FROM todos WHERE id=?", (task_id,)).fetchone()
+            return self._item(db, row)
+
+    def delete(self, task_id: int) -> bool:
+        with self._db() as db:
+            return db.execute("DELETE FROM todos WHERE id=?", (task_id,)).rowcount == 1
+
+    @staticmethod
+    def _replace_reminders(db, task_id: int, reminders: list[str]):
+        db.execute("DELETE FROM todo_reminders WHERE todo_id=?", (task_id,))
+        db.executemany("INSERT OR IGNORE INTO todo_reminders(todo_id,remind_at) VALUES(?,?)",
+                       [(task_id, value) for value in reminders])
+
+    @staticmethod
+    def _item(db, row) -> dict:
+        reminders = [{"id": item[0], "remind_at": item[1], "notified": bool(item[2])}
+                     for item in db.execute("SELECT id,remind_at,notified FROM todo_reminders WHERE todo_id=? ORDER BY remind_at", (row[0],))]
+        return {"id": row[0], "text": row[1], "completed": bool(row[2]),
+                "created_at": row[3], "updated_at": row[4], "reminders": reminders}
+
+    def due_reminders(self, now: str | None = None) -> list[dict]:
+        now = now or datetime.now(timezone.utc).isoformat()
+        with self._db() as db:
+            rows = db.execute("""SELECT r.id,r.todo_id,r.remind_at,t.text
+                FROM todo_reminders r JOIN todos t ON t.id=r.todo_id
+                WHERE r.notified=0 AND t.completed=0 AND r.remind_at<=? ORDER BY r.remind_at""", (now,)).fetchall()
+            return [{"id": row[0], "todo_id": row[1], "remind_at": row[2], "text": row[3]} for row in rows]
+
+    def mark_notified(self, reminder_id: int):
+        with self._db() as db:
+            db.execute("UPDATE todo_reminders SET notified=1 WHERE id=?", (reminder_id,))
+
+    def save_subscription(self, endpoint: str, payload: str):
+        with self._db() as db:
+            db.execute("INSERT INTO push_subscriptions(endpoint,payload) VALUES(?,?) ON CONFLICT(endpoint) DO UPDATE SET payload=excluded.payload", (endpoint, payload))
+
+    def subscriptions(self) -> list[str]:
+        with self._db() as db:
+            return [row[0] for row in db.execute("SELECT payload FROM push_subscriptions")]
 
     def remove(self, query: str) -> tuple[str, list[dict]]:
         with self._db() as db:
@@ -63,6 +150,23 @@ def todo(query: str, engine) -> dict:
         if outcome == "missing":
             raise ValueError("Tarefa não encontrada." if pt else "Task not found.")
         return result(("Tarefa removida" if pt else "Task removed") + f": #{matches[0]['id']} {matches[0]['text']}")
+    for action, completed in (("done ", True), ("undo ", False), ("toggle ", None)):
+        if query.casefold().startswith(action):
+            target = query[len(action):].strip()
+            if not target.isdecimal() or not store.get(int(target)):
+                raise ValueError("Tarefa não encontrada." if pt else "Task not found.")
+            task = store.get(int(target))
+            value = (not task["completed"]) if completed is None else completed
+            updated = store.update(int(target), completed=value)
+            return result(("Tarefa atualizada" if pt else "Task updated") + f": #{updated['id']} {updated['text']}")
+    if query.casefold().startswith("edit "):
+        parts = query.split(maxsplit=2)
+        if len(parts) < 3 or not parts[1].isdecimal() or not parts[2].strip():
+            raise ValueError("Use /todo edit <id> <texto>." if pt else "Use /todo edit <id> <text>.")
+        updated = store.update(int(parts[1]), text=parts[2].strip())
+        if not updated:
+            raise ValueError("Tarefa não encontrada." if pt else "Task not found.")
+        return result(("Tarefa atualizada" if pt else "Task updated") + f": #{updated['id']} {updated['text']}")
     if len(query) > 500:
         raise ValueError("Tarefa muito longa." if pt else "Task is too long.")
     task_id = store.add(query)

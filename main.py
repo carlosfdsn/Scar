@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 
 from app.config import DATA_DIR, Settings
@@ -16,8 +17,10 @@ from app.engine import Engine
 from app.indexer import FileIndex
 from app.memory import MemoryStore
 from app.progress import current as current_progress
+from app.push import PushService
 from app.state import State
 from skills import catalog
+from skills.todo import TodoStore
 
 
 settings = Settings()
@@ -28,15 +31,20 @@ memory = MemoryStore()
 memory.import_notes(state.data.get("notes", []))
 engine = Engine(settings, state, memory)
 conversations = Conversations()
+todos = TodoStore()
+engine.todos = todos
+push_service = PushService(todos, state)
 STATIC = Path(__file__).parent / "static"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     file_index.start()
+    push_service.start()
     try:
         yield
     finally:
+        push_service.stop()
         file_index.stop()
 
 
@@ -68,9 +76,103 @@ class Confirmation(BaseModel):
     conversation_id: str | None = None
 
 
+class TodoCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+    reminders: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("text")
+    @classmethod
+    def clean_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Task text is required")
+        return value.strip()
+
+    @field_validator("reminders")
+    @classmethod
+    def normalize_reminders(cls, values: list[str]) -> list[str]:
+        return normalize_reminders(values)
+
+
+class TodoUpdate(BaseModel):
+    text: str | None = Field(default=None, min_length=1, max_length=500)
+    completed: bool | None = None
+    reminders: list[str] | None = Field(default=None, max_length=20)
+
+    @field_validator("text")
+    @classmethod
+    def clean_text(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("Task text is required")
+        return value.strip() if value is not None else None
+
+    @field_validator("reminders")
+    @classmethod
+    def normalize_reminders(cls, values: list[str] | None) -> list[str] | None:
+        return normalize_reminders(values) if values is not None else None
+
+
+def normalize_reminders(values: list[str]) -> list[str]:
+    normalized = []
+    for value in values:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError("Reminder time must include a timezone")
+        normalized.append(parsed.astimezone(timezone.utc).isoformat())
+    return list(dict.fromkeys(normalized))
+
+
+class PushSubscription(BaseModel):
+    endpoint: str
+    expirationTime: int | None = None
+    keys: dict[str, str]
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(STATIC / "sw.js", media_type="application/javascript")
+
+
+@app.get("/api/todos")
+def list_todos():
+    return {"todos": todos.list()}
+
+
+@app.post("/api/todos", status_code=201)
+def create_todo(payload: TodoCreate):
+    task_id = todos.add(payload.text, payload.reminders)
+    return todos.get(task_id)
+
+
+@app.patch("/api/todos/{task_id}")
+def update_todo(task_id: int, payload: TodoUpdate):
+    values = payload.model_dump(exclude_unset=True)
+    item = todos.update(task_id, **values)
+    if not item:
+        raise HTTPException(404, "Task not found")
+    return item
+
+
+@app.delete("/api/todos/{task_id}")
+def delete_todo(task_id: int):
+    if not todos.delete(task_id):
+        raise HTTPException(404, "Task not found")
+    return {"ok": True}
+
+
+@app.get("/api/push/public-key")
+def push_public_key():
+    return {"public_key": push_service.public_key}
+
+
+@app.post("/api/push/subscribe", status_code=201)
+def subscribe_push(payload: PushSubscription):
+    push_service.subscribe(payload.model_dump())
+    return {"ok": True}
 
 
 @app.get("/api/state")

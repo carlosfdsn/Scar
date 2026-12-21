@@ -17,8 +17,8 @@ DESCRIPTIONS = {
         "en": ("Inspect file", "Shows local file structure and metadata.", "Reads a file in configured folders without executing it. Shows size and type; for Python, classes, functions and imports; for Markdown, sections; for JSON, keys or item count.", ["/inspect main.py", "/inspect C:\\Users\\you\\Projects\\my-project\\pyproject.toml"]),
     },
     "todo": {
-        "pt": ("Tarefas", "Guarda tarefas locais no SQLite.", "Adicione uma tarefa com texto livre, liste as tarefas com seus IDs ou remova por ID ou texto. Se houver textos iguais, informe o ID para evitar remover a tarefa errada.", ["/todo comprar leite", "/todo", "/todo rem 3", "/todo rem comprar leite"]),
-        "en": ("Tasks", "Stores local tasks in SQLite.", "Add a task with free text, list tasks and their IDs, or remove one by ID or text. If several tasks share the same text, use the ID.", ["/todo buy milk", "/todo", "/todo rem 3", "/todo rem buy milk"]),
+        "pt": ("Tarefas", "CRUD completo de tarefas locais no SQLite.", "Use o painel Tarefas para criar, editar, excluir, concluir com um clique e cadastrar vários lembretes. Também é possível controlar tarefas por comandos.", ["/todo comprar leite", "/todo", "/todo edit 3 comprar café", "/todo done 3", "/todo rem 3"]),
+        "en": ("Tasks", "Complete local task CRUD in SQLite.", "Use the Tasks panel to create, edit, delete, complete with one click, and add multiple reminders. Tasks can also be controlled through commands.", ["/todo buy milk", "/todo", "/todo edit 3 buy coffee", "/todo done 3", "/todo rem 3"]),
     },
     "web": {
         "pt": ("Pesquisa na web", "Pesquisa fontes públicas e responde com links.", "Busca páginas relacionadas à pergunta, lê trechos relevantes e mostra as fontes usadas. Respostas recentes com fontes podem vir da memória local. Não usa LLM.", ["/web o que é FastAPI?", "/web como funciona SQLite?"]),

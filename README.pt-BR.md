@@ -16,7 +16,6 @@ Requer Python 3.11 ou mais recente e [uv](https://docs.astral.sh/uv/).
 
 ```powershell
 uv sync
-uv run python scripts/build_sprites.py
 uv run uvicorn main:app --host 127.0.0.1 --port 8765
 ```
 

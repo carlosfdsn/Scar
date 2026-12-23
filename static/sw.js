@@ -3,8 +3,8 @@ self.addEventListener('push', event => {
   try { data = {...data, ...event.data.json()}; } catch (_) { /* Use the default message. */ }
   event.waitUntil(self.registration.showNotification(data.title, {
     body: data.body,
-    icon: '/static/sprites/scar-logo.png?v=3',
-    badge: '/static/sprites/scar-logo.png?v=3',
+    icon: '/static/sprites/scar-idle.png?v=1',
+    badge: '/static/sprites/scar-idle.png?v=1',
     tag: `scar-todo-${data.todo_id || 'reminder'}`,
     renotify: true,
     data: {url: '/', todo_id: data.todo_id}

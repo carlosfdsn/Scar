@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import RLock
 
-_current: ContextVar[str | None] = ContextVar("cater_progress_id", default=None)
+_current: ContextVar[str | None] = ContextVar("scar_progress_id", default=None)
 _lock = RLock()
 _active: dict[str, dict[str, str]] = {}
 

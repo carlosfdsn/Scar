@@ -23,32 +23,32 @@ jobs:
           New-Item .tmp -ItemType Directory -Force | Out-Null
           uv run --no-sync python -m pytest -q
       - name: Build executable
-        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --console --name Cater --add-data "static;static" --collect-all playwright --collect-submodules skills launcher.py
+        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --console --name Scar --add-data "static;static" --collect-all playwright --collect-submodules skills launcher.py
       - name: Smoke test executable
         shell: pwsh
         run: |
-          $env:CATER_DATA_DIR = (Join-Path (Resolve-Path '.tmp') 'cater-release-data')
-          $process = Start-Process -FilePath (Resolve-Path 'dist/Cater.exe') -PassThru -WindowStyle Hidden
+          $env:SCAR_DATA_DIR = (Join-Path (Resolve-Path '.tmp') 'scar-release-data')
+          $process = Start-Process -FilePath (Resolve-Path 'dist/Scar.exe') -PassThru -WindowStyle Hidden
           try {
             $ready = $false
             for ($i = 0; $i -lt 60; $i++) {
-              if ($process.HasExited) { throw "Cater exited with code $($process.ExitCode)" }
+              if ($process.HasExited) { throw "Scar exited with code $($process.ExitCode)" }
               try {
                 $response = Invoke-WebRequest 'http://127.0.0.1:8765/api/skills' -UseBasicParsing -TimeoutSec 1
                 if ($response.StatusCode -eq 200 -and $response.Content -match 'compare') { $ready = $true; break }
               } catch { Start-Sleep -Seconds 1 }
             }
-            if (-not $ready) { throw 'Cater did not start successfully' }
+            if (-not $ready) { throw 'Scar did not start successfully' }
           } finally {
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
           }
       - name: Create checksum
         shell: pwsh
         run: |
-          $hash = (Get-FileHash 'dist/Cater.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Cater.exe" | Set-Content -Encoding ascii 'dist/SHA256SUMS.txt'
+          $hash = (Get-FileHash 'dist/Scar.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Scar.exe" | Set-Content -Encoding ascii 'dist/SHA256SUMS.txt'
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: gh release create '${{ github.ref_name }}' 'dist/Cater.exe' 'dist/SHA256SUMS.txt' --generate-notes --verify-tag
+        run: gh release create '${{ github.ref_name }}' 'dist/Scar.exe' 'dist/SHA256SUMS.txt' --generate-notes --verify-tag

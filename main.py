@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
         file_index.stop()
 
 
-app = FastAPI(title="Cater", lifespan=lifespan)
+app = FastAPI(title="Scar", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

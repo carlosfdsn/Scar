@@ -5,7 +5,7 @@ __pycache__/
 *.exe
 node_modules/
 .venv/
-.cater/
+.scar/
 .tmp/
 build/
 dist/

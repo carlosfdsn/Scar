@@ -1,4 +1,4 @@
-"""Generate Cater's five small pixel sprites as standalone SVGs."""
+"""Generate Scar's five small pixel sprites as standalone SVGs."""
 from pathlib import Path
 
 DEST = Path(__file__).resolve().parents[1] / "static" / "sprites"
@@ -47,7 +47,7 @@ def sprite(state):
         parts += [rect(10, 0, 2, 2, gold), rect(9, 2, 4, 2, gold), rect(10, 4, 2, 1, gold),
                   rect(10, 5, 2, 1, "#a87737"), rect(7, 1, 1, 1, gold), rect(14, 1, 1, 1, gold)]
     body = "".join(parts)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 24 22" shape-rendering="crispEdges" role="img" aria-label="Cater {state}">{body}</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 24 22" shape-rendering="crispEdges" role="img" aria-label="Scar {state}">{body}</svg>\n'
 
 
 for name in ("idle", "coding", "thinking", "sleeping", "idea"):

@@ -1,4 +1,4 @@
-"""Start Cater's local server and open its interface in the default browser."""
+"""Start Scar's local server and open its interface in the default browser."""
 
 from __future__ import annotations
 
@@ -27,5 +27,5 @@ def open_when_ready() -> None:
 
 if __name__ == "__main__":
     threading.Thread(target=open_when_ready, daemon=True).start()
-    print(f"Cater: http://{HOST}:{PORT} (Ctrl+C para encerrar)", flush=True)
+    print(f"Scar: http://{HOST}:{PORT} (Ctrl+C para encerrar)", flush=True)
     uvicorn.run(app, host=HOST, port=PORT, log_level="warning")

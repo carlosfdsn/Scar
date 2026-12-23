@@ -70,7 +70,7 @@ class Paragraphs(HTMLParser):
 
 def page_paragraphs(url: str) -> list[str]:
     try:
-        request = Request(url, headers={"User-Agent": "Mozilla/5.0 Cater/1.0"})
+        request = Request(url, headers={"User-Agent": "Mozilla/5.0 Scar/1.0"})
         with urlopen(request, timeout=7) as response:
             if "text/html" not in response.headers.get("Content-Type", ""): return []
             raw = response.read(450_000)

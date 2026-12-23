@@ -1,11 +1,11 @@
 self.addEventListener('push', event => {
-  let data = {title: 'Cater · Lembrete', body: 'Você tem uma tarefa pendente.'};
+  let data = {title: 'Scar · Lembrete', body: 'Você tem uma tarefa pendente.'};
   try { data = {...data, ...event.data.json()}; } catch (_) { /* Use the default message. */ }
   event.waitUntil(self.registration.showNotification(data.title, {
     body: data.body,
-    icon: '/static/sprites/cater-logo.png?v=3',
-    badge: '/static/sprites/cater-logo.png?v=3',
-    tag: `cater-todo-${data.todo_id || 'reminder'}`,
+    icon: '/static/sprites/scar-logo.png?v=3',
+    badge: '/static/sprites/scar-logo.png?v=3',
+    tag: `scar-todo-${data.todo_id || 'reminder'}`,
     renotify: true,
     data: {url: '/', todo_id: data.todo_id}
   }));

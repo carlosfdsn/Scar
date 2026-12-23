@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 
 
-SENSITIVE = re.compile(r"(^|/)(?:\.env(?:\..*)?|\.cater|\.venv|venv|node_modules|__pycache__|\.aws|\.ssh|secrets?(?:\..*)?|credentials?(?:\..*)?|id_(?:rsa|ed25519)|.*\.(?:pem|p12|pfx|key|sqlite3?|db))($|/)", re.I)
+SENSITIVE = re.compile(r"(^|/)(?:\.env(?:\..*)?|\.scar|\.venv|venv|node_modules|__pycache__|\.aws|\.ssh|secrets?(?:\..*)?|credentials?(?:\..*)?|id_(?:rsa|ed25519)|.*\.(?:pem|p12|pfx|key|sqlite3?|db))($|/)", re.I)
 GENERIC = {"app", "src", "static", "tests", "test", "main", "index", "__init__", "style", "readme", "pyproject"}
 
 

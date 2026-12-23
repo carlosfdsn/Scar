@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-os.environ["CATER_DATA_DIR"] = str(Path(__file__).resolve().parents[1] / ".tmp" / "cater-test-data")
+os.environ["SCAR_DATA_DIR"] = str(Path(__file__).resolve().parents[1] / ".tmp" / "scar-test-data")
 
 from app.config import Settings
 from app.engine import Engine
@@ -18,7 +18,7 @@ from app.state import State
 from watchdog.events import DirMovedEvent
 
 
-class CaterCoreTests(unittest.TestCase):
+class ScarCoreTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1] / ".tmp")
         self.addCleanup(self.temp.cleanup)
@@ -134,8 +134,8 @@ class CaterCoreTests(unittest.TestCase):
         def git(*args):
             return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
         git("init", "-q")
-        git("config", "user.name", "Cater Test")
-        git("config", "user.email", "cater@example.invalid")
+        git("config", "user.name", "Scar Test")
+        git("config", "user.email", "scar@example.invalid")
         (repo / "README.md").write_text("Demo\n", encoding="utf-8")
         git("add", "README.md")
         git("commit", "-qm", "chore: initial commit")
@@ -160,8 +160,8 @@ class CaterCoreTests(unittest.TestCase):
         def git(*args):
             return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
         git("init", "-q")
-        git("config", "user.name", "Cater Test")
-        git("config", "user.email", "cater@example.invalid")
+        git("config", "user.name", "Scar Test")
+        git("config", "user.email", "scar@example.invalid")
         (repo / "README.md").write_text("Demo\n", encoding="utf-8")
         git("add", "README.md")
         git("commit", "-qm", "chore: initial commit")
@@ -177,8 +177,8 @@ class CaterCoreTests(unittest.TestCase):
         repo = self.root / "projects" / "fresh"
         repo.mkdir()
         self.assertTrue(self.engine.execute(f"git init {repo}")["ok"])
-        subprocess.run(["git", "-C", str(repo), "config", "user.name", "Cater Test"], check=True)
-        subprocess.run(["git", "-C", str(repo), "config", "user.email", "cater@example.invalid"], check=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.name", "Scar Test"], check=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.email", "scar@example.invalid"], check=True)
         (repo / "main.py").write_text("def greet():\n    return 'hello'\n", encoding="utf-8")
         preview = self.engine.execute(f"git commit {repo}")
         self.assertIn("confirm", preview)

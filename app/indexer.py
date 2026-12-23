@@ -189,7 +189,7 @@ class FileIndex:
             if root.is_dir():
                 self.observer.schedule(handler, str(root), recursive=True)
         self.observer.start()
-        self.thread = threading.Thread(target=self._loop, name="cater-indexer", daemon=True)
+        self.thread = threading.Thread(target=self._loop, name="scar-indexer", daemon=True)
         self.thread.start()
 
     def _loop(self):

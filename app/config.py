@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 HOME = Path.home()
-DATA_DIR = Path(os.environ.get("CATER_DATA_DIR", HOME / ".cater")).expanduser()
+DATA_DIR = Path(os.environ.get("SCAR_DATA_DIR", HOME / ".scar")).expanduser()
 SETTINGS_FILE = DATA_DIR / "settings.json"
 STATE_FILE = DATA_DIR / "state.json"
 

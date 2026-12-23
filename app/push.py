@@ -52,7 +52,7 @@ class PushService:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, name="cater-reminders", daemon=True)
+        self._thread = threading.Thread(target=self._loop, name="scar-reminders", daemon=True)
         self._thread.start()
 
     def stop(self):
@@ -67,7 +67,7 @@ class PushService:
     def deliver_due(self):
         for reminder in self.store.due_reminders():
             self.state.event("timer", reminder["text"])
-            payload = json.dumps({"title": "Cater · Lembrete", "body": reminder["text"],
+            payload = json.dumps({"title": "Scar · Lembrete", "body": reminder["text"],
                                   "todo_id": reminder["todo_id"]})
             for raw in self.store.subscriptions():
                 try:
@@ -76,7 +76,7 @@ class PushService:
                         subscription_info=json.loads(raw),
                         data=payload,
                         vapid_private_key=str(self.key_path),
-                        vapid_claims={"sub": "mailto:cater@localhost"},
+                        vapid_claims={"sub": "mailto:scar@localhost"},
                     )
                 except (ValueError, json.JSONDecodeError):
                     continue

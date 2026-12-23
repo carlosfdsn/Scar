@@ -107,7 +107,7 @@ class Actions:
         return self._extract(path, destination, open_after)
 
     def _extract(self, path: Path, destination: Path, open_after: bool, replace: bool = False) -> dict:
-        staging = Path(tempfile.mkdtemp(prefix=".cater-", dir=path.parent))
+        staging = Path(tempfile.mkdtemp(prefix=".scar-", dir=path.parent))
         try:
             if zipfile.is_zipfile(path):
                 with zipfile.ZipFile(path) as contents:
@@ -211,7 +211,7 @@ class Actions:
     def _empty_trash(self, language: str = "pt") -> dict:
         if os.name != "nt":
             raise ValueError("Windows only.")
-        # Suppress the Shell's second prompt; Cater already required confirmation.
+        # Suppress the Shell's second prompt; Scar already required confirmation.
         flags = 0x1 | 0x2 | 0x4
         shell32 = ctypes.WinDLL("shell32", use_last_error=True)
         shell32.SHEmptyRecycleBinW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint]
@@ -260,7 +260,7 @@ class Actions:
             editor = self.settings.data["editor"]
             executable = shutil.which(editor)
             if not executable:
-                raise ValueError("VS Code não está no PATH. Configure o caminho do editor em ~/.cater/settings.json.")
+                raise ValueError("VS Code não está no PATH. Configure o caminho do editor em ~/.scar/settings.json.")
             if os.name == "nt" and executable.lower().endswith((".cmd", ".bat")):
                 subprocess.Popen(["cmd.exe", "/c", executable])
             else:
@@ -377,7 +377,7 @@ class Actions:
             return result("Multiple processes found. Use a port or a more specific name.", items=candidates, state="thinking")
         proc = psutil.Process(candidates[0])
         if proc.pid == os.getpid():
-            raise ValueError("Cater cannot terminate itself.")
+            raise ValueError("Scar cannot terminate itself.")
         return self.state.confirm(f"Terminate {proc.name()} (PID {proc.pid})?", {"op": "kill", "pid": proc.pid})
 
     def git(self, verb: str, query: str, custom_message: str | None = None) -> dict:

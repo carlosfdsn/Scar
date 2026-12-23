@@ -53,9 +53,9 @@ def export_vault(destination: Path, title: str, nodes: list[dict], edges: list[d
         parent_id = by_relative.get(parent, "root") if parent != "." else "root"
         if parent_id != target and parent_id in links and target not in links[parent_id]:
             links[parent_id].append(target)
-    folder_name = "Cater - " + slug(title)
+    folder_name = "Scar - " + slug(title)
     content: dict[str, str] = {}
-    moc = ["---", "tags:", "  - cater", "  - moc", "---", "", f"# {title}", "",
+    moc = ["---", "tags:", "  - scar", "  - moc", "---", "", f"# {title}", "",
            "Mapa de conteúdo. Abra o grafo local desta nota no Obsidian para explorar as conexões próximas.", ""]
     root_id = "root" if "root" in records else next(iter(records))
     moc += ["## Comece aqui", "", note_ref(names[root_id], records[root_id]["title"]), "", "## Próximas notas", ""]
@@ -89,7 +89,7 @@ def export_vault(destination: Path, title: str, nodes: list[dict], edges: list[d
             what = f"{name} é o tema central deste conjunto de notas."
             purpose = "Reúne os aspectos pesquisados e suas fontes."
             how = "Comece pelas notas relacionadas abaixo."
-        body = ["---", "tags:", "  - cater", "  - " + ("fonte" if kind == "source" else "arquivo" if kind == "file" else "pasta" if kind == "folder" else "conceito"),
+        body = ["---", "tags:", "  - scar", "  - " + ("fonte" if kind == "source" else "arquivo" if kind == "file" else "pasta" if kind == "folder" else "conceito"),
                 "---", "", f"# {name}", "", "## O que é", "", what, "", "## Para que serve / O que faz", "", purpose,
                 "", "## Como usar", "", how, "", "## Relações", ""]
         if key != root_id:

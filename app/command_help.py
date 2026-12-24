@@ -40,6 +40,9 @@ TOPICS = {
     'git-status': ('Ver o que mudou no projeto ativo. É só leitura, pode usar à vontade.', 'Selecione o projeto em Projetos e digite git status.', 'See what changed in the active project. Read-only, safe to use any time.', 'Select the project in Projects and type git status.'),
     'git-pull': ('Trazer as novidades do repositório remoto para o projeto ativo.', 'Digite git pull e confirme. O Scar usa --ff-only.', 'Bring remote changes into the active project.', 'Type git pull and confirm. Scar uses --ff-only.'),
     'git-commit': ('Salvar as alterações no histórico local do projeto ativo.', 'Digite git commit. Para escolher a mensagem, acrescente --message e o texto entre aspas. Revise e confirme.', 'Save changes to the active project local history.', 'Type git commit. Add --message and quoted text to set the message. Review and confirm.'),
+    'git-diff': ('Comparar alterações no projeto ativo.', 'Selecione um projeto em Projetos e digite git diff.', 'Compare changes in the active project.', 'Select a project in Projects and type git diff.'),
+    'git-log': ('Consultar o histórico do projeto ativo.', 'Selecione um projeto em Projetos e digite git log.', 'View the active project history.', 'Select a project in Projects and type git log.'),
+    'git-push': ('Enviar commits do projeto ativo ao remoto.', 'Selecione um projeto em Projetos e digite git push.', 'Push active project commits to its remote.', 'Select a project in Projects and type git push.'),
     'new': ('Criar um projeto Python já configurado. O projeto já vem com a pasta de testes.', 'Digite new python seguido do nome, sem espaços. É preciso ter o uv instalado.', 'Creating a ready-to-use Python project. The project includes a tests folder.', 'Type new python and a name without spaces. Requires uv.'),
     'password': ('Criar uma senha forte e aleatória. A senha não aparece na tela nem fica no histórico do Scar.', 'Digite password (ou senha); opcionalmente informe de 12 a 128 caracteres. Depois é só colar.', 'Making a strong random password. The password is not shown or kept in history.', 'Type password, optionally with a length from 12 to 128. Then paste it.'),
     'clip': ('Trabalhar com o texto copiado: ver histórico, formatar JSON, juntar linhas ou converter Base64. O resultado transformado substitui o que estava copiado.', 'Copie o texto, digite clip e a operação (json, oneline, base64 encode ou base64 decode) e cole o resultado.', 'Working with copied text: history, JSON formatting, joining lines or Base64. The transformed result replaces the clipboard.', 'Copy the text, type clip and the operation (json, oneline, base64 encode or base64 decode), then paste.'),
@@ -153,6 +156,15 @@ EXAMPLES = {
         ('git commit', 'O Scar sugere a mensagem e pede confirmação.', 'Scar suggests a message and asks.'),
         ('git commit --message "fix: corrige erro"', 'Você escolhe a mensagem; fix indica correção.', 'You set the message; fix marks a bug fix.'),
         ('git commit --message "docs: atualiza README"', 'docs indica mudança na documentação.', 'docs marks a documentation change.'),
+    ],
+    'git-diff': [
+        ('git diff', 'Mostra mudanças ainda não preparadas.', 'Shows unstaged changes.'),
+    ],
+    'git-log': [
+        ('git log --oneline -5', 'Mostra os últimos cinco commits.', 'Shows the last five commits.'),
+    ],
+    'git-push': [
+        ('git push', 'Envia commits ao remoto configurado.', 'Pushes commits to the configured remote.'),
     ],
     'new': [
         ('new python projeto-{user}', 'Cria um projeto com seu nome de usuário.', 'Creates a project named after your user.'),
@@ -282,7 +294,8 @@ PREFIXES = [
     ("open", "open"), ("organize downloads", "organize"), ("status", "status"), ("largest", "largest"),
     ("clean temp", "clean-temp"), ("clean cache", "clean-cache"), ("sys", "sys"), ("empty trash", "empty-trash"),
     ("watch", "watch"), ("batch rename", "rename"), ("ports", "ports"), ("kill", "kill"),
-    ("git init", "git-init"), ("git status", "git-status"), ("git pull", "git-pull"), ("git commit", "git-commit"),
+    ("git init", "git-init"), ("git status", "git-status"), ("git diff", "git-diff"),
+    ("git log", "git-log"), ("git pull", "git-pull"), ("git commit", "git-commit"), ("git push", "git-push"),
     ("new python", "new"), ("password", "password"), ("clip", "clip"), ("qr", "qr"), ("convert", "convert"),
     ("note", "note"), ("remind", "remind"), ("google/search/yt/gh", "search"), ("docs", "docs"), ("ip", "ip"),
     ("ping", "ping"), ("aliases", "aliases"), ("alias", "alias"), ("notes", "notes"), ("remember", "remember"),

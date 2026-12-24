@@ -24,11 +24,11 @@ class ProjectStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already exists"):
             self.store.add("demo", str(self.repo))
         self.store.activate(item["id"])
-        self.assertEqual(self.store.active_path(), self.repo)
+        self.assertEqual(self.store.active_path(), self.repo.resolve())
         self.store.update(item["id"], "Renamed", str(self.repo))
         reloaded = ProjectStore(self.store.path)
         self.assertEqual(reloaded.list()["projects"][0]["name"], "Renamed")
-        self.assertEqual(reloaded.active_path(), self.repo)
+        self.assertEqual(reloaded.active_path(), self.repo.resolve())
         reloaded.delete(item["id"])
         self.assertIsNone(reloaded.list()["active_id"])
 

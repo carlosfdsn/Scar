@@ -4,9 +4,38 @@
 
 Scar is a deterministic, local command companion with a web interface. It uses FastAPI, a rule parser, and local tools, without an LLM or paid API. It runs on your own machine and listens on `127.0.0.1`.
 
+The Windows application provides a system tray icon and a global quick bar. Some commands use external programs or services when you invoke them, including Git, web search, translation, and browser Push.
+
+## Contents
+
+- [Install on Windows](#install-on-windows)
+- [Run from source](#run-from-source)
+- [First steps](#first-steps)
+- [Projects and Git](#projects-and-git)
+- [Command reference](#command-reference)
+- [Slash skills](#slash-skills)
+- [Tasks and notifications](#tasks-notifications-and-conversations)
+- [Quick bar and settings](#quick-bar)
+- [Local data and architecture](#local-data-and-architecture)
+- [Security and releases](#security-and-releases)
+- [Troubleshooting](#troubleshooting)
+
 ## Install on Windows
 
-Download `Scar.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/carlosfdsn/scar/releases/latest). Verify the executable's SHA-256 checksum, then run it. Scar opens `http://127.0.0.1:8765` in your default browser and stays in the Windows notification area. Its menu has **Open**, **Pause alerts**, and **Exit**. Opening Scar again brings up the existing interface instead of starting another instance. If another program uses port 8765, close that program before starting Scar.
+The executable does not require Python or `uv`.
+
+1. Download `Scar.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/carlosfdsn/Scar/releases/latest) into the same folder.
+2. Open PowerShell in that folder and compare the calculated hash with the value in the checksum file:
+
+   ```powershell
+   Get-FileHash .\Scar.exe -Algorithm SHA256
+   Get-Content .\SHA256SUMS.txt
+   ```
+
+3. Run `Scar.exe`. It opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser and stays in the Windows notification area.
+4. Use **Open** in the tray menu to reopen the page and **Exit** to stop Scar. Closing the browser tab does not stop the server.
+
+If another program uses port 8765, close that program before starting Scar. Opening Scar again brings up the existing interface instead of starting another instance.
 
 The executable does not require Python. In **Settings**, you can turn on **Start with Windows**; it is off by default and can be turned off at any time. This user-level option starts Scar in the tray without opening the browser. If you move `Scar.exe`, turn the option off and on again to update its path. Pausing alerts hides in-page notices and holds due browser push reminders until you resume; indexing continues. The `/browser` command uses an installed Chrome browser. To use Playwright's own browser instead, install Chromium as described below. Data and settings are stored in `~/.scar/`.
 
@@ -18,9 +47,11 @@ Change the shortcut in **Settings → Quick bar shortcut** using two or three of
 
 ## Run from source
 
-Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
+Install [Python 3.11 or newer](https://www.python.org/downloads/), [uv](https://docs.astral.sh/uv/), and [Git](https://git-scm.com/downloads). In PowerShell:
 
 ```powershell
+git clone https://github.com/carlosfdsn/Scar.git
+cd Scar
 uv sync
 uv run python launcher.py
 ```
@@ -28,6 +59,17 @@ uv run python launcher.py
 Scar opens [http://127.0.0.1:8765](http://127.0.0.1:8765). Enter `help` to see common commands. On Windows, close Scar through the tray menu. You can still use `uv run uvicorn main:app --host 127.0.0.1 --port 8765` to run only the local API without the tray. If Chrome is unavailable and you want to use `/browser`, run `uv run playwright install chromium`.
 
 After updating the source, exit the previous Scar instance from the tray before starting it again. If one is already running, `launcher.py` only opens that instance's interface.
+
+To update a clone, exit Scar, run `git pull --ff-only origin main` and `uv sync` inside the repository, and start it again. A release tag identifies the source used to build that executable; newer changes on `main` require a source installation until the next release.
+
+## First steps
+
+1. Open Scar. The sidebar contains **New conversation**, **Tasks**, **Projects**, **Skills**, and saved conversations. On narrow screens, use the menu button in the top left to show it.
+2. Type `help` in the main command box. Select `?` beside a command to see its purpose and examples. The **Skills** panel documents slash commands.
+3. Try `status` for a computer summary or `note buy milk` to save a note.
+4. To use Git, register and select a repository in **Projects**, then type `git status` in the main command box.
+
+You can chain commands with `&&`, for example `note review code && notes`. A failure or required confirmation stops the chain at that step.
 
 ## Interface and commands
 
@@ -48,9 +90,43 @@ Some examples:
 
 Commands that delete, replace, bulk rename, move downloads, stop processes, or pull Git changes request confirmation. `empty trash` (`esvaziar lixeira` or `limpar lixeira`) requests confirmation before emptying the Windows Recycle Bin. Archive extraction supports ZIP and TAR variants. RAR files require an external extractor.
 
+### Command reference
+
+Type `help` or `menu` for the application's current list. In the examples below, `<value>` is required and `[value]` is optional; omit the angle and square brackets when typing a command.
+
+| Area | Examples | Purpose |
+| --- | --- | --- |
+| System | `status`, `sys`, `ports`, `ip`, `ping example.com`, `kill 8765` | Show system and network information or request confirmation to stop a process. |
+| Files | `find report`, `open folder`, `open code`, `open terminal`, `largest Downloads`, `hash file.txt` | Find, open, or inspect files in configured locations. |
+| Archives | `unzip recent`, `unzip file.zip`, `zip folder`, `backup folder` | Extract ZIP/TAR archives or create ZIP files. |
+| Organization | `organize downloads`, `batch rename folder`, `watch C:\Projects`, `clean temp`, `clean cache`, `empty trash` | Organize or clean files and add an indexed folder. |
+| Projects | `new python sample`, `git status`, `git diff`, `git log`, `git pull`, `git commit`, `git push` | Create a Python project folder or use Git in the active project. |
+| Notes | `note text`, `notes`, `remember term`, `remind 10m text` | Save notes, search memory, or set a temporary reminder. |
+| Clipboard | `clip`, `clip json`, `clip oneline`, `clip base64 encode`, `clip base64 decode` | Show recent clipboard history or transform its current contents. |
+| Tools | `calc 2 + 3 * 4`, `password 24`, `qr text`, `convert data.csv to json` | Calculate, copy a password, generate a QR code, or convert a file. |
+| Search | `search topic`, `google topic`, `yt topic`, `gh topic`, `docs python` | Open search results or library documentation. |
+| Customization | `alias name = command`, `aliases` | Save and list command shortcuts. |
+
+### Slash skills
+
+Commands beginning with `/` are also shown in **Skills**:
+
+| Skill | Example | Purpose |
+| --- | --- | --- |
+| `/todo` | `/todo buy milk`, `/todo done 3` | Create, list, edit, finish, or remove tasks. |
+| `/web` | `/web what is FastAPI?` | Research public pages and show an answer with sources. |
+| `/browser` | `/browser text https://example.com \| main` | Read a page's title, text, or links, or capture a screenshot. |
+| `/inspect` | `/inspect main.py` | Inspect a permitted local file without running it. |
+| `/compare` | `/compare SQLite \| PostgreSQL` | Show sourced research on two topics side by side. |
+| `/create-graph` | `/create-graph javascript` | Create a visual preview and an Obsidian vault ZIP from a topic or configured folder. |
+
+`/browser` requires a complete HTTP or HTTPS URL and uses installed Chrome or Playwright Chromium. `/web` and `/compare` require internet access. `/create-graph` analyzes at most 2,000 items in a folder and saves generated files under `~/.scar/graphs/`.
+
 ## File indexing and configuration
 
 Settings, command history, and the SQLite file index live in `~/.scar/`. Configure indexed folders, aliases, and the editor in `~/.scar/settings.json`. The default folders are Downloads, Documents, Desktop, Projects, and Backups. Scar indexes them in the background at startup, watches for changes, and reconciles the index every five minutes. Use `watch <folder>` to add a folder while Scar is running. `remind` timers last only while Scar is running.
+
+Edit `settings.json` while Scar is stopped. Its main keys are `directories` (`downloads`, `documents`, `desktop`, `projects`, `backups`), `watched`, `aliases`, and `editor`. The file is created when a setting is saved. Set `SCAR_DATA_DIR` before starting Scar to move its local data directory, or `SCAR_PORT` to change the default local port, `8765`. Registering a Git project does not add it to the file index; use `watch <path>` for that.
 
 ## Web research and browser reading
 
@@ -66,6 +142,8 @@ The **Tasks** button opens a task manager where you can create, edit, delete, an
 
 The notifications button registers the browser for Web Push. Alerts may appear with the page closed if Scar remains running and the browser allows background activity.
 
+In **Tasks**, select **Enable browser notifications** and allow the browser permission prompt. Each task can have multiple reminder times. Tasks and times persist across restarts in `todos.sqlite3`; `remind 10m text` is an in-memory timer that ends when Scar exits. Pausing alerts suspends reminder delivery until resumed.
+
 Use **New conversation** to start a separate chat. The **Conversations** list restores previous chats after a restart. You can delete an individual conversation after confirmation. Chats are stored in `~/.scar/conversations.sqlite3`. Sidebar settings include language, system/light/dark theme, command steps, cursor glow, and animations; these preferences are stored in the browser.
 
 ## Local memory and explanatory graphs
@@ -74,15 +152,26 @@ Use `remember <term>` (`memoria <termo>`) to search saved notes and sourced `/we
 
 `/create-graph javascript` researches three aspects of a topic and creates an Obsidian vault ZIP with an entry note, concept and source notes, tags, and internal links. `/create-graph C:\path\to\folder` analyzes a configured folder and creates notes for up to 2,000 files or directories, including inferred roles and relationships. An interactive D3 preview appears in the conversation. Download the ZIP, extract it, and open the extracted folder as an Obsidian vault. Generated ZIPs are stored in `~/.scar/graphs/`.
 
-## Projects, Git, and backups
+## Projects and Git
 
-Click **Projects** in the sidebar to register a project with a **Name** and **Path**. The directory must already exist and contain `.git`; for example, `C:\path\to\repo`. Scar requires unique names and shows whether each path remains a valid Git repository. You can edit or remove a registration in the same panel. Click **Select** to make a project active. Registrations and the active selection are stored in `~/.scar/projects.json` (or under `SCAR_DATA_DIR` if set).
+1. Prepare an existing Git repository directory. It must contain a `.git` entry at its root. For a new folder, run `git init` inside it before registering it.
+2. Select **Projects** in the sidebar.
+3. Enter only a **Name** and the absolute **Path**, such as `C:\path\to\repo`, then select **Save project**. Names must be unique, ignoring case.
+4. Check the **Valid Git** indicator and select **Select**. The active project's name appears in the top bar.
+
+Registrations and the active selection are stored in `~/.scar/projects.json` (or under `SCAR_DATA_DIR` if set).
 
 The active project appears at the top of the interface. Click **Leave** beside its name or on its card in **Projects** to clear the active selection without deleting the registration. Click **Select** to use it again. Git commands report an error when there is no valid active project.
+
+**Edit** changes the name or path. **Remove** deletes only Scar's registration after confirmation; it does not delete the project directory. If a registered path or its `.git` entry disappears, the registration remains visible as invalid and cannot be selected until corrected.
 
 Once selected, type Git commands in the main command box, such as `git status`, `git diff`, `git log --oneline -5`, and `git push`. They run with the active project directory as their working directory; do not append a project name or path. `status` alone reports computer status, while `git status` reports repository status. `git pull` without arguments requests confirmation and uses `--ff-only`.
 
 `git commit` inspects changed files and new Python symbols, proposes a Conventional Commits message, and previews the files to include. Use `git commit --message "feat: improve search"` to supply a message. Confirm the preview to create a local commit; push separately. Scar excludes common secret filenames, refuses conflicts and already staged changes, and requires a fresh preview if files change before confirmation.
+
+Only bare `git pull` and bare `git commit` or `git commit -m/--message` use these special flows. Other Git commands and variants run through Git directly. Scar rejects `-C`, `--git-dir`, and `--work-tree` so commands stay in the selected directory. Review commands such as `git push` before sending them; Scar does not add a confirmation to them.
+
+`new python <name>` creates a Python project folder in the configured Projects location. Registering and selecting it in Scar are separate steps.
 
 `backup <project>` still creates a timestamped ZIP in the configured Backups folder. It looks up a folder by name in configured folders and does not use the active project selection.
 
@@ -90,9 +179,52 @@ Once selected, type Git commands in the main command box, such as `git status`, 
 
 Slash commands live in `skills/`. Add a Python file defining a function that takes `(query, engine)` and is decorated with `@skill("name")`. Files in that directory load at startup.
 
+## Local data and architecture
+
+By default, local files live in `~/.scar/` (`C:\Users\<user>\.scar` on Windows). Set `SCAR_DATA_DIR` before starting Scar to use a different location.
+
+| File | Contents |
+| --- | --- |
+| `settings.json` | Configured folders, aliases, editor, and system settings. |
+| `projects.json` | Registered projects and active project ID. |
+| `state.json` | Recent command history, notes, and clipboard history. |
+| `files.sqlite3` | Local file index. |
+| `todos.sqlite3` | Tasks, reminder times, and Push subscriptions. |
+| `conversations.sqlite3` | Conversations and messages. |
+| `memory.sqlite3` | Notes and sourced research answers. |
+| `graphs/` | Generated graph previews and Obsidian vault ZIPs. |
+| `web-push-private.pem` | Private key for browser Push notifications. |
+
+`main.py` exposes the local FastAPI service and serves the interface in `static/`. `app/engine.py` parses commands, `app/actions.py` runs actions, `app/projects.py` stores projects, and `skills/` registers slash commands. `launcher.py` starts the server, Windows tray, and quick bar. Tests are in `tests/`.
+
 ## Security and releases
 
-Pull requests run tests, dependency review, and CodeQL. Dependabot proposes weekly dependency and GitHub Actions updates. Publishing a `v*` tag builds a Windows release after tests and an executable startup check. Each release contains `Scar.exe` and `SHA256SUMS.txt`. To publish a version, update `version` in `pyproject.toml`, commit it, and create the matching tag, for example `v0.1.1`.
+Pull requests run tests, dependency review, and CodeQL. Dependabot proposes weekly dependency and GitHub Actions updates. Publishing a `v*` tag builds a Windows release after tests and an executable startup check. Each release contains `Scar.exe` and `SHA256SUMS.txt`.
+
+The server accepts local requests and checks their origin; do not expose it on a network. File operations stay within configured locations. Sensitive operations show a confirmation where the specific command provides one. Free-form Git commands, including `git push` and advanced `git commit` variants, run through Git directly. Web search and translation may send queries or content to external services; browser Push depends on the browser's infrastructure.
+
+To run the test suite from source in PowerShell:
+
+```powershell
+uv sync --group dev
+New-Item .tmp -ItemType Directory -Force | Out-Null
+uv run python -m pytest -q
+```
+
+Before tagging a new release, update the version in `pyproject.toml` and `uv.lock`, run the tests, and tag the intended commit.
+
+## Troubleshooting
+
+| Situation | Check |
+| --- | --- |
+| A new button does not appear after updating | Exit the old Scar instance through its tray menu, restart, and reload the page with **Ctrl+F5**. A second `launcher.py` run may just reopen the old instance. |
+| The local page does not open | Check that Scar is running and that another program is not using port `8765`. |
+| A registered project is invalid | Check that the directory exists and has `.git` at its root; edit the registration if its location changed. |
+| `git status` says there is no active project | Open **Projects** and select a valid repository. |
+| A file command cannot find a folder | Check `settings.json` or add the folder with `watch <path>`. Project registration does not index the folder. |
+| `open code` fails | Add the VS Code `code` command to `PATH` or change `editor` in `settings.json`. |
+| `/browser` fails to start | Install Chrome or, when running from source, run `uv run playwright install chromium`. |
+| A reminder does not appear | Keep Scar running, resume alerts, and allow browser notifications. |
 
 ## License
 

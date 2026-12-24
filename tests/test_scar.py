@@ -212,6 +212,8 @@ class ScarCoreTests(unittest.TestCase):
         item = self.engine.projects.add("second", str(second))
         self.engine.projects.activate(item["id"])
         self.assertEqual(Path(self.engine.execute("git rev-parse --show-toplevel")["message"]).resolve(), second)
+        self.engine.projects.deactivate(item["id"])
+        self.assertIn("No active project", self.engine.execute("git status")["message"])
 
     def test_everyday_commands(self):
         self.assertEqual(self.engine.execute("calcular 2 + 3 * 4")["message"], "14")

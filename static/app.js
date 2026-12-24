@@ -24,8 +24,8 @@ const settingsCopy = {
   en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',pauseAlerts:'Pause alerts',startWithWindows:'Start with Windows',desktopUnavailable:'Available only on Windows',desktopError:'Could not change this setting.',quickbarHotkey:'Quick bar shortcut',saveHotkey:'Save',quickbarUnavailable:'Start Scar from the tray launcher to configure the shortcut.',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
 };
 const projectCopy = {
-  pt: {projects:'Projetos',projectsEyebrow:'REPOSITÓRIOS LOCAIS',projectName:'Nome',projectPath:'Caminho',saveProject:'Salvar projeto',selectProject:'Selecionar',editProject:'Editar',deleteProject:'Remover',activeProject:'Ativo',validRepo:'Git válido',invalidRepo:'Git inválido',noProjects:'Nenhum projeto cadastrado.',noActiveProject:'Nenhum projeto ativo',deleteProjectConfirm:'Remover este projeto da lista?',projectLoadError:'Não foi possível carregar os projetos.'},
-  en: {projects:'Projects',projectsEyebrow:'LOCAL REPOSITORIES',projectName:'Name',projectPath:'Path',saveProject:'Save project',selectProject:'Select',editProject:'Edit',deleteProject:'Remove',activeProject:'Active',validRepo:'Valid Git',invalidRepo:'Invalid Git',noProjects:'No projects registered.',noActiveProject:'No active project',deleteProjectConfirm:'Remove this project from the list?',projectLoadError:'Could not load projects.'}
+  pt: {projects:'Projetos',projectsEyebrow:'REPOSITÓRIOS LOCAIS',projectName:'Nome',projectPath:'Caminho',saveProject:'Salvar projeto',selectProject:'Selecionar',editProject:'Editar',deleteProject:'Remover',activeProject:'Ativo',leaveProject:'Sair',leaveProjectTitle:'Desativar projeto',validRepo:'Git válido',invalidRepo:'Git inválido',noProjects:'Nenhum projeto cadastrado.',noActiveProject:'Nenhum projeto ativo',deleteProjectConfirm:'Remover este projeto da lista?',projectLoadError:'Não foi possível carregar os projetos.'},
+  en: {projects:'Projects',projectsEyebrow:'LOCAL REPOSITORIES',projectName:'Name',projectPath:'Path',saveProject:'Save project',selectProject:'Select',editProject:'Edit',deleteProject:'Remove',activeProject:'Active',leaveProject:'Leave',leaveProjectTitle:'Deactivate project',validRepo:'Valid Git',invalidRepo:'Invalid Git',noProjects:'No projects registered.',noActiveProject:'No active project',deleteProjectConfirm:'Remove this project from the list?',projectLoadError:'Could not load projects.'}
 };
 const t = key => copy[language][key] ?? settingsCopy[language][key] ?? projectCopy[language][key] ?? key;
 
@@ -705,10 +705,28 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$
 
 function renderActiveProject(project) {
   const badge = $('#active-project');
+  const leave = $('#project-deactivate-top');
   badge.textContent = project ? `${t('activeProject')}: ${project.name}${project.valid ? '' : ` · ${t('invalidRepo')}`}` : t('noActiveProject');
   badge.title = project ? `${project.path}${project.error ? ` · ${project.error}` : ''}` : '';
   badge.classList.toggle('invalid', !!project && !project.valid);
+  leave.dataset.projectId = project?.id || '';
+  leave.title = t('leaveProjectTitle');
+  leave.setAttribute('aria-label', t('leaveProjectTitle'));
+  leave.classList.toggle('hidden', !project);
 }
+
+async function leaveProject(projectId) {
+  try {
+    await api(`/api/projects/${encodeURIComponent(projectId)}/active`, undefined, 'DELETE');
+    await refresh();
+    if (!$('#projects-panel').classList.contains('hidden')) await refreshProjects();
+  } catch (error) {
+    if (!$('#projects-panel').classList.contains('hidden')) $('#project-error').textContent = error.message;
+    else { $('#active-project').textContent = error.message; $('#active-project').classList.add('invalid'); }
+  }
+}
+
+$('#project-deactivate-top').addEventListener('click', () => leaveProject($('#project-deactivate-top').dataset.projectId));
 
 function resetProjectForm() {
   $('#project-form').reset();
@@ -728,9 +746,10 @@ async function refreshProjects() {
       const card = element('article', '', `project-card${project.active ? ' active' : ''}`);
       const status = element('small', project.valid ? t('validRepo') : `${t('invalidRepo')}: ${project.error}`, project.valid ? 'project-valid' : 'project-invalid');
       const actions = element('div', '', 'project-card-actions');
-      const select = element('button', project.active ? t('activeProject') : t('selectProject'));
-      select.type = 'button'; select.disabled = project.active || !project.valid;
+      const select = element('button', project.active ? t('leaveProject') : t('selectProject'));
+      select.type = 'button'; select.disabled = !project.active && !project.valid;
       select.addEventListener('click', async () => {
+        if (project.active) { await leaveProject(project.id); return; }
         try { await api(`/api/projects/${encodeURIComponent(project.id)}/active`, undefined, 'PUT'); await refreshProjects(); await refresh(); }
         catch (error) { $('#project-error').textContent = error.message; }
       });

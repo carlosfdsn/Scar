@@ -27,6 +27,8 @@ uv run python launcher.py
 
 Scar opens [http://127.0.0.1:8765](http://127.0.0.1:8765). Enter `help` to see common commands. On Windows, close Scar through the tray menu. You can still use `uv run uvicorn main:app --host 127.0.0.1 --port 8765` to run only the local API without the tray. If Chrome is unavailable and you want to use `/browser`, run `uv run playwright install chromium`.
 
+After updating the source, exit the previous Scar instance from the tray before starting it again. If one is already running, `launcher.py` only opens that instance's interface.
+
 ## Interface and commands
 
 The main panel shows commands and replies as a conversation. Choose **Português** or **English** in the top bar; the browser saves your preference. Common Portuguese command names are supported, including `ajuda`, `estado`, `nota`, `lembrar`, `abrir`, `descompactar`, `compactar`, and `buscar`.
@@ -72,11 +74,17 @@ Use `remember <term>` (`memoria <termo>`) to search saved notes and sourced `/we
 
 `/create-graph javascript` researches three aspects of a topic and creates an Obsidian vault ZIP with an entry note, concept and source notes, tags, and internal links. `/create-graph C:\path\to\folder` analyzes a configured folder and creates notes for up to 2,000 files or directories, including inferred roles and relationships. An interactive D3 preview appears in the conversation. Download the ZIP, extract it, and open the extracted folder as an Obsidian vault. Generated ZIPs are stored in `~/.scar/graphs/`.
 
-## Project backups and Git commits
+## Projects, Git, and backups
 
-`backup <project>` creates a timestamped ZIP in the configured Backups folder. Run `git init <project>` once, then `git commit <project>` to version a project. Scar inspects changed files and new Python symbols, proposes a Conventional Commits message, and previews the files to include. Confirm to create a local commit. It does not push. Scar excludes common secret filenames, refuses conflicts and already staged changes, and requires a fresh preview if files change before confirmation.
+Click **Projects** in the sidebar to register a project with a **Name** and **Path**. The directory must already exist and contain `.git`; for example, `C:\path\to\repo`. Scar requires unique names and shows whether each path remains a valid Git repository. You can edit or remove a registration in the same panel. Click **Select** to make a project active. Registrations and the active selection are stored in `~/.scar/projects.json` (or under `SCAR_DATA_DIR` if set).
 
-Use `git commit <project> --message "feat: improve search"` to supply a message and `git status <project>` to review changes. Projects must be under a configured folder or one added with `watch <folder>`.
+The active project appears at the top of the interface. Click **Leave** beside its name or on its card in **Projects** to clear the active selection without deleting the registration. Click **Select** to use it again. Git commands report an error when there is no valid active project.
+
+Once selected, type Git commands in the main command box, such as `git status`, `git diff`, `git log --oneline -5`, and `git push`. They run with the active project directory as their working directory; do not append a project name or path. `status` alone reports computer status, while `git status` reports repository status. `git pull` without arguments requests confirmation and uses `--ff-only`.
+
+`git commit` inspects changed files and new Python symbols, proposes a Conventional Commits message, and previews the files to include. Use `git commit --message "feat: improve search"` to supply a message. Confirm the preview to create a local commit; push separately. Scar excludes common secret filenames, refuses conflicts and already staged changes, and requires a fresh preview if files change before confirmation.
+
+`backup <project>` still creates a timestamped ZIP in the configured Backups folder. It looks up a folder by name in configured folders and does not use the active project selection.
 
 ## Extend Scar
 

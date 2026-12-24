@@ -27,6 +27,8 @@ uv run python launcher.py
 
 O Scar abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Digite `ajuda` para ver os comandos comuns. No Windows, encerre pelo menu da bandeja. Você ainda pode usar `uv run uvicorn main:app --host 127.0.0.1 --port 8765` para executar apenas a API local, sem bandeja. Se o Chrome não estiver disponível e você quiser usar `/browser`, execute `uv run playwright install chromium`.
 
+Ao atualizar o código, saia da instância anterior pelo ícone do Scar na bandeja antes de iniciar novamente. Se já houver uma instância aberta, `launcher.py` apenas abre a interface dela.
+
 ## Interface e comandos
 
 O painel principal mostra comandos e respostas como uma conversa. Escolha **Português** ou **English** na barra superior; a preferência é salva no navegador. O Scar aceita nomes comuns de comandos em português, como `ajuda`, `estado`, `nota`, `lembrar`, `abrir`, `descompactar`, `compactar` e `buscar`.
@@ -72,11 +74,17 @@ Use `memoria <termo>` (`remember <term>`) para pesquisar notas salvas e resposta
 
 `/create-graph javascript` pesquisa três aspectos de um tema e cria um ZIP de vault Obsidian com nota de entrada, notas de conceitos e fontes, tags e links internos. `/create-graph C:\caminho\da\pasta` analisa uma pasta configurada e cria notas para até 2.000 arquivos ou diretórios, incluindo funções inferidas e relações. Uma prévia interativa em D3 aparece na conversa. Baixe o ZIP, extraia-o e abra a pasta extraída como vault no Obsidian. Os ZIPs gerados ficam em `~/.scar/graphs/`.
 
-## Backups e commits de projetos
+## Projetos, Git e backups
 
-`backup <projeto>` cria um ZIP com data e hora na pasta Backups configurada. Execute `git init <projeto>` uma vez e depois `git commit <projeto>` para versionar um projeto. O Scar examina os arquivos alterados e novos símbolos Python, propõe uma mensagem Conventional Commits e mostra os arquivos que serão incluídos. Confirme para criar um commit local. Ele não faz push. O Scar exclui nomes comuns de arquivos secretos, recusa conflitos e alterações já preparadas, e exige nova prévia se os arquivos mudarem antes da confirmação.
+Clique em **Projetos** na barra lateral para cadastrar um projeto com **Nome** e **Caminho**. A pasta informada já deve existir e conter `.git`; por exemplo, `C:\caminho\do\repositorio`. O Scar exige nomes únicos e mostra se cada caminho continua sendo um repositório Git válido. No mesmo painel, você pode editar ou remover o cadastro e escolher **Selecionar** para torná-lo ativo. Os cadastros e a seleção ficam em `~/.scar/projects.json` (ou na pasta definida por `SCAR_DATA_DIR`).
 
-Use `git commit <projeto> --message "feat: melhorar busca"` para escolher a mensagem e `git status <projeto>` para conferir as alterações. Os projetos precisam estar em uma pasta configurada ou adicionada com `watch <pasta>`.
+O projeto ativo aparece no topo da interface. Clique em **Sair** ao lado do nome ou no cartão do projeto dentro de **Projetos** para deixá-lo inativo sem excluir o cadastro. Para voltar a usá-lo, clique em **Selecionar**. Sem um projeto ativo válido, comandos Git mostram um erro e não são executados.
+
+Depois de selecionar, digite comandos Git na caixa principal, como `git status`, `git diff`, `git log --oneline -5` e `git push`. Todos usam a pasta do projeto ativo como diretório de trabalho; não é preciso acrescentar o nome ou o caminho ao comando. `status` sozinho mostra o estado do computador, enquanto `git status` mostra o repositório. `git pull` sem argumentos pede confirmação e usa `--ff-only`.
+
+`git commit` examina os arquivos alterados e novos símbolos Python, propõe uma mensagem Conventional Commits e mostra os arquivos que serão incluídos. Use `git commit --message "feat: melhorar busca"` para escolher a mensagem. Confirme a prévia para criar o commit local; o push é um comando separado. O Scar exclui nomes comuns de arquivos secretos, recusa conflitos e alterações já preparadas, e exige nova prévia se os arquivos mudarem antes da confirmação.
+
+`backup <projeto>` continua criando um ZIP com data e hora na pasta Backups configurada. Esse comando procura a pasta pelo nome nas pastas configuradas; ele não usa a seleção de projeto ativo.
 
 ## Estender o Scar
 

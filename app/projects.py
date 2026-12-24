@@ -105,6 +105,14 @@ class ProjectStore:
             self._save()
             return self._view(item)
 
+    def deactivate(self, project_id: str) -> None:
+        with self.lock:
+            self._find(project_id)
+            if self.active_id != project_id:
+                raise ValueError("Project is no longer active.")
+            self.active_id = None
+            self._save()
+
     def active_path(self) -> Path:
         with self.lock:
             if self.active_id is None:

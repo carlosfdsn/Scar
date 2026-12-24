@@ -201,6 +201,17 @@ def activate_project(project_id: str):
         raise HTTPException(400, str(error)) from error
 
 
+@app.delete("/api/projects/{project_id}/active")
+def deactivate_project(project_id: str):
+    try:
+        projects.deactivate(project_id)
+    except KeyError as error:
+        raise HTTPException(404, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from error
+    return {"ok": True}
+
+
 @app.post("/api/todos", status_code=201)
 def create_todo(payload: TodoCreate):
     task_id = todos.add(payload.text, payload.reminders)

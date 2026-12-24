@@ -36,12 +36,13 @@
       <div class="brand"><span class="brand-mark"><img src="/static/sprites/scar-idle.png?v=1" alt="Rosto do Scar"></span><span>Scar</span></div>
       <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
       <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
+      <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="projects">Projetos</span></button>
       <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
       <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
       <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" type="button" title="Tema escuro" aria-label="Tema escuro"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="settings-open" type="button" title="Configurações" aria-label="Configurações"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button></header>
+      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button><div id="active-project" class="active-project" role="status"></div></header>
       <div class="hero">
         <div class="mascot-wrap"><div class="mascot-halo"></div><div class="cat-stage" data-state="working"><img id="mascot" src="/static/sprites/scar-working-01.png?v=1" alt="Scar usando o computador"></div><span class="mascot-shadow"></span></div>
         <div class="intro"><div class="eyebrow"><span class="red-dot"></span> <span data-i18n="ready">PRONTO PARA AJUDAR</span></div>
@@ -64,6 +65,21 @@
       <header class="skills-header"><div><small data-i18n="skillsEyebrow">RECURSOS</small><h2 id="skills-title" data-i18n="allSkills">Skills</h2></div><button id="skills-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
       <p id="skills-summary" class="skills-summary"></p>
       <div class="skills-body"><nav id="skills-list" class="skills-list" aria-label="Skills"></nav><article id="skills-detail" class="skills-detail"></article></div>
+    </div>
+  </section>
+  <section id="projects-panel" class="projects-panel hidden" role="dialog" aria-modal="true" aria-labelledby="projects-title">
+    <div class="projects-window">
+      <header class="projects-header"><div><small data-i18n="projectsEyebrow">REPOSITÓRIOS LOCAIS</small><h2 id="projects-title" data-i18n="projects">Projetos</h2></div><button id="projects-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="projects-layout">
+        <form id="project-form" class="project-form">
+          <input id="project-id" type="hidden">
+          <label><span data-i18n="projectName">Nome</span><input id="project-name" required maxlength="100" autocomplete="off"></label>
+          <label><span data-i18n="projectPath">Caminho</span><input id="project-path" required maxlength="2048" autocomplete="off"></label>
+          <div class="project-form-actions"><button id="project-cancel-edit" type="button" class="secondary hidden" data-i18n="cancel">Cancelar</button><button type="submit" data-i18n="saveProject">Salvar projeto</button></div>
+          <p id="project-error" class="project-error" role="alert"></p>
+        </form>
+        <div class="project-list-wrap"><p id="project-summary" class="project-summary"></p><div id="project-list" class="project-list"></div></div>
+      </div>
     </div>
   </section>
   <section id="todo-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="todo-title">
@@ -106,6 +122,6 @@
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=12"></script>
+  <script src="/static/app.js?v=13"></script>
 </body>
 </html>

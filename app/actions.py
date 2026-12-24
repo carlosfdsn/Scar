@@ -42,8 +42,13 @@ def result(message: str, *, state: str = "idle", **extra) -> dict:
 
 
 def run(args: list[str], cwd: Path | None = None, timeout: int = 20) -> str:
-    completed = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
-                               timeout=timeout, shell=False)
+    try:
+        completed = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
+                                   timeout=timeout, shell=False)
+    except FileNotFoundError as error:
+        raise ValueError(f"Command not found: {args[0]}.") from error
+    except subprocess.TimeoutExpired as error:
+        raise ValueError(f"{args[0]} timed out after {timeout} seconds.") from error
     output = (completed.stdout + completed.stderr).strip()
     if completed.returncode:
         raise ValueError(output or f"Command exited with code {completed.returncode}.")
@@ -171,12 +176,14 @@ class Actions:
         if op == "rename":
             return self.batch_rename(action["folder"], confirmed=True)
         if op == "git_pull":
-            folder = self.settings.allowed(Path(action["folder"]))
-            return result(run(["git", "-C", str(folder), "pull", "--ff-only"], timeout=60), state="coding")
+            folder = self.projects.active_path()
+            if str(folder) != action["folder"]:
+                raise ValueError("Active project changed. Run git pull again.")
+            return result(run(["git", "pull", "--ff-only"], cwd=folder, timeout=60), state="coding")
         if op == "git_commit":
             plan = action["plan"]
-            if self.settings.allowed(Path(plan["repo"])) != Path(plan["repo"]).resolve():
-                raise ValueError("Repository is outside configured folders.")
+            if self.projects.active_path() != Path(plan["repo"]).resolve():
+                raise ValueError("Active project changed. Run git commit again.")
             return git_commit.commit(plan)
         if op == "empty_trash":
             return self._empty_trash(action.get("language", "pt"))
@@ -380,26 +387,28 @@ class Actions:
             raise ValueError("Scar cannot terminate itself.")
         return self.state.confirm(f"Terminate {proc.name()} (PID {proc.pid})?", {"op": "kill", "pid": proc.pid})
 
-    def git(self, verb: str, query: str, custom_message: str | None = None) -> dict:
-        found = self.resolve(query, kind="dir")
-        if isinstance(found, dict):
-            return found
-        if verb == "init":
-            if (found / ".git").exists():
-                return result(f"Git repository already exists in {found}.")
-            return result(run(["git", "-C", str(found), "init"], timeout=30), state="coding")
-        if not (found / ".git").exists():
-            raise ValueError("This folder is not a Git repository. Use git init <project> first.")
-        if verb == "pull":
-            return self.state.confirm(f"Run git pull --ff-only in {found}?", {"op": "git_pull", "folder": str(found)})
-        if verb == "commit":
-            plan = git_commit.plan(found, custom_message)
-            preview = self.state.confirm(f"Create local commit: {plan['message']}?", {"op": "git_commit", "plan": plan})
+    def git_command(self, args: list[str]) -> dict:
+        repo = self.projects.active_path()
+        if not args:
+            raise ValueError("Enter a Git subcommand, such as git status.")
+        # Git's directory overrides would make the displayed active project misleading.
+        if any(arg == "-C" or arg.startswith("-C") and len(arg) > 2 or
+               arg == "--git-dir" or arg.startswith("--git-dir=") or
+               arg == "--work-tree" or arg.startswith("--work-tree=") for arg in args):
+            raise ValueError("Git directory overrides are not supported. Select the project in Projects.")
+        if args == ["pull"]:
+            return self.state.confirm(f"Run git pull --ff-only in {repo}?",
+                                      {"op": "git_pull", "folder": str(repo)})
+        if args[0] == "commit" and (len(args) == 1 or len(args) == 3 and args[1] in {"--message", "-m"}):
+            plan = git_commit.plan(repo, args[2] if len(args) == 3 else None)
+            preview = self.state.confirm(f"Create local commit: {plan['message']}?",
+                                         {"op": "git_commit", "plan": plan})
             preview["items"] = plan["files"]
             if plan["skipped"]:
                 preview["output"] = "Excluded sensitive paths: " + ", ".join(plan["skipped"])
             return preview
-        return result(run(["git", "-C", str(found), "status", "--short", "--branch"]), state="thinking")
+        output = run(["git", *args], cwd=repo, timeout=120 if args[0] in {"push", "pull", "fetch", "clone"} else 30)
+        return result(output or "Git command completed successfully.", state="coding")
 
     def new(self, kind: str, name: str) -> dict:
         if kind != "python":

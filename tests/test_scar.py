@@ -15,6 +15,7 @@ from app.engine import Engine
 from app.indexer import FileIndex, _Handler
 from app.memory import MemoryStore
 from app.state import State
+from app.projects import ProjectStore
 from watchdog.events import DirMovedEvent
 
 
@@ -30,6 +31,12 @@ class ScarCoreTests(unittest.TestCase):
         self.state = State()
         self.state.data = {"history": [], "notes": [], "clipboard": []}
         self.engine = Engine(self.settings, self.state)
+        self.engine.projects = ProjectStore(self.root / "projects.json")
+        self.engine.actions.projects = self.engine.projects
+
+    def activate_repo(self, repo):
+        project = self.engine.projects.add(repo.name, str(repo))
+        self.engine.projects.activate(project["id"])
 
     def test_archive_extract_and_overwrite_confirmation(self):
         source = self.root / "downloads" / "sample.zip"
@@ -139,9 +146,10 @@ class ScarCoreTests(unittest.TestCase):
         (repo / "README.md").write_text("Demo\n", encoding="utf-8")
         git("add", "README.md")
         git("commit", "-qm", "chore: initial commit")
+        self.activate_repo(repo)
         (repo / "feature.py").write_text("def show_status():\n    return 'ready'\n", encoding="utf-8")
         (repo / ".env").write_text("TOKEN=secret\n", encoding="utf-8")
-        preview = self.engine.execute(f"git commit {repo}")
+        preview = self.engine.execute("git commit")
         self.assertTrue(preview["ok"])
         self.assertIn("confirm", preview)
         self.assertEqual(preview["items"], ["feature.py"])
@@ -165,24 +173,45 @@ class ScarCoreTests(unittest.TestCase):
         (repo / "README.md").write_text("Demo\n", encoding="utf-8")
         git("add", "README.md")
         git("commit", "-qm", "chore: initial commit")
+        self.activate_repo(repo)
         (repo / "README.md").write_text("Demo changed\n", encoding="utf-8")
-        preview = self.engine.execute(f"git commit {repo}")
+        preview = self.engine.execute("git commit")
         (repo / "README.md").write_text("Demo changed again\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Files changed since the preview"):
             self.engine.actions.execute_confirmed(self.state.consume(preview["confirm"]))
         self.assertEqual(git("log", "-1", "--format=%s"), "chore: initial commit")
 
     @unittest.skipUnless(shutil.which("git"), "Git is required")
-    def test_git_init_and_first_auto_commit(self):
+    def test_first_auto_commit_in_active_project(self):
         repo = self.root / "projects" / "fresh"
         repo.mkdir()
-        self.assertTrue(self.engine.execute(f"git init {repo}")["ok"])
+        self.assertFalse(self.engine.execute("git status")["ok"])
+        subprocess.run(["git", "-C", str(repo), "init"], check=True, capture_output=True)
+        self.activate_repo(repo)
+        self.assertTrue(self.engine.execute("git status")["ok"])
         subprocess.run(["git", "-C", str(repo), "config", "user.name", "Scar Test"], check=True)
         subprocess.run(["git", "-C", str(repo), "config", "user.email", "scar@example.invalid"], check=True)
         (repo / "main.py").write_text("def greet():\n    return 'hello'\n", encoding="utf-8")
-        preview = self.engine.execute(f"git commit {repo}")
+        preview = self.engine.execute("git commit")
         self.assertIn("confirm", preview)
         self.assertTrue(self.engine.actions.execute_confirmed(self.state.consume(preview["confirm"]))["ok"])
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required")
+    def test_git_commands_use_only_active_project_and_report_failures(self):
+        first = self.root / "projects" / "first"
+        second = self.root / "projects" / "second"
+        for repo in (first, second):
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            (repo / "README.md").write_text(repo.name, encoding="utf-8")
+        self.activate_repo(first)
+        self.assertIn("README.md", self.engine.execute("git status --short")["message"])
+        self.assertEqual(Path(self.engine.execute("git rev-parse --show-toplevel")["message"]).resolve(), first)
+        self.assertFalse(self.engine.execute("git push")["ok"])
+        self.assertFalse(self.engine.execute(f"git -C {second} status")["ok"])
+        item = self.engine.projects.add("second", str(second))
+        self.engine.projects.activate(item["id"])
+        self.assertEqual(Path(self.engine.execute("git rev-parse --show-toplevel")["message"]).resolve(), second)
 
     def test_everyday_commands(self):
         self.assertEqual(self.engine.execute("calcular 2 + 3 * 4")["message"], "14")

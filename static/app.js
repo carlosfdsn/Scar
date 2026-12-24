@@ -23,7 +23,11 @@ const settingsCopy = {
   pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',pauseAlerts:'Pausar avisos',startWithWindows:'Iniciar com o Windows',desktopUnavailable:'Disponível apenas no Windows',desktopError:'Não consegui alterar essa configuração.',quickbarHotkey:'Atalho da barra rápida',saveHotkey:'Salvar',quickbarUnavailable:'Abra o Scar pela bandeja para configurar o atalho.',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
   en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',pauseAlerts:'Pause alerts',startWithWindows:'Start with Windows',desktopUnavailable:'Available only on Windows',desktopError:'Could not change this setting.',quickbarHotkey:'Quick bar shortcut',saveHotkey:'Save',quickbarUnavailable:'Start Scar from the tray launcher to configure the shortcut.',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
 };
-const t = key => copy[language][key] ?? settingsCopy[language][key] ?? key;
+const projectCopy = {
+  pt: {projects:'Projetos',projectsEyebrow:'REPOSITÓRIOS LOCAIS',projectName:'Nome',projectPath:'Caminho',saveProject:'Salvar projeto',selectProject:'Selecionar',editProject:'Editar',deleteProject:'Remover',activeProject:'Ativo',validRepo:'Git válido',invalidRepo:'Git inválido',noProjects:'Nenhum projeto cadastrado.',noActiveProject:'Nenhum projeto ativo',deleteProjectConfirm:'Remover este projeto da lista?',projectLoadError:'Não foi possível carregar os projetos.'},
+  en: {projects:'Projects',projectsEyebrow:'LOCAL REPOSITORIES',projectName:'Name',projectPath:'Path',saveProject:'Save project',selectProject:'Select',editProject:'Edit',deleteProject:'Remove',activeProject:'Active',validRepo:'Valid Git',invalidRepo:'Invalid Git',noProjects:'No projects registered.',noActiveProject:'No active project',deleteProjectConfirm:'Remove this project from the list?',projectLoadError:'Could not load projects.'}
+};
+const t = key => copy[language][key] ?? settingsCopy[language][key] ?? projectCopy[language][key] ?? key;
 
 function setLanguage(value) {
   language = value === 'en' ? 'en' : 'pt';
@@ -39,6 +43,7 @@ function setLanguage(value) {
   const welcome = $('#welcome-message'); if (welcome) welcome.textContent = t('welcome');
   document.querySelectorAll('.result-title[data-original]').forEach(node => node.textContent = localizeMessage(node.dataset.original));
   if (!$('#skills-panel').classList.contains('hidden')) openSkills();
+  if (!$('#projects-panel').classList.contains('hidden')) refreshProjects();
   refreshConversationList();
   refresh();
 }
@@ -521,6 +526,7 @@ async function refresh() {
     const data = await api('/api/state');
     history = data.history.map(item => item.command); renderEvents(data.events);
     const info = data.index;
+    renderActiveProject(data.active_project);
     $('#background-status').textContent = info?.scanning ? `${t('indexing')} ${info.files.toLocaleString()} ${language === 'pt' ? 'itens' : 'items'}` : info?.ready ? `${info.files.toLocaleString()} ${t('indexed')}` : t('starting');
     setMascot();
   }
@@ -696,6 +702,73 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$
 $('#skills-close').addEventListener('click', () => $('#skills-panel').classList.add('hidden'));
 $('#skills-panel').addEventListener('click', event => { if (event.target.id === 'skills-panel') $('#skills-close').click(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#skills-panel').classList.contains('hidden')) $('#skills-close').click(); });
+
+function renderActiveProject(project) {
+  const badge = $('#active-project');
+  badge.textContent = project ? `${t('activeProject')}: ${project.name}${project.valid ? '' : ` · ${t('invalidRepo')}`}` : t('noActiveProject');
+  badge.title = project ? `${project.path}${project.error ? ` · ${project.error}` : ''}` : '';
+  badge.classList.toggle('invalid', !!project && !project.valid);
+}
+
+function resetProjectForm() {
+  $('#project-form').reset();
+  $('#project-id').value = '';
+  $('#project-cancel-edit').classList.add('hidden');
+  $('#project-error').textContent = '';
+}
+
+async function refreshProjects() {
+  const list = $('#project-list');
+  try {
+    const data = await api('/api/projects');
+    list.replaceChildren();
+    $('#project-summary').textContent = `${data.projects.length} ${t('projects').toLowerCase()}`;
+    if (!data.projects.length) list.append(element('p', t('noProjects'), 'todo-empty'));
+    data.projects.forEach(project => {
+      const card = element('article', '', `project-card${project.active ? ' active' : ''}`);
+      const status = element('small', project.valid ? t('validRepo') : `${t('invalidRepo')}: ${project.error}`, project.valid ? 'project-valid' : 'project-invalid');
+      const actions = element('div', '', 'project-card-actions');
+      const select = element('button', project.active ? t('activeProject') : t('selectProject'));
+      select.type = 'button'; select.disabled = project.active || !project.valid;
+      select.addEventListener('click', async () => {
+        try { await api(`/api/projects/${encodeURIComponent(project.id)}/active`, undefined, 'PUT'); await refreshProjects(); await refresh(); }
+        catch (error) { $('#project-error').textContent = error.message; }
+      });
+      const edit = element('button', t('editProject')); edit.type = 'button';
+      edit.addEventListener('click', () => {
+        $('#project-id').value = project.id; $('#project-name').value = project.name; $('#project-path').value = project.path;
+        $('#project-cancel-edit').classList.remove('hidden'); $('#project-error').textContent = ''; $('#project-name').focus();
+      });
+      const remove = element('button', t('deleteProject')); remove.type = 'button';
+      remove.addEventListener('click', async () => {
+        if (!confirm(t('deleteProjectConfirm'))) return;
+        try { await api(`/api/projects/${encodeURIComponent(project.id)}`, undefined, 'DELETE'); resetProjectForm(); await refreshProjects(); await refresh(); }
+        catch (error) { $('#project-error').textContent = error.message; }
+      });
+      actions.append(select, edit, remove);
+      card.append(element('strong', project.name), element('small', project.path), status, actions);
+      list.append(card);
+    });
+  } catch (error) { $('#project-summary').textContent = t('projectLoadError'); $('#project-error').textContent = error.message; }
+}
+
+$('#projects-open').addEventListener('click', () => {
+  $('#projects-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open');
+  resetProjectForm(); refreshProjects(); $('#project-name').focus();
+});
+$('#projects-close').addEventListener('click', () => $('#projects-panel').classList.add('hidden'));
+$('#projects-panel').addEventListener('click', event => { if (event.target.id === 'projects-panel') $('#projects-close').click(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#projects-panel').classList.contains('hidden')) $('#projects-close').click(); });
+$('#project-cancel-edit').addEventListener('click', resetProjectForm);
+$('#project-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = $('#project-id').value;
+  try {
+    await api(id ? `/api/projects/${encodeURIComponent(id)}` : '/api/projects',
+      {name:$('#project-name').value, path:$('#project-path').value}, id ? 'PUT' : 'POST');
+    resetProjectForm(); await refreshProjects(); await refresh();
+  } catch (error) { $('#project-error').textContent = error.message; }
+});
 
 (() => {
   const glow = document.getElementById('cursor-glow'); let frame = 0, x = 0, y = 0;

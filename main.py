@@ -34,6 +34,7 @@ settings.index = file_index
 memory = MemoryStore()
 memory.import_notes(state.data.get("notes", []))
 engine = Engine(settings, state, memory)
+projects = engine.projects
 conversations = Conversations()
 todos = TodoStore()
 engine.todos = todos
@@ -138,6 +139,11 @@ class PushSubscription(BaseModel):
     keys: dict[str, str]
 
 
+class ProjectPayload(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    path: str = Field(min_length=1, max_length=2048)
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
@@ -151,6 +157,48 @@ def service_worker():
 @app.get("/api/todos")
 def list_todos():
     return {"todos": todos.list()}
+
+
+@app.get("/api/projects")
+def list_projects():
+    return projects.list()
+
+
+@app.post("/api/projects", status_code=201)
+def create_project(payload: ProjectPayload):
+    try:
+        return projects.add(payload.name, payload.path)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@app.put("/api/projects/{project_id}")
+def update_project(project_id: str, payload: ProjectPayload):
+    try:
+        return projects.update(project_id, payload.name, payload.path)
+    except KeyError as error:
+        raise HTTPException(404, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@app.delete("/api/projects/{project_id}")
+def delete_project(project_id: str):
+    try:
+        projects.delete(project_id)
+    except KeyError as error:
+        raise HTTPException(404, str(error)) from error
+    return {"ok": True}
+
+
+@app.put("/api/projects/{project_id}/active")
+def activate_project(project_id: str):
+    try:
+        return projects.activate(project_id)
+    except KeyError as error:
+        raise HTTPException(404, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
 
 @app.post("/api/todos", status_code=201)
@@ -239,7 +287,8 @@ def quick_search(q: str = ""):
 def get_state():
     return {"history": state.data["history"], "notes": state.data["notes"],
             "events": [] if settings.alerts_paused else state.events,
-            "mascot": state.mascot, "index": file_index.status()}
+            "mascot": state.mascot, "index": file_index.status(),
+            "active_project": next((p for p in projects.list()["projects"] if p["active"]), None)}
 
 
 @app.get("/api/conversations")

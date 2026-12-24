@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 
 from .actions import Actions, result
 from .config import Settings
@@ -8,14 +9,15 @@ from .state import State
 from .locale import current_language, language as request_language
 from .memory import MemoryStore
 from .progress import report, track
+from .projects import ProjectStore
 from skills import ROUTES, load_skills, route
 
 
 HELP = ["unzip recent", "unzip recent && open", "unzip <name>", "zip <folder>",
         "open <folder|code|terminal>", "organize downloads", "status", "largest <folder>",
         "clean temp", "clean cache", "sys", "empty trash", "backup <project>", "watch <folder>",
-        "batch rename <folder>", "ports", "kill <port|name>", "git init <project>", "git status <project>",
-        "git pull <project>", "git commit <project> [--message \"feat: ...\"]", "new python <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
+        "batch rename <folder>", "ports", "kill <port|name>", "git status", "git diff", "git log",
+        "git pull", "git commit [--message \"feat: ...\"]", "git push", "new python <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
         "qr <text>", "convert <file> to <format>", "note <text>", "remind 10m <text>",
         "google/search/yt/gh <query>", "docs <library>", "ip", "ping <host>",
         "alias <name> = <command>", "aliases", "notes", "remember <query>", "find <name>", "calc <expression>", "hash <file>", "help / menu",
@@ -48,6 +50,8 @@ class Engine:
         self.settings, self.state = settings, state
         self.memory = memory
         self.actions = Actions(settings, state)
+        self.projects = ProjectStore()
+        self.actions.projects = self.projects
 
     def execute(self, command: str, language: str = "pt", progress_id: str | None = None) -> dict:
         token = request_language.set(language if language in {"pt", "en"} else "pt")
@@ -145,13 +149,8 @@ class Engine:
         if lower.startswith("watch "): return a.watch(command[6:].strip())
         if lower.startswith("batch rename "): return a.batch_rename(command[13:].strip())
         if lower.startswith("kill "): return a.kill(command[5:].strip())
-        match = re.fullmatch(r"git\s+(init|status|pull|commit)\s+(.+)", command, re.I)
-        if match:
-            verb, target = match[1].lower(), match[2].strip()
-            custom_message = None
-            if verb == "commit" and re.search(r"\s+--message\s+", target, re.I):
-                target, custom_message = re.split(r"\s+--message\s+", target, maxsplit=1, flags=re.I)
-            return a.git(verb, target.strip(), custom_message)
+        if re.match(r"git(?:\s|$)", command, re.I):
+            return a.git_command(shlex.split(command, posix=True)[1:])
         match = re.fullmatch(r"new\s+(\w+)\s+(.+)", command, re.I)
         if match: return a.new(match[1].lower(), match[2].strip())
         match = re.fullmatch(r"password(?:\s+(\d+))?", command, re.I)

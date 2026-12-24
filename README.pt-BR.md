@@ -1,100 +1,214 @@
 # Scar
 
-**Documentação:** [English](README.md) | Português (Brasil)
+**Idioma:** Português (Brasil) | [English](README.md)
 
-O Scar é um assistente local e determinístico de comandos, com interface web. Ele usa FastAPI, um interpretador de regras e ferramentas locais, sem LLM ou API paga. Roda no seu computador e escuta em `127.0.0.1`.
+O Scar é um assistente de comandos locais com interface web. Ele interpreta comandos definidos no próprio código, executa operações no computador e apresenta o resultado em uma conversa. Não utiliza modelo de linguagem nem exige uma API paga. O servidor escuta somente em `127.0.0.1`.
 
-## Instalar no Windows
+O aplicativo para Windows inclui um ícone na bandeja do sistema e uma barra rápida global. Também é possível executar a interface web diretamente pelo código-fonte. Recursos de pesquisa na web, tradução, Git e notificações usam serviços ou programas externos quando acionados.
 
-Baixe `Scar.exe` e `SHA256SUMS.txt` no [release mais recente](https://github.com/carlosfdsn/scar/releases/latest). Confira o SHA-256 do executável e execute-o. O Scar abre `http://127.0.0.1:8765` no navegador padrão e fica na bandeja do Windows. O menu tem **Abrir**, **Pausar avisos** e **Sair**. Ao abrir o Scar novamente, ele mostra a interface já em execução, sem iniciar outra instância. Se outro programa usar a porta 8765, feche-o antes de iniciar o Scar.
+## Sumário
 
-O executável não exige Python. Em **Configurações**, você pode ativar **Iniciar com o Windows**; a opção vem desligada e pode ser desativada a qualquer momento. Ela inicia o Scar na bandeja sem abrir o navegador. Se mover o `Scar.exe`, desligue e ligue a opção novamente para atualizar o caminho. Pausar avisos oculta os avisos na página e mantém os lembretes pendentes até a retomada; a indexação continua. O comando `/browser` usa o Chrome instalado. Para usar o navegador do próprio Playwright, instale o Chromium conforme a seção abaixo. Dados e configurações ficam em `~/.scar/`.
+- [Instalação no Windows](#instalação-no-windows)
+- [Execução pelo código-fonte](#execução-pelo-código-fonte)
+- [Primeiros passos](#primeiros-passos)
+- [Projetos e Git](#projetos-e-git)
+- [Comandos disponíveis](#comandos-disponíveis)
+- [Skills com barra](#skills-com-barra)
+- [Tarefas, lembretes e notificações](#tarefas-lembretes-e-notificações)
+- [Barra rápida e configurações](#barra-rápida-e-configurações)
+- [Dados locais e arquitetura](#dados-locais-e-arquitetura)
+- [Segurança e limites](#segurança-e-limites)
+- [Testes e releases](#testes-e-releases)
+- [Solução de problemas](#solução-de-problemas)
 
-### Barra rápida
+## Instalação no Windows
 
-Pressione **Ctrl+Alt+S** para mostrar a barra rápida ou escolha **Barra rápida** no menu da bandeja. Digite parte do nome de um arquivo para pesquisar no índice das pastas configuradas. Selecione um resultado e pressione Enter para abrir a pasta que o contém; a busca nunca executa o arquivo. Comece com `>` para executar um comando já existente, por exemplo `> estado` ou `> encontrar relatório`. Comandos que exigem autorização mostram um botão **Confirmar** separado. Use as setas para navegar pelos resultados e Ctrl+Shift+C para copiar o caminho selecionado. Escape oculta a barra.
+Esta é a forma mais simples de usar o Scar. O executável não precisa de Python ou `uv` instalado.
 
-Altere o atalho em **Configurações → Atalho da barra rápida** usando duas ou três teclas entre Ctrl, Alt e Shift mais Espaço, uma letra, um número ou F1-F12. Se outra aplicação já usar a combinação, o Scar mantém o atalho anterior. O atalho global usa o registro de teclas de atalho do Windows e não monitora outras teclas. A barra funciona quando o Scar inicia por `Scar.exe` ou `launcher.py` no Windows; executar Uvicorn diretamente oferece apenas a interface web.
+1. Abra a página do [release mais recente](https://github.com/carlosfdsn/Scar/releases/latest).
+2. Baixe `Scar.exe` e `SHA256SUMS.txt` para a mesma pasta.
+3. No PowerShell, entre nessa pasta e compare o hash calculado com o valor no arquivo de checksums:
 
-## Executar pelo código-fonte
+   ```powershell
+   Get-FileHash .\Scar.exe -Algorithm SHA256
+   Get-Content .\SHA256SUMS.txt
+   ```
 
-Requer Python 3.11 ou mais recente e [uv](https://docs.astral.sh/uv/).
+4. Execute `Scar.exe`. O navegador abrirá [http://127.0.0.1:8765](http://127.0.0.1:8765), e o Scar permanecerá na bandeja do Windows, perto do relógio.
+5. Para abrir a página novamente, use **Abrir** no menu do ícone da bandeja. Para encerrar o servidor, use **Sair** nesse mesmo menu. Fechar apenas a aba do navegador não encerra o Scar.
+
+Ao instalar uma versão mais nova, saia da instância anterior pela bandeja antes de abrir o novo executável. Se o Scar já estiver em execução, uma segunda inicialização apenas abre a interface da instância existente. A opção **Configurações → Iniciar com o Windows** é desativada por padrão; se você mover o executável depois de ativá-la, desligue e ligue a opção para atualizar o caminho salvo.
+
+## Execução pelo código-fonte
+
+### Requisitos
+
+- [Python 3.11 ou mais recente](https://www.python.org/downloads/).
+- [uv](https://docs.astral.sh/uv/) para instalar as dependências registradas em `pyproject.toml` e `uv.lock`.
+- [Git](https://git-scm.com/downloads) para clonar o repositório e usar os comandos Git do Scar.
+- Windows para a bandeja, o atalho global, a Lixeira e a opção de iniciar com o sistema. A interface web pode ser iniciada sem a bandeja em outros sistemas.
+
+### Instalar e iniciar
+
+No PowerShell:
 
 ```powershell
+git clone https://github.com/carlosfdsn/Scar.git
+cd Scar
 uv sync
 uv run python launcher.py
 ```
 
-O Scar abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Digite `ajuda` para ver os comandos comuns. No Windows, encerre pelo menu da bandeja. Você ainda pode usar `uv run uvicorn main:app --host 127.0.0.1 --port 8765` para executar apenas a API local, sem bandeja. Se o Chrome não estiver disponível e você quiser usar `/browser`, execute `uv run playwright install chromium`.
+O `launcher.py` abre a interface em [http://127.0.0.1:8765](http://127.0.0.1:8765). No Windows, encerre pelo menu da bandeja. Para iniciar apenas o servidor e a interface web, sem bandeja nem barra rápida:
 
-Ao atualizar o código, saia da instância anterior pelo ícone do Scar na bandeja antes de iniciar novamente. Se já houver uma instância aberta, `launcher.py` apenas abre a interface dela.
+```powershell
+uv run uvicorn main:app --host 127.0.0.1 --port 8765
+```
 
-## Interface e comandos
+Para atualizar uma cópia já clonada, encerre o Scar, execute `git pull --ff-only origin main` e `uv sync` dentro da pasta do repositório e inicie novamente. A tag de um release identifica o código usado para gerar aquele executável; alterações posteriores na `main` exigem execução pelo código-fonte até o próximo release.
 
-O painel principal mostra comandos e respostas como uma conversa. Escolha **Português** ou **English** na barra superior; a preferência é salva no navegador. O Scar aceita nomes comuns de comandos em português, como `ajuda`, `estado`, `nota`, `lembrar`, `abrir`, `descompactar`, `compactar` e `buscar`.
+## Primeiros passos
 
-`help`, `ajuda` e `menu` mostram os comandos comuns. O botão **Skills** abre um painel com descrições e exemplos. Comandos com barra também funcionam em sequências com `&&`. Use `sys` (`sistema` ou `pc`) para ver CPU, memória, disco e os cinco processos com maior uso de memória.
+1. Abra a interface. A barra lateral contém **Nova conversa**, **Tarefas**, **Projetos**, **Skills** e conversas anteriores. Em uma janela estreita, use o botão de menu no canto superior esquerdo para mostrar a barra.
+2. Digite `ajuda` na caixa principal para listar os comandos. Clique em `?` ao lado de um comando para ver sua finalidade e exemplos. **Skills** mostra os recursos iniciados por `/`.
+3. Experimente `estado` para ver um resumo do computador ou `nota comprar leite` para salvar uma nota. `status` e `estado` são equivalentes.
+4. Para trabalhar com Git, cadastre e selecione uma pasta pelo botão **Projetos**. Os comandos Git não aparecem como uma lista de projetos: eles são digitados na mesma caixa principal depois da seleção.
 
-Alguns exemplos:
+As respostas aparecem na conversa atual. **Nova conversa** começa outra conversa; a lista lateral recupera conversas salvas. É possível encadear comandos com `&&`, por exemplo `nota revisar código && notas`. Se uma etapa exigir confirmação ou falhar, a sequência para nesse ponto.
 
-| Comando | Função |
+## Projetos e Git
+
+### Cadastrar e selecionar
+
+1. Prepare uma pasta que já seja um repositório Git. Ela precisa existir e conter `.git`; para uma pasta nova, entre nela pelo terminal e execute `git init` antes de cadastrá-la.
+2. Clique em **Projetos** na barra lateral.
+3. Preencha somente **Nome** e **Caminho** absoluto da pasta, por exemplo `C:\caminho\do\repositorio`, e clique em **Salvar projeto**. O nome deve ser único, sem distinção entre maiúsculas e minúsculas.
+4. Confira o indicador **Git válido** e clique em **Selecionar**. O nome do projeto ativo aparece no topo da interface.
+
+No modal, **Editar** altera nome ou caminho; **Remover** exclui apenas o cadastro do Scar, após confirmação. Nenhuma dessas ações apaga a pasta do projeto. **Sair**, no cartão do projeto ou ao lado do nome no topo, limpa a seleção ativa sem remover o cadastro. Você pode selecionar o mesmo projeto novamente. Se a pasta ou o `.git` desaparecer, o cadastro continua visível como inválido, mas não pode ser selecionado até que o caminho seja corrigido.
+
+Os projetos cadastrados e a seleção ativa ficam em `~/.scar/projects.json`, ou na pasta indicada por `SCAR_DATA_DIR`.
+
+### Executar comandos Git
+
+Depois de selecionar um projeto, digite os comandos na caixa principal, sem acrescentar o nome ou o caminho do projeto:
+
+```text
+git status
+git diff
+git log --oneline -5
+git push
+```
+
+O Scar executa comandos Git usando o caminho do projeto ativo como diretório de trabalho. Sem projeto ativo válido, o comando retorna um erro. `status` sozinho informa o estado do computador; `git status` informa o estado do repositório. Opções Git que alteram o diretório de trabalho, como `-C`, `--git-dir` e `--work-tree`, são rejeitadas para evitar que o comando saia do projeto selecionado.
+
+`git pull` sem argumentos pede confirmação e executa `git pull --ff-only`. `git commit` sem argumentos propõe uma mensagem Conventional Commits, lista os arquivos incluídos e pede confirmação. Use `git commit --message "feat: melhorar busca"` para informar a mensagem e manter a prévia. Esse fluxo ignora nomes comuns de arquivos secretos, recusa conflitos e alterações já preparadas, e exige nova prévia caso os arquivos mudem antes da confirmação. Os demais comandos e variações de Git são passados ao executável Git diretamente; por exemplo, `git push` não pede confirmação adicional no Scar.
+
+O comando `new python <nome>` cria uma pasta de projeto com `uv init` dentro do diretório `projects` configurado. O cadastro no modal e a seleção ativa são etapas separadas. `backup <pasta>` também é separado: cria um ZIP com data e hora na pasta Backups configurada e procura a pasta nas raízes indexadas.
+
+## Comandos disponíveis
+
+Use `ajuda`, `help` ou `menu` para ver a lista mantida pelo aplicativo. Nos exemplos abaixo, `<valor>` indica um argumento obrigatório e `[valor]` um argumento opcional; não digite os sinais de `< >` ou `[ ]`. Alguns comandos têm aliases em português.
+
+| Área | Exemplos | Resultado |
+| --- | --- | --- |
+| Computador | `status`, `sys`, `ports`, `ip`, `ping example.com` | Resumo, monitoramento, portas e rede. `sys` mostra CPU, RAM, disco e processos com atualização ao vivo. |
+| Arquivos | `find relatório`, `open pasta`, `open code`, `open terminal`, `largest Downloads`, `hash arquivo.txt` | Localiza, abre ou inspeciona arquivos e pastas das raízes configuradas. |
+| Arquivos compactados | `unzip recent`, `unzip arquivo.zip`, `zip pasta`, `backup pasta` | Extrai ZIP/TAR ou cria ZIP. `unzip recent && open` também abre o destino. |
+| Organização | `organize downloads`, `batch rename pasta`, `watch C:\Projetos`, `clean temp`, `clean cache`, `empty trash` | Organiza Downloads, renomeia arquivos, adiciona uma raiz ao índice ou pede confirmação para limpar dados. |
+| Projetos e Git | `new python exemplo`, `git status`, `git diff`, `git log`, `git pull`, `git commit`, `git push` | Cria uma pasta de projeto ou executa Git no projeto ativo. |
+| Notas e tempo | `note texto`, `notes`, `remember termo`, `remind 10m texto` | Salva notas, consulta a memória e agenda um lembrete temporário. |
+| Área de transferência | `clip`, `clip json`, `clip oneline`, `clip base64 encode`, `clip base64 decode` | Mostra o histórico recente ou transforma o conteúdo atual da área de transferência. |
+| Utilitários | `calc 2 + 3 * 4`, `password 24`, `qr texto`, `convert dados.csv to json` | Calcula, copia uma senha, gera QR ou converte arquivos. |
+| Navegação | `search assunto`, `google assunto`, `yt assunto`, `gh assunto`, `docs python` | Abre buscas ou documentação no navegador. |
+| Personalização | `alias nome = comando`, `aliases` | Salva e lista atalhos de comandos. |
+
+`kill <porta|processo>` procura um processo para encerramento com confirmação. Comandos que removem, substituem, movem ou renomeiam arquivos em lote também apresentam uma confirmação quando indicado pelo fluxo. `open` pode iniciar programas instalados; use nomes e caminhos que você reconheça.
+
+O Scar reconhece aliases como `estado` para `status`, `sistema` ou `pc` para `sys`, `abrir` para `open`, `descompactar` para `unzip`, `compactar` para `zip`, `encontrar` para `find`, `calcular` para `calc` e `memoria` para `remember`. Consulte `ajuda` para a lista atual.
+
+## Skills com barra
+
+Os comandos iniciados por `/` ficam em `skills/` e também aparecem no painel **Skills**:
+
+| Skill | Exemplo | Função |
+| --- | --- | --- |
+| `/todo` | `/todo comprar leite`, `/todo done 3`, `/todo rem 3` | Criar, listar, editar, concluir ou remover tarefas por comando. |
+| `/web` | `/web o que é FastAPI?` | Pesquisar páginas públicas e apresentar uma resposta com fontes. |
+| `/browser` | `/browser text https://example.com \| main` | Ler título, texto, até 25 links ou capturar a tela de uma página. |
+| `/inspect` | `/inspect main.py` | Ler estrutura e metadados de um arquivo permitido sem executá-lo. |
+| `/compare` | `/compare SQLite \| PostgreSQL` | Mostrar pesquisas com fontes lado a lado. |
+| `/create-graph` | `/create-graph javascript` | Gerar uma prévia visual e um ZIP de vault Obsidian para um tema ou uma pasta configurada. |
+
+`/browser` exige uma URL HTTP ou HTTPS completa. Ele tenta usar o Chrome instalado; se precisar do Chromium do Playwright, execute `uv run playwright install chromium` na instalação pelo código-fonte. `/web` e `/compare` dependem de acesso à internet e de páginas públicas. A pesquisa não usa LLM; respostas anteriores com fontes podem ser reutilizadas temporariamente pela memória local. `/create-graph` limita a análise de uma pasta a 2.000 itens. Os arquivos gerados ficam em `~/.scar/graphs/`.
+
+## Tarefas, lembretes e notificações
+
+O botão **Tarefas** abre o gerenciador para criar, editar, concluir e remover tarefas. Cada tarefa pode ter vários horários de lembrete. O comando `/todo` oferece as mesmas operações básicas em texto. Tarefas e horários ficam em `~/.scar/todos.sqlite3` e sobrevivem à reinicialização.
+
+Para receber notificações do navegador, clique em **Ativar notificações do navegador** no painel de tarefas e conceda a permissão solicitada. O navegador precisa oferecer suporte a Push, e o Scar precisa continuar em execução para enviar os avisos. Se o navegador ou o serviço de Push estiver indisponível, os eventos ainda podem aparecer na página. **Pausar avisos**, na bandeja ou em Configurações, suspende a entrega de lembretes até a retomada.
+
+`remind 10m texto` é um temporizador simples em memória: ele expira quando o Scar é encerrado. Use uma tarefa com horário para um lembrete persistente.
+
+## Barra rápida e configurações
+
+No Windows, pressione **Ctrl+Alt+S** ou escolha **Barra rápida** no menu da bandeja. Digite parte do nome de um arquivo para pesquisar o índice. Selecione um resultado e pressione Enter para abrir a pasta que o contém; a pesquisa não executa o arquivo. Comece com `>` para executar um comando do Scar, por exemplo `> git status`. Comandos que exigem confirmação mostram uma ação separada. Use as setas para navegar, **Ctrl+Shift+C** para copiar o caminho selecionado e **Escape** para ocultar a barra.
+
+Em **Configurações**, você pode alterar idioma, tema, etapas do comando, animações, brilho do cursor, pausa de avisos, inicialização com o Windows e atalho da barra rápida. O atalho aceita duas ou três teclas entre Ctrl, Alt e Shift combinadas com Espaço, uma letra, um número ou F1–F12. Algumas opções só aparecem quando o Scar é iniciado por `Scar.exe` ou `launcher.py` no Windows. Preferências visuais ficam no navegador; opções do sistema ficam em `settings.json`.
+
+Para alterar as pastas de busca, aliases ou o editor, edite `~/.scar/settings.json` com o Scar encerrado. O arquivo é criado quando uma configuração é salva. As chaves principais são `directories` (`downloads`, `documents`, `desktop`, `projects`, `backups`), `watched`, `aliases` e `editor`. As pastas padrão usam os diretórios correspondentes dentro da pasta pessoal do usuário. `watch <caminho>` adiciona uma pasta à lista `watched` com o Scar aberto. As operações locais que procuram arquivos só aceitam caminhos nas raízes configuradas; o cadastro de projetos Git possui validação própria e pode apontar para outra pasta.
+
+## Dados locais e arquitetura
+
+Por padrão, os dados ficam em `~/.scar/` (`C:\Users\<usuário>\.scar` no Windows). Defina `SCAR_DATA_DIR` antes da inicialização para usar outra pasta. `SCAR_PORT` altera a porta local, cujo padrão é `8765`.
+
+| Caminho | Conteúdo |
 | --- | --- |
-| `notas` | Listar notas |
-| `encontrar <nome>` | Encontrar um arquivo |
-| `calcular <expressão>` | Calcular uma expressão |
-| `hash <arquivo>` | Calcular o hash de um arquivo |
-| `/inspect <arquivo>` | Mostrar a estrutura de um arquivo local sem executá-lo |
-| `/compare <tema A> \| <tema B>` | Pesquisar dois temas lado a lado com fontes |
+| `settings.json` | Pastas configuradas, aliases, editor e opções do sistema. |
+| `projects.json` | Projetos cadastrados e identificador do projeto ativo. |
+| `state.json` | Histórico recente, notas e histórico da área de transferência. |
+| `files.sqlite3` | Índice local de arquivos. |
+| `todos.sqlite3` | Tarefas, lembretes e inscrições Push. |
+| `conversations.sqlite3` | Conversas e mensagens. |
+| `memory.sqlite3` | Notas e respostas de pesquisa com fontes. |
+| `graphs/` | Grafos e ZIPs de vault Obsidian gerados. |
+| `web-push-private.pem` | Chave privada usada para notificações Push. |
 
-Comandos que excluem, substituem, renomeiam em lote, movem downloads, encerram processos ou baixam mudanças do Git pedem confirmação. `empty trash` (`esvaziar lixeira` ou `limpar lixeira`) pede confirmação antes de esvaziar a Lixeira do Windows. A extração de arquivos aceita variantes de ZIP e TAR. Arquivos RAR exigem um extrator externo.
+O índice percorre as pastas configuradas ao iniciar, acompanha alterações e faz uma reconciliação periódica. `main.py` fornece a API local FastAPI e os arquivos da interface em `static/`. `app/engine.py` interpreta os comandos, `app/actions.py` executa ações, `app/projects.py` gerencia os projetos e `skills/` registra os comandos com barra. `launcher.py` coordena o servidor, a bandeja e a barra rápida. Os testes ficam em `tests/`.
 
-## Indexação de arquivos e configuração
+## Segurança e limites
 
-Configurações, histórico de comandos e índice SQLite ficam em `~/.scar/`. Configure as pastas indexadas, os atalhos e o editor em `~/.scar/settings.json`. As pastas padrão são Downloads, Documents, Desktop, Projects e Backups. O Scar indexa essas pastas em segundo plano na inicialização, acompanha alterações e reconcilia o índice a cada cinco minutos. Use `watch <pasta>` para adicionar uma pasta com o Scar em execução. Temporizadores de `remind` duram somente enquanto o Scar está aberto.
+- O servidor aceita apenas acessos locais e verifica o cabeçalho de origem. Ele não deve ser publicado na rede.
+- Operações de arquivo procuram caminhos dentro das pastas configuradas; selecione conscientemente os diretórios adicionados com `watch`.
+- Confirmações aparecem nas operações que o Scar identifica como sensíveis. Comandos Git digitados livremente, como `git push` ou formas avançadas de `git commit`, são executados pelo Git; revise o comando antes de enviá-lo.
+- A prévia especial de `git commit` não substitui a revisão do repositório. Confira alterações com `git status` e `git diff`.
+- Pesquisas e traduções podem enviar consultas ou conteúdo a serviços externos. `/browser` abre URLs informadas pelo usuário; notificações Push dependem da infraestrutura do navegador.
 
-## Pesquisa na web e leitura no navegador
+## Testes e releases
 
-`/web <pergunta>` consulta resultados públicos, abre as páginas de origem e seleciona trechos relevantes sem LLM. As respostas incluem fontes clicáveis. O Scar pede esclarecimento quando um local é ambíguo e informa quando as fontes não confirmam todos os detalhes. A busca pode levar alguns segundos. Ela combina consultas relacionadas, tenta outro buscador quando necessário e prioriza documentação oficial de temas conhecidos.
+Para executar a suíte pelo código-fonte no PowerShell:
 
-O idioma da interface também controla `/web`. Em português, trechos em inglês são traduzidos com um serviço gratuito; se a tradução falhar, o Scar informa isso e mantém os links das fontes. Uma pergunta `/web` idêntica no mesmo idioma reutiliza uma resposta local recente por 15 minutos para notícias ou condições atuais, ou por 6 horas para as demais perguntas. Depois desse prazo, o Scar pesquisa novamente.
+```powershell
+uv sync --group dev
+New-Item .tmp -ItemType Directory -Force | Out-Null
+uv run python -m pytest -q
+```
 
-Para automatizar leituras no navegador, use `/browser title <url>`, `/browser text <url>`, `/browser links <url>` ou `/browser screenshot <url>`. Para selecionar parte da página, use `/browser text <url> | <seletor CSS>`.
+O CI executa os testes em Windows, revisão de dependências em pull requests e CodeQL. Uma tag `v*` inicia o workflow que testa, gera `Scar.exe`, faz uma verificação de inicialização, calcula `SHA256SUMS.txt` e publica o release. Ao preparar uma versão, atualize `version` em `pyproject.toml`, atualize `uv.lock`, execute os testes e crie a tag correspondente no commit desejado.
 
-## Tarefas, notificações e conversas
+## Solução de problemas
 
-O botão **Tarefas** abre um gerenciador para criar, editar, excluir e concluir tarefas, com vários horários por tarefa. Os comandos `/todo`, `/todo edit`, `/todo done`, `/todo undo` e `/todo rem` também estão disponíveis. As tarefas ficam em `~/.scar/todos.sqlite3`.
-
-O botão de notificações registra o navegador para Web Push. Alertas podem aparecer com a página fechada se o Scar continuar em execução e o navegador permitir atividade em segundo plano.
-
-Use **Nova conversa** para iniciar um chat separado. A lista **Conversas** recupera chats anteriores após reiniciar o Scar. Cada conversa pode ser excluída após confirmação. Os chats ficam em `~/.scar/conversations.sqlite3`. As configurações da barra lateral incluem idioma, tema do sistema/claro/escuro, etapas do comando, brilho do cursor e animações; essas preferências ficam no navegador.
-
-## Memória local e grafos explicativos
-
-Use `memoria <termo>` (`remember <term>`) para pesquisar notas salvas e respostas de `/web` que tenham fontes. A memória fica em `~/.scar/memory.sqlite3`; notas antigas do `state.json` são importadas na inicialização. Ela organiza informações explícitas, sem treinar um modelo nem inferir fatos novos.
-
-`/create-graph javascript` pesquisa três aspectos de um tema e cria um ZIP de vault Obsidian com nota de entrada, notas de conceitos e fontes, tags e links internos. `/create-graph C:\caminho\da\pasta` analisa uma pasta configurada e cria notas para até 2.000 arquivos ou diretórios, incluindo funções inferidas e relações. Uma prévia interativa em D3 aparece na conversa. Baixe o ZIP, extraia-o e abra a pasta extraída como vault no Obsidian. Os ZIPs gerados ficam em `~/.scar/graphs/`.
-
-## Projetos, Git e backups
-
-Clique em **Projetos** na barra lateral para cadastrar um projeto com **Nome** e **Caminho**. A pasta informada já deve existir e conter `.git`; por exemplo, `C:\caminho\do\repositorio`. O Scar exige nomes únicos e mostra se cada caminho continua sendo um repositório Git válido. No mesmo painel, você pode editar ou remover o cadastro e escolher **Selecionar** para torná-lo ativo. Os cadastros e a seleção ficam em `~/.scar/projects.json` (ou na pasta definida por `SCAR_DATA_DIR`).
-
-O projeto ativo aparece no topo da interface. Clique em **Sair** ao lado do nome ou no cartão do projeto dentro de **Projetos** para deixá-lo inativo sem excluir o cadastro. Para voltar a usá-lo, clique em **Selecionar**. Sem um projeto ativo válido, comandos Git mostram um erro e não são executados.
-
-Depois de selecionar, digite comandos Git na caixa principal, como `git status`, `git diff`, `git log --oneline -5` e `git push`. Todos usam a pasta do projeto ativo como diretório de trabalho; não é preciso acrescentar o nome ou o caminho ao comando. `status` sozinho mostra o estado do computador, enquanto `git status` mostra o repositório. `git pull` sem argumentos pede confirmação e usa `--ff-only`.
-
-`git commit` examina os arquivos alterados e novos símbolos Python, propõe uma mensagem Conventional Commits e mostra os arquivos que serão incluídos. Use `git commit --message "feat: melhorar busca"` para escolher a mensagem. Confirme a prévia para criar o commit local; o push é um comando separado. O Scar exclui nomes comuns de arquivos secretos, recusa conflitos e alterações já preparadas, e exige nova prévia se os arquivos mudarem antes da confirmação.
-
-`backup <projeto>` continua criando um ZIP com data e hora na pasta Backups configurada. Esse comando procura a pasta pelo nome nas pastas configuradas; ele não usa a seleção de projeto ativo.
-
-## Estender o Scar
-
-Comandos com barra ficam em `skills/`. Adicione um arquivo Python com uma função que recebe `(query, engine)` e tem o decorador `@skill("name")`. Os arquivos dessa pasta são carregados na inicialização.
-
-## Segurança e releases
-
-Pull requests executam testes, revisão de dependências e CodeQL. O Dependabot propõe atualizações semanais de dependências e GitHub Actions. Publicar uma tag `v*` gera um release Windows após os testes e uma verificação de inicialização do executável. Cada release contém `Scar.exe` e `SHA256SUMS.txt`. Para publicar uma versão, atualize `version` em `pyproject.toml`, faça o commit e crie a tag correspondente, por exemplo `v0.1.1`.
+| Situação | Verificação |
+| --- | --- |
+| O botão novo não aparece após atualizar | Saia do Scar antigo pela bandeja, inicie novamente e recarregue a página com **Ctrl+F5**. Uma segunda execução de `launcher.py` pode apenas abrir a instância antiga. |
+| A página local não abre | Confirme que o Scar está em execução e que a porta `8765` não está ocupada por outro programa. |
+| Um projeto aparece como Git inválido | Confira se o caminho aponta para uma pasta existente cuja raiz contém `.git`; edite o cadastro se a pasta mudou. |
+| `git status` informa que não há projeto ativo | Abra **Projetos** e clique em **Selecionar** em um repositório válido. |
+| Um comando de arquivo não encontra a pasta | Verifique `settings.json` ou adicione a pasta com `watch <caminho>`. O cadastro de projetos não adiciona a pasta ao índice de arquivos. |
+| `open code` não funciona | Verifique se o comando `code` do VS Code está no `PATH` ou altere `editor` em `settings.json`. |
+| `/browser` não inicia | Instale o Chrome ou, na instalação pelo código-fonte, execute `uv run playwright install chromium`. |
+| Um lembrete não aparece | Verifique se o Scar continua aberto, se os avisos não estão pausados e se o navegador concedeu permissão para notificações. |
 
 ## Licença
 
 O Scar é distribuído sob a [Licença MIT](LICENSE). Ao redistribuir o software, mantenha o aviso de direitos autorais e a licença.
-

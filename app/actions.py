@@ -200,7 +200,7 @@ class Actions:
         lines = [f"CPU: {cpu:.1f}%",
                  f"RAM: {ram.used / gib:.1f}/{ram.total / gib:.1f} GiB ({ram.percent:.1f}%)",
                  f"{'Disco' if pt else 'Disk'}: {disk.free / gib:.1f}/{disk.total / gib:.1f} GiB {'livres' if pt else 'free'} ({disk.percent:.1f}% {'usado' if pt else 'used'})"]
-        return result("\n".join(lines), items=[f"{p['name']} (PID {p['pid']}) · {p['rss'] / 1048576:.1f} MiB" for p in processes[:5]])
+        return result("\n".join(lines), items=[f"{p['name']} (PID {p['pid']}) · {p['rss'] / 1048576:.1f} MiB" for p in processes[:5]], live="sys")
 
     def empty_trash(self) -> dict:
         if os.name != "nt":

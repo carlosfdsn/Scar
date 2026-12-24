@@ -11,11 +11,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 
+from app.command_help import command_help
 from app.config import DATA_DIR, Settings
 from app.conversations import Conversations
 from app.desktop import set_startup, startup_enabled, windows_available
 from app.engine import Engine
 from app.indexer import FileIndex
+from app.locale import language as request_language
 from app.hotkey import parse_hotkey
 from app.memory import MemoryStore
 from app.progress import current as current_progress
@@ -258,6 +260,28 @@ def memory_search(q: str = ""):
 @app.get("/api/skills")
 def list_skills(language: Literal["pt", "en"] = "pt"):
     return {"skills": catalog(language)}
+
+
+@app.get("/api/system")
+def system_snapshot(language: Literal["pt", "en"] = "pt"):
+    """One monitoring sample. Clients poll it, so nothing keeps running server-side."""
+    token = request_language.set(language)
+    try:
+        return engine.actions.system_info()
+    finally:
+        request_language.reset(token)
+
+
+@app.get("/api/command-help")
+def get_command_help(command: str, language: Literal["pt", "en"] = "pt"):
+    token = request_language.set(language)
+    try:
+        info = command_help(command[:200], engine)
+    finally:
+        request_language.reset(token)
+    if info is None:
+        raise HTTPException(404, "No help for this command")
+    return info
 
 
 @app.get("/api/progress/{progress_id}")

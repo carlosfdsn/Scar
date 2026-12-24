@@ -416,6 +416,14 @@ class ResultDelegate(QStyledItemDelegate):
 
         left = tile.right() + 13
         width = area.right() - left - 12
+        if row.get("help"):
+            width -= 34
+            badge = QRect(area.right() - 34, area.top() + 13, 22, 22)
+            painter.setPen(QPen(QColor(ACCENT), 1))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawEllipse(badge)
+            painter.setFont(font(12, QFont.Bold))
+            painter.drawText(badge, Qt.AlignCenter, "?")
         subtitle = row.get("folder", "")
         title = row.get("name") or row.get("path", "")
         for text, face, color, top, height in (

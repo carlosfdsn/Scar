@@ -16,7 +16,7 @@ from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QParallelAnimationGro
                             QPropertyAnimation, Qt, QTimer, QVariantAnimation)
 from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLayout, QLineEdit,
-                               QListWidget, QListWidgetItem, QVBoxLayout, QWidget)
+                               QListWidget, QListWidgetItem, QPlainTextEdit, QVBoxLayout, QWidget)
 
 from .quickbar_widgets import (ACCENT, DISPLAY_FONTS, MUTED, STYLE, Button, Card, Mascot, ModeIcon, ResultDelegate,
                                SearchBox, animations_enabled, font, icon)
@@ -25,12 +25,12 @@ SPRITES = Path(__file__).resolve().parents[1] / "static" / "sprites"
 CARD_WIDTH = 690
 
 
-def request_api(base_url: str, path: str, payload: dict | None = None) -> dict:
+def request_api(base_url: str, path: str, payload: dict | None = None, timeout: int | None = None) -> dict:
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = Request(base_url + path, data=body,
                       headers={"Content-Type": "application/json"} if body is not None else {})
     try:
-        with build_opener(ProxyHandler({})).open(request, timeout=45 if body else 5) as response:
+        with build_opener(ProxyHandler({})).open(request, timeout=timeout or (45 if body else 5)) as response:
             return json.load(response)
     except HTTPError as error:
         try:
@@ -90,7 +90,28 @@ class _InputFilter(QObject):
         return False
 
 
+class _HelpClicks(QObject):
+    """A click on a row's "?" badge opens its help."""
+
+    def __init__(self, bar):
+        super().__init__()
+        self.bar = bar
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.MouseButtonRelease and event.position().x() >= watched.width() - 48:
+            index = self.bar.list.indexAt(event.position().toPoint()).row()
+            if 0 <= index < len(self.bar.rows) and self.bar.rows[index].get("help"):
+                self.bar._request_help(self.bar.rows[index]["help"])
+                return True
+        return False
+
+
 class QuickBar:
+    # "running", "paused" or None when there is no live monitor.
+    live_state: str | None = None
+    live_id = 0
+    help_id = 0
+
     def __init__(self, settings, open_browser, base_url: str):
         self.settings = settings
         self.open_browser = open_browser
@@ -117,6 +138,8 @@ class QuickBar:
         self.poll_timer = QTimer(interval=40)
         self.poll_timer.timeout.connect(self._poll)
         self.poll_timer.start()
+        self.live_timer = QTimer(singleShot=True, interval=2000)
+        self.live_timer.timeout.connect(self._fetch_system)
 
     def _tr(self, portuguese: str, english: str) -> str:
         return portuguese if self.pt else english
@@ -212,6 +235,16 @@ class QuickBar:
         self.resize_animation.setEasingCurve(QEasingCurve.OutCubic)
         self.resize_animation.valueChanged.connect(self.list.setFixedHeight)
 
+        self.help_clicks = _HelpClicks(self)
+        self.list.viewport().installEventFilter(self.help_clicks)
+        self.help_view = QPlainTextEdit()
+        self.help_view.setReadOnly(True)
+        self.help_view.setFixedSize(CARD_WIDTH - 36, 280)
+        self.help_view.setStyleSheet("QPlainTextEdit { background: #292928; color: #f1f0ec; border: 1px solid #3c3b39;"
+                                     " border-radius: 10px; padding: 8px; font-size: 12px; }")
+        self.help_view.hide()
+        layout.addWidget(self.help_view, 0, Qt.AlignHCenter)
+
         divider = QFrame()
         divider.setObjectName("divider")
         divider.setFixedSize(CARD_WIDTH - 36, 1)
@@ -231,11 +264,20 @@ class QuickBar:
         for button in (self.confirm_button, self.cancel_button):
             actions.addWidget(button)
             button.hide()
+        self.pause_button = self._button(self._tr("Pausar", "Pause"), "fa6s.pause", self._toggle_live)
+        self.stop_button = self._button(self._tr("Parar", "Stop"), "fa6s.stop", self._stop_live)
+        self.sys_help_button = self._button(self._tr("Ajuda", "Help"), "fa6s.question",
+                                            lambda: self._request_help("sys"))
+        self.close_help_button = self._button(self._tr("Fechar ajuda", "Close help"), "fa6s.xmark", self._close_help)
+        for button in (self.pause_button, self.stop_button, self.sys_help_button, self.close_help_button):
+            actions.addWidget(button)
+            button.hide()
         actions.addStretch()
         actions.addWidget(self._button(self._tr("Abrir Scar", "Open Scar"),
                                        "fa6s.arrow-up-right-from-square", self.open_browser))
         layout.addLayout(actions)
         QShortcut(QKeySequence("Ctrl+Shift+C"), self.window, activated=self._copy_path)
+        QShortcut(QKeySequence("F1"), self.window, activated=self._help_selected)
 
         self.fade = QPropertyAnimation(self.window, b"windowOpacity")
         self.slide = QPropertyAnimation(self.window, b"pos")
@@ -267,6 +309,7 @@ class QuickBar:
         self.app.exec()
 
     def close(self) -> None:
+        self._stop_live()
         self.poll_timer.stop()
         self.window.close()
         self.window.deleteLater()
@@ -274,6 +317,8 @@ class QuickBar:
     def hide(self) -> None:
         if not self.window.isVisible() or self.closing:
             return
+        if self.live_state == "running":
+            self._toggle_live()  # No polling while hidden; Resume is offered on return.
         self.closing = True
         position = self.window.pos()
         self._animate_window(self.window.windowOpacity(), 0.0, position, position + QPoint(0, -10), 120)
@@ -325,6 +370,10 @@ class QuickBar:
                     self._show_search(payload[1])
                 elif kind == "command" and payload[0] == self.command_id:
                     self._show_command(payload[1])
+                elif kind == "system" and payload[0] == self.live_id:
+                    self._show_system(payload[1])
+                elif kind == "help" and payload[0] == self.help_id:
+                    self._show_help(payload[1])
         except queue.Empty:
             pass
 
@@ -368,6 +417,8 @@ class QuickBar:
     def _on_type(self, _text: str) -> None:
         self.search_timer.stop()
         self.search_id += 1
+        self._stop_live()
+        self._close_help()
         self.confirm_token = None
         self._set_confirm_buttons(False)
         self._set_busy(False)
@@ -448,6 +499,8 @@ class QuickBar:
         command = self.input.text().strip()[1:].strip()
         if not command:
             return
+        self._stop_live()
+        self._close_help()
         self.command_id += 1
         token = self.command_id
         self._set_status(self._tr("Executando…", "Running…"))
@@ -475,7 +528,118 @@ class QuickBar:
         items = result.get("items") or result.get("options") or []
         if isinstance(items, dict):
             items = [f"{key}: {value}" for key, value in items.items()]
+        if result.get("item_style") == "commands":
+            self._set_rows([{"path": str(item), **({} if str(item).startswith("Português:") else {"help": str(item)})}
+                            for item in items])
+            return
         self._set_rows([{"path": display_item(item)[:500]} for item in items[:30]])
+        if result.get("live") == "sys":
+            self._start_live()
+
+    def _start_live(self) -> None:
+        self.live_state = "running"
+        self.live_id += 1
+        self._set_live_buttons()
+        self.live_timer.start()
+
+    def _toggle_live(self) -> None:
+        self.live_id += 1  # Discards any sample still in flight.
+        self.live_timer.stop()
+        if self.live_state == "running":
+            self.live_state = "paused"
+        else:
+            self.live_state = "running"
+            self._fetch_system()
+        self._set_live_buttons()
+
+    def _stop_live(self) -> None:
+        if self.live_state is None:
+            return
+        self.live_state = None
+        self.live_id += 1
+        self.live_timer.stop()
+        self._set_live_buttons()
+
+    def _set_live_buttons(self) -> None:
+        live = self.live_state is not None
+        for button in (self.pause_button, self.stop_button, self.sys_help_button):
+            button.setVisible(live)
+        paused = self.live_state == "paused"
+        self.pause_button.setText(self._tr("Retomar", "Resume") if paused else self._tr("Pausar", "Pause"))
+        self.pause_button.setIcon(icon("fa6s.play" if paused else "fa6s.pause", "#f1f0ec"))
+
+    def _fetch_system(self) -> None:
+        token = self.live_id
+
+        def work():
+            try:
+                sample = request_api(self.base_url, "/api/system?" + urlencode({"language": self.language}))
+            except (OSError, RuntimeError, ValueError) as error:
+                sample = {"ok": False, "message": str(error)}
+            self.events.put(("system", (token, sample)))
+        threading.Thread(target=work, name="scar-quick-system", daemon=True).start()
+
+    def _show_system(self, sample: dict) -> None:
+        """Update in place, so rows do not replay their entrance on every sample."""
+        if self.live_state != "running":
+            return
+        self._set_status(str(sample.get("message", ""))[:500])
+        rows = [{"path": str(item)} for item in sample.get("items", [])]
+        if rows and len(rows) == self.list.count():
+            self.rows = rows
+            for index, row in enumerate(rows):
+                self.list.item(index).setData(Qt.UserRole, row)
+        elif rows:
+            self._set_rows(rows)
+        # Scheduled only after a reply, so requests never pile up.
+        self.live_timer.start()
+
+    def _help_selected(self) -> None:
+        row = self._selected_row()
+        if row and row.get("help"):
+            self._request_help(row["help"])
+        elif self.live_state is not None:
+            self._request_help("sys")
+
+    def _request_help(self, command: str) -> None:
+        if self.live_state == "running":
+            self._toggle_live()
+        self.help_id += 1
+        token = self.help_id
+
+        def work():
+            query = urlencode({"command": command, "language": self.language})
+            try:
+                info = request_api(self.base_url, "/api/command-help?" + query, timeout=10)
+            except (OSError, RuntimeError, ValueError) as error:
+                info = {"error": str(error)}
+            self.events.put(("help", (token, info)))
+        threading.Thread(target=work, name="scar-quick-help", daemon=True).start()
+
+    def _show_help(self, info: dict) -> None:
+        if "error" in info:
+            text = info["error"]
+        else:
+            lines = [info["command"], "",
+                     self._tr("Pra que serve", "What it is for"), info["purpose"], "",
+                     self._tr("Como usar", "How to use"), info["how"]]
+            if info["examples"]:
+                lines += ["", self._tr("Exemplos para digitar", "Examples to type")]
+                for example in info["examples"]:
+                    lines += ["", example["command"], example["text"]]
+            text = "\n".join(lines)
+        self.list.hide()
+        self.help_view.setPlainText(text)
+        self.help_view.show()
+        self.close_help_button.show()
+
+    def _close_help(self) -> None:
+        if not hasattr(self, "help_view") or self.help_view.isHidden():
+            return
+        self.help_id += 1
+        self.help_view.hide()
+        self.close_help_button.hide()
+        self.list.show()
 
     def _set_confirm_buttons(self, visible: bool) -> None:
         self.confirm_button.setVisible(visible)

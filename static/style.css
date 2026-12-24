@@ -142,3 +142,21 @@ footer{padding-top:10px;padding-bottom:12px}
 :root[data-motion=off] *, :root[data-motion=off] *::before, :root[data-motion=off] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 /* The computer frames are the mascot's only motion. */
 .cat-stage{animation:none}
+
+.help-button{flex:none;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--accent);font-size:12px;font-weight:800;line-height:1}
+.help-button:hover,.help-button:focus-visible{border-color:var(--accent)}
+.result-items li.with-help{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.result-items li.with-help .help-button{background:var(--panel2);color:var(--accent);padding:0;border:1px solid var(--line);border-radius:50%;font-size:12px}
+.result-actions{align-items:center}
+.result button.action.secondary-action{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.monitor-status{display:block;margin-top:8px;color:var(--muted);font-size:11px}
+.skill-row{display:flex;align-items:center;gap:6px}.skill-row .skill-card{flex:1;min-width:0}
+.help-panel{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:14px;background:rgba(20,18,16,.45)}
+.help-panel.hidden{display:none}
+.help-window{width:min(560px,100%);max-height:90dvh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.help-window header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.help-window h2{margin:0;font-size:18px;overflow-wrap:anywhere}
+.help-window header button{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:9px;background:var(--panel2);color:var(--text)}
+#help-body{overflow-y:auto;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#help-body h4{margin:16px 0 4px;font-size:12px;color:var(--muted)}#help-body p{margin:0}
+.help-command{display:block;margin-top:8px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;white-space:pre-wrap}

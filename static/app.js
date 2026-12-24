@@ -153,7 +153,8 @@ function showResult(data, restore = false) {
   if (data.graph) renderGraph(resultBox, data);
   if (data.image) { const img = element('img'); img.src = data.image; img.alt = 'QR code'; resultBox.append(img); }
   if (data.output) resultBox.append(element('pre', data.output));
-  if (data.items || data.options) {
+  if (data.live === 'sys') attachMonitor(resultBox, title, data, restore);
+  else if (data.items || data.options) {
     const list = element('ul', '', `result-items${data.item_style === 'todo' ? ' todo-items' : ''}`);
     const values = data.options || (Array.isArray(data.items) ? data.items : Object.entries(data.items).map(([key,value]) => `${key}: ${value}`));
     values.forEach(value => {
@@ -169,6 +170,7 @@ function showResult(data, restore = false) {
         });
         item.append(button);
       } else item.textContent = label;
+      if (data.item_style === 'commands' && !label.startsWith('Português:')) { item.classList.add('with-help'); item.append(helpButton(label)); }
       list.append(item);
     });
     resultBox.append(list);
@@ -190,6 +192,95 @@ function showResult(data, restore = false) {
   appendMessage('assistant', resultBox);
   if (!restore) setMascot();
 }
+// Only one monitor polls at a time; stopping it clears its timer.
+let activeMonitor = null;
+function attachMonitor(box, title, data, startPaused) {
+  const list = element('ul', '', 'result-items');
+  const status = element('small', '', 'monitor-status');
+  const controls = element('div', '', 'result-actions');
+  const toggle = element('button', '', 'action');
+  const stop = element('button', '', 'action secondary-action');
+  toggle.type = stop.type = 'button';
+  controls.append(toggle, stop, helpButton('sys'));
+  box.append(list, status, controls);
+  let timer = null, run = 0, running = false;
+  const label = (pt, en) => language === 'pt' ? pt : en;
+  const draw = sample => {
+    title.textContent = title.dataset.original = sample.message;
+    list.replaceChildren(...(sample.items || []).map(value => element('li', value)));
+  };
+  const setState = text => {
+    status.textContent = text;
+    toggle.textContent = running ? label('Pausar', 'Pause') : label('Retomar', 'Resume');
+    stop.textContent = label('Parar', 'Stop');
+  };
+  const halt = text => { running = false; run++; clearTimeout(timer); timer = null; setState(text); };
+  const tick = async current => {
+    // A removed card (new or switched conversation) ends its own loop.
+    if (current !== run) return;
+    if (!box.isConnected) { halt(''); return; }
+    if (!document.hidden) {
+      try {
+        const sample = await api(`/api/system?language=${language}`);
+        if (current !== run) return;
+        draw(sample);
+        setState(`${label('Ao vivo, atualizado às', 'Live, updated at')} ${new Date().toLocaleTimeString()}`);
+      } catch (error) {
+        if (current !== run) return;
+        setState(`${label('Sem resposta, tentando de novo', 'No response, retrying')}: ${error.message}`);
+      }
+    }
+    timer = setTimeout(() => tick(current), 2000);
+  };
+  const start = () => {
+    if (activeMonitor && activeMonitor !== monitor) activeMonitor.pause();
+    activeMonitor = monitor;
+    halt(label('Ao vivo', 'Live'));
+    running = true; setState(label('Ao vivo', 'Live'));
+    const current = run;
+    timer = setTimeout(() => tick(current), 1000);
+  };
+  const monitor = {pause: () => halt(label('Pausado', 'Paused'))};
+  toggle.addEventListener('click', () => running ? monitor.pause() : start());
+  stop.addEventListener('click', () => { halt(label('Monitoramento encerrado', 'Monitoring stopped')); toggle.remove(); stop.remove(); });
+  draw(data);
+  if (startPaused) setState(label('Pausado', 'Paused')); else start();
+}
+
+function helpButton(command) {
+  const button = element('button', '?', 'help-button');
+  button.type = 'button';
+  button.title = language === 'pt' ? `Ajuda: ${command}` : `Help: ${command}`;
+  button.setAttribute('aria-label', button.title);
+  button.addEventListener('click', event => { event.stopPropagation(); openHelp(command); });
+  return button;
+}
+
+let helpRequest = 0;
+async function openHelp(command) {
+  const request = ++helpRequest;
+  const pt = language === 'pt';
+  const body = $('#help-body');
+  try {
+    const info = await api(`/api/command-help?command=${encodeURIComponent(command)}&language=${language}`);
+    if (request !== helpRequest) return;
+    body.replaceChildren(
+      element('h4', pt ? 'Pra que serve' : 'What it is for'), element('p', info.purpose),
+      element('h4', pt ? 'Como usar' : 'How to use'), element('p', info.how));
+    if (info.examples.length) {
+      body.append(element('h4', pt ? 'Exemplos para digitar' : 'Examples to type'));
+      info.examples.forEach(example => body.append(element('code', example.command, 'help-command'), element('p', example.text)));
+    }
+  } catch (error) {
+    if (request !== helpRequest) return;
+    body.replaceChildren(element('p', error.message));
+  }
+  $('#help-title').textContent = command;
+  $('#help-panel').classList.remove('hidden');
+  $('#help-close').focus();
+}
+function closeHelp() { helpRequest++; $('#help-panel').classList.add('hidden'); }
+
 async function api(path, payload, method = payload ? 'POST' : 'GET') {
   const response = await fetch(path, {method, ...(payload ? {headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {})});
   if (!response.ok) {
@@ -588,11 +679,19 @@ async function openSkills() {
       const button = element('button', '', 'skill-card'); button.type = 'button'; button.dataset.skill = skill.name;
       button.append(element('strong', skill.title), element('small', `/${skill.name}`), element('span', skill.summary));
       button.addEventListener('click', () => showSkill(skill, buttons));
-      buttons.push(button); $('#skills-list').append(button);
+      buttons.push(button);
+      const row = element('div', '', 'skill-row');
+      row.append(button, helpButton('/' + skill.name));
+      $('#skills-list').append(row);
     });
     if (skills.length) showSkill(skills[0], buttons);
   } catch (error) { $('#skills-summary').textContent = error.message; }
 }
+
+$('#help-close').addEventListener('click', closeHelp);
+$('#help-panel').addEventListener('click', event => { if (event.target.id === 'help-panel') closeHelp(); });
+// Capture phase, so Escape closes only the help when it sits above another panel.
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#help-panel').classList.contains('hidden')) { event.stopImmediatePropagation(); closeHelp(); } }, true);
 
 $('#skills-close').addEventListener('click', () => $('#skills-panel').classList.add('hidden'));
 $('#skills-panel').addEventListener('click', event => { if (event.target.id === 'skills-panel') $('#skills-close').click(); });

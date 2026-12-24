@@ -111,10 +111,10 @@ class Engine:
         lower = command.lower()
         a = self.actions
         if lower in {"help", "?"}:
-            return result("Available commands", items=HELP)
+            return result("Available commands", items=HELP, item_style="commands")
         if lower in {"skills", "habilidades"}:
             return result("Skills disponíveis" if current_language() == "pt" else "Available skills",
-                          items=["/" + name for name in sorted(ROUTES)])
+                          items=["/" + name for name in sorted(ROUTES)], item_style="commands")
         if lower == "aliases":
             return result("Aliases", items=self.settings.data["aliases"])
         match = re.fullmatch(r"alias\s+([a-z][a-z0-9_-]*)\s*=\s*(.+)", command, re.I)

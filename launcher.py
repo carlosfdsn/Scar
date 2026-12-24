@@ -112,7 +112,7 @@ def run(background: bool = False) -> None:
             main.hotkey_service = None
             server.should_exit = True
             server_thread.join(timeout=10)
-            quickbar.root.destroy()
+            quickbar.close()
 
 
 if __name__ == "__main__":

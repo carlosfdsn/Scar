@@ -12,7 +12,7 @@ O executável não exige Python. Em **Configurações**, você pode ativar **Ini
 
 ### Barra rápida
 
-Pressione **Ctrl+Alt+S** para mostrar a barra rápida ou escolha **Barra rápida** no menu da bandeja. Digite parte do nome de um arquivo para pesquisar no índice das pastas configuradas. Selecione um resultado e pressione Enter para abrir a pasta que o contém; a busca nunca executa o arquivo. Comece com `>` para executar um comando já existente, por exemplo `> estado` ou `> encontrar relatório`. Comandos que exigem autorização mostram um botão **Confirmar** separado. Escape oculta a barra.
+Pressione **Ctrl+Alt+S** para mostrar a barra rápida ou escolha **Barra rápida** no menu da bandeja. Digite parte do nome de um arquivo para pesquisar no índice das pastas configuradas. Selecione um resultado e pressione Enter para abrir a pasta que o contém; a busca nunca executa o arquivo. Comece com `>` para executar um comando já existente, por exemplo `> estado` ou `> encontrar relatório`. Comandos que exigem autorização mostram um botão **Confirmar** separado. Use as setas para navegar pelos resultados e Ctrl+Shift+C para copiar o caminho selecionado. Escape oculta a barra.
 
 Altere o atalho em **Configurações → Atalho da barra rápida** usando duas ou três teclas entre Ctrl, Alt e Shift mais Espaço, uma letra, um número ou F1-F12. Se outra aplicação já usar a combinação, o Scar mantém o atalho anterior. O atalho global usa o registro de teclas de atalho do Windows e não monitora outras teclas. A barra funciona quando o Scar inicia por `Scar.exe` ou `launcher.py` no Windows; executar Uvicorn diretamente oferece apenas a interface web.
 

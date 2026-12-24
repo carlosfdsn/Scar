@@ -92,10 +92,10 @@ def test_quickbar_opens_only_containing_folder(tmp_path, monkeypatch):
     bar = quickbar.QuickBar.__new__(quickbar.QuickBar)
     bar.mode = "files"
     bar.rows = [{"path": str(tmp_path / "invoice.pdf.exe"), "folder": str(tmp_path), "kind": "file"}]
-    bar.list = SimpleNamespace(curselection=lambda: (0,))
+    bar.list = SimpleNamespace(currentRow=lambda: 0)
     bar.settings = SimpleNamespace(allowed=lambda path: path)
     bar.hide = lambda: hidden.append(True)
-    bar.status = SimpleNamespace(set=lambda _value: None)
+    bar._set_status = lambda _value: None
     monkeypatch.setattr(quickbar.os, "startfile", lambda path: opened.append(path))
     bar._open_folder()
     assert opened == [str(tmp_path)]
@@ -110,7 +110,8 @@ def test_quickbar_requires_explicit_confirmation(monkeypatch):
     bar.command_id = 0
     bar.base_url = "http://127.0.0.1:18765"
     bar.pt = True
-    bar.status = SimpleNamespace(set=lambda _value: None)
+    bar._set_status = lambda _value: None
+    bar._set_busy = lambda _value: None
     bar.events = queue.Queue()
     bar._set_confirm_buttons = lambda visible: buttons.append(visible)
     monkeypatch.setattr(quickbar, "request_api", lambda url, path, payload:

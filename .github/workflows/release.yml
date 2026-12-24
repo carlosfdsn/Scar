@@ -23,7 +23,7 @@ jobs:
           New-Item .tmp -ItemType Directory -Force | Out-Null
           uv run --no-sync python -m pytest -q
       - name: Build executable
-        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --windowed --name Scar --add-data "static;static" --collect-all playwright --collect-submodules pystray --collect-submodules skills launcher.py
+        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --windowed --name Scar --add-data "static;static" --collect-all playwright --collect-data qtawesome --collect-submodules pystray --collect-submodules skills launcher.py
       - name: Smoke test executable
         shell: pwsh
         run: |

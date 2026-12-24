@@ -7,14 +7,22 @@ import locale
 import os
 import queue
 import threading
-import tkinter as tk
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
+from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QParallelAnimationGroup, QPoint,
+                            QPropertyAnimation, Qt, QTimer, QVariantAnimation)
+from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QShortcut
+from PySide6.QtWidgets import (QApplication, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLayout, QLineEdit,
+                               QListWidget, QListWidgetItem, QVBoxLayout, QWidget)
 
-BG, PANEL, TEXT, MUTED, ACCENT = "#111014", "#211e23", "#f4f0ed", "#aea4a8", "#f42635"
+from .quickbar_widgets import (ACCENT, DISPLAY_FONTS, MUTED, STYLE, Button, Card, Mascot, ModeIcon, ResultDelegate,
+                               SearchBox, animations_enabled, font, icon)
+
+SPRITES = Path(__file__).resolve().parents[1] / "static" / "sprites"
+CARD_WIDTH = 690
 
 
 def request_api(base_url: str, path: str, payload: dict | None = None) -> dict:
@@ -38,6 +46,50 @@ def display_item(item) -> str:
     return str(item)
 
 
+class _Window(Card):
+    """Frameless window: Escape hides it and dragging the header moves it."""
+
+    def __init__(self, on_escape):
+        super().__init__()
+        self.on_escape = on_escape
+        self.drag_from: QPoint | None = None
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setFont(font(12))
+        self.setStyleSheet(STYLE)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape:
+            self.on_escape()
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton and event.position().y() < 90:
+            self.drag_from = event.globalPosition().toPoint() - self.pos()
+
+    def mouseMoveEvent(self, event) -> None:
+        if self.drag_from is not None:
+            self.move(event.globalPosition().toPoint() - self.drag_from)
+
+    def mouseReleaseEvent(self, _event) -> None:
+        self.drag_from = None
+
+
+class _InputFilter(QObject):
+    """Arrow keys move through results without leaving the search field."""
+
+    def __init__(self, bar):
+        super().__init__()
+        self.bar = bar
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() in (QEvent.FocusIn, QEvent.FocusOut):
+            watched.parentWidget().set_focused(event.type() == QEvent.FocusIn)
+        if event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Up, Qt.Key_Down):
+            self.bar._move_selection(1 if event.key() == Qt.Key_Down else -1)
+            return True
+        return False
+
+
 class QuickBar:
     def __init__(self, settings, open_browser, base_url: str):
         self.settings = settings
@@ -51,58 +103,159 @@ class QuickBar:
         self.mode = "files"
         self.search_id = 0
         self.command_id = 0
-        self.search_timer = None
         self.confirm_token: str | None = None
         self.conversation_id: str | None = None
 
-        self.root = tk.Tk()
-        self.root.withdraw()
-        self.window = tk.Toplevel(self.root)
-        self.window.withdraw()
-        self.window.title("Scar · Barra rápida" if self.pt else "Scar · Quick bar")
-        self.window.configure(bg=BG)
-        self.window.resizable(False, False)
-        self.window.attributes("-topmost", True)
-        self.window.protocol("WM_DELETE_WINDOW", self.hide)
-        self.window.bind("<Escape>", lambda _: self.hide())
+        self.app = QApplication.instance() or QApplication([])
+        self.app.setQuitOnLastWindowClosed(False)
+        self.animate = animations_enabled()
+        self._build()
 
-        body = tk.Frame(self.window, bg=BG, padx=18, pady=16)
-        body.pack(fill="both", expand=True)
-        tk.Label(body, text="SCAR", bg=BG, fg=ACCENT, font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        hint = "Nome do arquivo ou > comando" if self.pt else "File name or > command"
-        tk.Label(body, text=hint, bg=BG, fg=MUTED, font=("Segoe UI", 10)).pack(anchor="w", pady=(2, 12))
-        self.input = tk.Entry(body, bg=PANEL, fg=TEXT, insertbackground=TEXT,
-                              relief="flat", font=("Segoe UI", 16), borderwidth=10)
-        self.input.pack(fill="x")
-        self.input.bind("<KeyRelease>", self._on_type)
-        self.input.bind("<Return>", lambda _: self._submit())
-        self.input.bind("<Down>", self._focus_results)
+        self.search_timer = QTimer(singleShot=True, interval=180)
+        self.search_timer.timeout.connect(
+            lambda: self._search(self.input.text().strip(), self.search_id))
+        self.poll_timer = QTimer(interval=40)
+        self.poll_timer.timeout.connect(self._poll)
+        self.poll_timer.start()
 
-        self.status = tk.StringVar(value=hint)
-        tk.Label(body, textvariable=self.status, bg=BG, fg=MUTED,
-                 anchor="w", justify="left", wraplength=660,
-                 font=("Segoe UI", 10)).pack(fill="x", pady=(11, 8))
-        self.list = tk.Listbox(body, bg=PANEL, fg=TEXT, selectbackground=ACCENT,
-                               selectforeground="white", activestyle="none", relief="flat",
-                               font=("Segoe UI", 10), height=8)
-        self.list.pack(fill="both", expand=True)
-        self.list.bind("<Double-Button-1>", lambda _: self._open_folder())
-        self.list.bind("<Return>", lambda _: self._open_folder())
+    def _tr(self, portuguese: str, english: str) -> str:
+        return portuguese if self.pt else english
 
-        actions = tk.Frame(body, bg=BG)
-        actions.pack(fill="x", pady=(12, 0))
-        self.primary = self._button(actions, "Abrir pasta" if self.pt else "Open folder", self._submit)
-        self.primary.pack(side="left")
-        self._button(actions, "Copiar caminho" if self.pt else "Copy path", self._copy_path).pack(side="left", padx=8)
-        self.confirm_button = self._button(actions, "Confirmar" if self.pt else "Confirm", self._confirm)
-        self.cancel_button = self._button(actions, "Cancelar" if self.pt else "Cancel", self._cancel_confirm)
-        self._button(actions, "Abrir Scar" if self.pt else "Open Scar", open_browser).pack(side="right")
-        self.root.after(60, self._poll)
+    def _build(self) -> None:
+        self.window = _Window(self.hide)
+        self.window.setWindowTitle(self._tr("Scar · Barra rápida", "Scar · Quick bar"))
+        layout = QVBoxLayout(self.window)
+        margin = Card.MARGIN + 18
+        ring = SearchBox.RING
+        layout.setContentsMargins(margin - ring, Card.MARGIN + 12, margin - ring, Card.MARGIN + 14)
+        layout.setSpacing(0)
+        layout.setSizeConstraint(QLayout.SetFixedSize)
 
-    def _button(self, parent, label, action):
-        return tk.Button(parent, text=label, command=action, bg=PANEL, fg=TEXT,
-                         activebackground=ACCENT, activeforeground="white",
-                         relief="flat", padx=12, pady=6, font=("Segoe UI", 9))
+        header = QHBoxLayout()
+        header.setSpacing(10)
+        header.setContentsMargins(ring, 0, ring, 0)
+        self.mascot = Mascot(SPRITES, self.animate)
+        header.addWidget(self.mascot)
+        titles = QVBoxLayout()
+        titles.setSpacing(1)
+        titles.addStretch()
+        title = QLabel("SCAR")
+        title.setObjectName("title")
+        title.setFont(font(19, families=DISPLAY_FONTS))
+        titles.addWidget(title)
+        subtitle = QLabel(self._tr("Busque arquivos ou use > para comandos",
+                                   "Search files or use > for commands"))
+        subtitle.setObjectName("subtitle")
+        titles.addWidget(subtitle)
+        titles.addStretch()
+        header.addLayout(titles)
+        header.addStretch()
+        close = self._button("", "fa6s.xmark", self.hide, "close", MUTED)
+        close.setToolTip(self._tr("Fechar (Esc)", "Close (Esc)"))
+        close.setAccessibleName(self._tr("Fechar", "Close"))
+        header.addWidget(close, 0, Qt.AlignTop)
+        layout.addLayout(header)
+        layout.addSpacing(10 - ring)
+
+        # The box paints a focus ring inside its edges, so it is slightly wider than the content.
+        search = SearchBox(self.animate)
+        search.setFixedSize(CARD_WIDTH - 36 + 2 * ring, 58)
+        row = QHBoxLayout(search)
+        row.setContentsMargins(19, 0, 15, 0)
+        row.setSpacing(12)
+        self.mode_icon = ModeIcon(self.animate)
+        row.addWidget(self.mode_icon)
+        self.input = QLineEdit()
+        self.input.setPlaceholderText(self._tr("Nome do arquivo ou > comando", "File name or > command"))
+        self.input.setMaxLength(500)
+        self.input.textEdited.connect(self._on_type)
+        self.input.returnPressed.connect(self._submit)
+        self.input_filter = _InputFilter(self)
+        self.input.installEventFilter(self.input_filter)
+        row.addWidget(self.input)
+        keycap = QLabel("ESC")
+        keycap.setObjectName("keycap")
+        keycap.setFixedHeight(22)
+        row.addWidget(keycap, 0, Qt.AlignVCenter)
+        layout.addWidget(search)
+        self._set_mode_icon()
+
+        layout.addSpacing(8 - ring)
+
+        self.status = QLabel()
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setWordWrap(True)
+        self.status.setFixedWidth(CARD_WIDTH - 36)
+        self.status.setIndent(4)
+        layout.addWidget(self.status, 0, Qt.AlignHCenter)
+        self.status_opacity = QGraphicsOpacityEffect(self.status)
+        self.status_opacity.setEnabled(False)
+        self.status.setGraphicsEffect(self.status_opacity)
+        self.status_fade = QPropertyAnimation(self.status_opacity, b"opacity", self.window)
+        self.status_fade.setDuration(260 if self.animate else 0)
+        self.status_fade.setStartValue(0.0)
+        self.status_fade.setEndValue(1.0)
+        # The effect is only active while fading, so resting text stays sharp.
+        self.status_fade.finished.connect(lambda: self.status_opacity.setEnabled(False))
+        layout.addSpacing(8)
+
+        self.list = QListWidget()
+        self.list.setFixedWidth(CARD_WIDTH - 36)
+        self.list.setFixedHeight(0)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.list.setMouseTracking(True)
+        self.delegate = ResultDelegate(self.list, self.animate)
+        self.list.setItemDelegate(self.delegate)
+        self.list.itemActivated.connect(lambda _: self._open_folder())
+        layout.addWidget(self.list, 0, Qt.AlignHCenter)
+        self.resize_animation = QVariantAnimation(self.window, duration=220 if self.animate else 0)
+        self.resize_animation.setEasingCurve(QEasingCurve.OutCubic)
+        self.resize_animation.valueChanged.connect(self.list.setFixedHeight)
+
+        divider = QFrame()
+        divider.setObjectName("divider")
+        divider.setFixedSize(CARD_WIDTH - 36, 1)
+        layout.addWidget(divider, 0, Qt.AlignHCenter)
+        layout.addSpacing(12)
+
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        actions.setContentsMargins(ring, 0, ring, 0)
+        self.primary = self._button(self._tr("Abrir pasta", "Open folder"), "fa6s.folder-open",
+                                    self._submit, "primary")
+        actions.addWidget(self.primary)
+        actions.addWidget(self._button(self._tr("Copiar caminho", "Copy path"), "fa6s.copy", self._copy_path))
+        self.confirm_button = self._button(self._tr("Confirmar", "Confirm"), "fa6s.check",
+                                           self._confirm, "confirm")
+        self.cancel_button = self._button(self._tr("Cancelar", "Cancel"), "fa6s.ban", self._cancel_confirm)
+        for button in (self.confirm_button, self.cancel_button):
+            actions.addWidget(button)
+            button.hide()
+        actions.addStretch()
+        actions.addWidget(self._button(self._tr("Abrir Scar", "Open Scar"),
+                                       "fa6s.arrow-up-right-from-square", self.open_browser))
+        layout.addLayout(actions)
+        QShortcut(QKeySequence("Ctrl+Shift+C"), self.window, activated=self._copy_path)
+
+        self.fade = QPropertyAnimation(self.window, b"windowOpacity")
+        self.slide = QPropertyAnimation(self.window, b"pos")
+        self.entrance = QParallelAnimationGroup()
+        for animation in (self.fade, self.slide):
+            animation.setEasingCurve(QEasingCurve.OutCubic)
+            self.entrance.addAnimation(animation)
+        self.closing = False
+        self.entrance.finished.connect(self._after_animation)
+        self._set_status(self._tr("Digite um nome de arquivo.", "Type a file name."))
+
+    def _button(self, label, icon_id, action, name="", color="#f1f0ec"):
+        button = Button(label, name, self.animate)
+        button.setObjectName(name)
+        button.setIcon(icon(icon_id, "#ffffff" if name in {"primary", "confirm"} else color))
+        button.setCursor(Qt.PointingHandCursor)
+        button.setFocusPolicy(Qt.TabFocus)
+        button.setAutoDefault(False)
+        button.clicked.connect(lambda _checked=False: action())
+        return button
 
     def request_show(self) -> None:
         self.events.put(("show", None))
@@ -111,27 +264,60 @@ class QuickBar:
         self.events.put(("stop", None))
 
     def run(self) -> None:
-        self.root.mainloop()
+        self.app.exec()
+
+    def close(self) -> None:
+        self.poll_timer.stop()
+        self.window.close()
+        self.window.deleteLater()
 
     def hide(self) -> None:
-        self.window.withdraw()
+        if not self.window.isVisible() or self.closing:
+            return
+        self.closing = True
+        position = self.window.pos()
+        self._animate_window(self.window.windowOpacity(), 0.0, position, position + QPoint(0, -10), 120)
 
     def _show(self) -> None:
-        width, height = 720, 380
-        x = (self.window.winfo_screenwidth() - width) // 2
-        y = max(50, self.window.winfo_screenheight() // 5)
-        self.window.geometry(f"{width}x{height}+{x}+{y}")
-        self.window.deiconify()
-        self.window.lift()
-        self.window.after(20, self.input.focus_force)
-        self.input.select_range(0, "end")
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        area = screen.availableGeometry()
+        self.closing = False
+        self.window.adjustSize()
+        target = QPoint(area.x() + (area.width() - self.window.sizeHint().width()) // 2,
+                        area.y() + max(20, area.height() // 6))
+        self.window.setWindowOpacity(0.0 if self.animate else 1.0)
+        self.window.move(target)
+        self.window.show()
+        self.window.raise_()
+        self.window.activateWindow()
+        self.mascot.start()
+        self.mascot.hop()
+        self.input.setFocus()
+        self.input.selectAll()
+        self.delegate.replay()
+        self._animate_window(0.0, 1.0, target + QPoint(0, -18), target, 220)
+
+    def _animate_window(self, start, end, from_pos, to_pos, duration) -> None:
+        self.entrance.stop()
+        duration = duration if self.animate else 0
+        for animation, first, last in ((self.fade, start, end), (self.slide, from_pos, to_pos)):
+            animation.setDuration(duration)
+            animation.setStartValue(first)
+            animation.setEndValue(last)
+        self.entrance.start()
+
+    def _after_animation(self) -> None:
+        if self.closing:
+            self.closing = False
+            self.mascot.stop()
+            self.window.hide()
 
     def _poll(self) -> None:
         try:
             while True:
                 kind, payload = self.events.get_nowait()
                 if kind == "stop":
-                    self.root.quit()
+                    self.app.quit()
                     return
                 if kind == "show":
                     self._show()
@@ -141,30 +327,65 @@ class QuickBar:
                     self._show_command(payload[1])
         except queue.Empty:
             pass
-        self.root.after(60, self._poll)
 
-    def _on_type(self, event) -> None:
-        if event.keysym in {"Return", "Escape", "Up", "Down"}:
-            return
-        if self.search_timer is not None:
-            self.root.after_cancel(self.search_timer)
+    def _set_status(self, message: str) -> None:
+        self.status.setText(message)
+        self.status.ensurePolished()
+        self.status.setFixedHeight(min(240, max(18, self.status.heightForWidth(CARD_WIDTH - 36))))
+
+    def _set_busy(self, busy: bool) -> None:
+        self.mascot.set_busy(busy)
+
+    def _reveal_status(self) -> None:
+        self.status_fade.stop()
+        self.status_opacity.setOpacity(0.0)
+        self.status_opacity.setEnabled(True)
+        self.status_fade.start()
+
+    def _set_mode_icon(self) -> None:
+        name = "fa6s.terminal" if self.mode == "command" else "fa6s.magnifying-glass"
+        self.mode_icon.set_icon(name)
+
+    def _set_rows(self, rows: list[dict]) -> None:
+        self.rows = rows
+        self.list.clear()
+        for row in rows:
+            item = QListWidgetItem()
+            item.setData(Qt.UserRole, row)
+            self.list.addItem(item)
+        if rows:
+            self.list.setCurrentRow(0)
+            self.delegate.replay()
+        self.resize_animation.stop()
+        self.resize_animation.setStartValue(self.list.height())
+        self.resize_animation.setEndValue(min(len(rows), 6) * ResultDelegate.ROW)
+        self.resize_animation.start()
+
+    def _move_selection(self, step: int) -> None:
+        if self.rows:
+            self.list.setCurrentRow((self.list.currentRow() + step) % len(self.rows))
+
+    def _on_type(self, _text: str) -> None:
+        self.search_timer.stop()
         self.search_id += 1
         self.confirm_token = None
         self._set_confirm_buttons(False)
-        value = self.input.get().strip()
+        self._set_busy(False)
+        value = self.input.text().strip()
         self.mode = "command" if value.startswith(">") else "files"
-        self.primary.configure(text=("Executar" if self.pt else "Run") if self.mode == "command"
-                               else ("Abrir pasta" if self.pt else "Open folder"))
-        self.list.delete(0, "end")
-        self.rows = []
-        if self.mode == "command":
-            self.status.set("Enter executa o comando existente." if self.pt else "Enter runs an existing command.")
+        self._set_mode_icon()
+        command = self.mode == "command"
+        self.primary.setText(self._tr("Executar", "Run") if command else self._tr("Abrir pasta", "Open folder"))
+        self.primary.setIcon(icon("fa6s.play" if command else "fa6s.folder-open", "#ffffff"))
+        self._set_rows([])
+        if command:
+            self._set_status(self._tr("Enter executa o comando existente.", "Enter runs an existing command."))
         elif value:
-            self.status.set("Buscando…" if self.pt else "Searching…")
-            token = self.search_id
-            self.search_timer = self.root.after(180, lambda: self._search(value, token))
+            self._set_status(self._tr("Buscando…", "Searching…"))
+            self._set_busy(True)
+            self.search_timer.start()
         else:
-            self.status.set("Digite um nome de arquivo." if self.pt else "Type a file name.")
+            self._set_status(self._tr("Digite um nome de arquivo.", "Type a file name."))
 
     def _search(self, value: str, token: int) -> None:
         def work():
@@ -176,30 +397,24 @@ class QuickBar:
         threading.Thread(target=work, name="scar-quick-search", daemon=True).start()
 
     def _show_search(self, result: dict) -> None:
+        self._set_busy(False)
         if "error" in result:
-            self.status.set(result["error"])
+            self._set_status(result["error"])
+            self._reveal_status()
             return
-        self.rows = result.get("results", [])[:30]
-        for row in self.rows:
-            self.list.insert("end", f"{row['name']}  ·  {row['folder']}")
-        if self.rows:
-            self.list.selection_set(0)
+        self._set_rows(result.get("results", [])[:30])
         count = len(self.rows)
-        self.status.set(f"{count} resultado(s). Enter abre a pasta, sem executar o arquivo." if self.pt
-                        else f"{count} result(s). Enter opens the folder without running the file.")
-
-    def _focus_results(self, _event):
-        if self.rows:
-            self.list.focus_set()
-            self.list.selection_set(0)
-            return "break"
-        return None
+        if count:
+            self.mascot.hop()
+        self._set_status(self._tr(f"{count} resultado(s). Enter abre a pasta, sem executar o arquivo.",
+                                  f"{count} result(s). Enter opens the folder without running the file."))
+        self._reveal_status()
 
     def _selected_row(self) -> dict | None:
-        selected = self.list.curselection()
-        if not selected or not self.rows:
+        index = self.list.currentRow()
+        if not 0 <= index < len(self.rows):
             return None
-        return self.rows[selected[0]]
+        return self.rows[index]
 
     def _open_folder(self) -> None:
         if self.mode != "files":
@@ -215,30 +430,31 @@ class QuickBar:
             os.startfile(str(allowed))
             self.hide()
         except (OSError, ValueError) as error:
-            self.status.set(str(error))
+            self._set_status(str(error))
 
     def _copy_path(self) -> None:
         row = self._selected_row()
         if not row:
             return
-        path = row.get("path") or display_item(row)
-        self.root.clipboard_clear()
-        self.root.clipboard_append(path)
-        self.status.set("Caminho copiado." if self.pt else "Path copied.")
+        QGuiApplication.clipboard().setText(row.get("path") or display_item(row))
+        self._set_status(self._tr("Caminho copiado.", "Path copied."))
+        self._reveal_status()
+        self.mascot.hop(sparkle=True)
 
     def _submit(self) -> None:
         if self.mode == "files":
             self._open_folder()
             return
-        command = self.input.get().strip()[1:].strip()
+        command = self.input.text().strip()[1:].strip()
         if not command:
             return
         self.command_id += 1
         token = self.command_id
-        self.status.set("Executando…" if self.pt else "Running…")
-        self.list.delete(0, "end")
-        self.rows = []
+        self._set_status(self._tr("Executando…", "Running…"))
+        self._set_rows([])
         self._set_confirm_buttons(False)
+        self._set_busy(True)
+
         def work():
             try:
                 result = request_api(self.base_url, "/api/command", {"command": command, "language": self.language})
@@ -248,25 +464,22 @@ class QuickBar:
         threading.Thread(target=work, name="scar-quick-command", daemon=True).start()
 
     def _show_command(self, result: dict) -> None:
-        self.status.set(str(result.get("message", ""))[:500])
+        self._set_busy(False)
+        if result.get("ok", True):
+            self.mascot.hop(sparkle=True)
+        self._set_status(str(result.get("message", ""))[:500])
+        self._reveal_status()
         self.conversation_id = result.get("conversation_id", self.conversation_id)
         self.confirm_token = result.get("confirm")
         self._set_confirm_buttons(self.confirm_token is not None)
-        self.list.delete(0, "end")
         items = result.get("items") or result.get("options") or []
         if isinstance(items, dict):
             items = [f"{key}: {value}" for key, value in items.items()]
-        self.rows = [{"path": display_item(item)} for item in items[:30]]
-        for row in self.rows:
-            self.list.insert("end", row["path"][:500])
+        self._set_rows([{"path": display_item(item)[:500]} for item in items[:30]])
 
     def _set_confirm_buttons(self, visible: bool) -> None:
-        if visible:
-            self.confirm_button.pack(side="left", padx=8)
-            self.cancel_button.pack(side="left")
-        else:
-            self.confirm_button.pack_forget()
-            self.cancel_button.pack_forget()
+        self.confirm_button.setVisible(visible)
+        self.cancel_button.setVisible(visible)
 
     def _confirm(self) -> None:
         if not self.confirm_token:
@@ -276,7 +489,9 @@ class QuickBar:
         self._set_confirm_buttons(False)
         self.command_id += 1
         request_id = self.command_id
-        self.status.set("Confirmando…" if self.pt else "Confirming…")
+        self._set_status(self._tr("Confirmando…", "Confirming…"))
+        self._set_busy(True)
+
         def work():
             try:
                 result = request_api(self.base_url, "/api/confirm", {"token": token, "conversation_id": conversation_id})
@@ -288,4 +503,5 @@ class QuickBar:
     def _cancel_confirm(self) -> None:
         self.confirm_token = None
         self._set_confirm_buttons(False)
-        self.status.set("Ação cancelada." if self.pt else "Action canceled.")
+        self._set_status(self._tr("Ação cancelada.", "Action canceled."))
+        self._reveal_status()

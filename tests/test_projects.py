@@ -29,8 +29,25 @@ class ProjectStoreTests(unittest.TestCase):
         reloaded = ProjectStore(self.store.path)
         self.assertEqual(reloaded.list()["projects"][0]["name"], "Renamed")
         self.assertEqual(reloaded.active_path(), self.repo.resolve())
+        reloaded.deactivate(item["id"])
+        self.assertIsNone(ProjectStore(self.store.path).list()["active_id"])
+        self.assertEqual(len(reloaded.list()["projects"]), 1)
+        with self.assertRaisesRegex(ValueError, "No active project"):
+            reloaded.active_path()
+        reloaded.activate(item["id"])
         reloaded.delete(item["id"])
         self.assertIsNone(reloaded.list()["active_id"])
+
+    def test_cannot_deactivate_another_project(self):
+        first = self.store.add("Demo", str(self.repo))
+        other = self.root / "other"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=other, check=True)
+        second = self.store.add("Other", str(other))
+        self.store.activate(first["id"])
+        with self.assertRaisesRegex(ValueError, "no longer active"):
+            self.store.deactivate(second["id"])
+        self.assertEqual(self.store.list()["active_id"], first["id"])
 
     def test_invalid_path_and_repository_status(self):
         with self.assertRaisesRegex(ValueError, "does not exist"):

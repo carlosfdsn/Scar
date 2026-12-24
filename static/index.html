@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=8">
+  <link rel="stylesheet" href="/static/style.css?v=9">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -25,6 +25,7 @@
 <symbol id="i-organize" viewBox="0 0 24 24"><path d="M3.5 8a2.5 2.5 0 0 1 2.5-2.5h3.6l2 2.4H18A2.5 2.5 0 0 1 20.5 10.4V16.5A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5z" class="f"/><path d="M8.5 13.2h7"/></symbol>
 <symbol id="i-commands" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="4.5" class="f"/><path d="M8.2 10l2.8 2-2.8 2M13 14.6h3"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2" class="f"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" class="f"/></symbol>
+<symbol id="i-project" viewBox="0 0 24 24"><path d="M3.5 8A2.5 2.5 0 0 1 6 5.5h3.4l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5v7.3A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z" class="f"/><circle cx="9" cy="12" r="1"/><circle cx="15.5" cy="12" r="1"/><circle cx="12.2" cy="16.2" r="1"/><path d="M10 12h5.5M9 13v1.2a2 2 0 0 0 2 2h.2"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 7.5A3 3 0 0 1 8 4.5h8a3 3 0 0 1 3 3v5.2a3 3 0 0 1-3 3h-4.6L8 19v-3.3A3 3 0 0 1 5 12.7z" class="f"/></symbol>
 <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3" class="f"/><path d="M8 9l1.6 1.6L13 7.4M8 15h8"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.3" class="f"/><path d="M5.5 19.2a6.5 6.5 0 0 1 13 0"/></symbol>
@@ -36,13 +37,13 @@
       <div class="brand"><span class="brand-mark"><img src="/static/sprites/scar-idle.png?v=1" alt="Rosto do Scar"></span><span>Scar</span></div>
       <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
       <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
-      <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="projects">Projetos</span></button>
+      <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button>
       <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
       <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
       <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" type="button" title="Tema escuro" aria-label="Tema escuro"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="settings-open" type="button" title="Configurações" aria-label="Configurações"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button><div id="active-project" class="active-project" role="status"></div></header>
+      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button><div class="active-project-controls"><div id="active-project" class="active-project" role="status"></div><button id="project-deactivate-top" class="project-exit hidden" type="button" data-i18n="leaveProject">Sair</button></div></header>
       <div class="hero">
         <div class="mascot-wrap"><div class="mascot-halo"></div><div class="cat-stage" data-state="working"><img id="mascot" src="/static/sprites/scar-working-01.png?v=1" alt="Scar usando o computador"></div><span class="mascot-shadow"></span></div>
         <div class="intro"><div class="eyebrow"><span class="red-dot"></span> <span data-i18n="ready">PRONTO PARA AJUDAR</span></div>
@@ -122,6 +123,6 @@
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=13"></script>
+  <script src="/static/app.js?v=14"></script>
 </body>
 </html>

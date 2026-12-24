@@ -161,3 +161,5 @@ footer{padding-top:10px;padding-bottom:12px}
 .setting-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 :root[data-glow=off] #cursor-glow{display:none!important}
 :root[data-motion=off] *, :root[data-motion=off] *::before, :root[data-motion=off] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+/* The computer frames are the mascot's only motion. */
+.cat-stage{animation:none}

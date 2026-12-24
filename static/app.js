@@ -5,17 +5,13 @@ const mascot = $('#mascot');
 let history = [], historyIndex = -1;
 let currentConversationId = null;
 let isSending = false;
-let indexScanning = false;
 let isCreatingConversation = false;
 let memorySimulation = null;
 let language = localStorage.getItem('scar-language') || (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en');
-const idleSprite = '/static/sprites/scar-idle.png?v=1';
 const workingFrames = [1, 2, 3, 4].map(number => `/static/sprites/scar-working-${String(number).padStart(2, '0')}.png?v=1`);
-const phoneFrames = Array.from({length: 10}, (_, index) => `/static/sprites/scar-phone-${String(index + 1).padStart(2, '0')}.png?v=1`);
-[...workingFrames, ...phoneFrames].forEach(src => { const image = new Image(); image.src = src; });
+workingFrames.forEach(src => { const image = new Image(); image.src = src; });
 let mascotTimer = null;
-let ambientTimer = null;
-let mascotMode = 'idle';
+let mascotAnimating = false;
 const copy = {
   pt: {newChat:'Nova conversa',memoryGraph:'Grafo de memórias',allSkills:'Skills',skillsEyebrow:'RECURSOS',memoryLabel:'MEMÓRIA LOCAL',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Scar. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.',tasks:'Tarefas',tasksEyebrow:'ORGANIZAÇÃO',taskText:'Tarefa',reminderTimes:'Horários de lembrete',addTime:'+ Adicionar horário',saveTask:'Salvar tarefa',enableNotifications:'Ativar notificações do navegador'},
   en: {newChat:'New conversation',memoryGraph:'Memory graph',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',memoryLabel:'LOCAL MEMORY',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Scar can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Scar. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.',tasks:'Tasks',tasksEyebrow:'ORGANIZATION',taskText:'Task',reminderTimes:'Reminder times',addTime:'+ Add time',saveTask:'Save task',enableNotifications:'Enable browser notifications'}
@@ -93,71 +89,19 @@ function mascotMotionEnabled() {
   return !document.hidden && document.documentElement.dataset.motion !== 'off' &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-function stopMascotTimers() {
-  clearInterval(mascotTimer);
-  clearTimeout(ambientTimer);
-  mascotTimer = null;
-  ambientTimer = null;
-}
-function showIdleMascot() {
-  mascotMode = 'idle';
-  mascot.src = idleSprite;
-  mascot.alt = 'Scar';
-  $('.cat-stage').dataset.state = 'idle';
-}
-function scheduleAmbientAnimation() {
-  if (ambientTimer || !mascotMotionEnabled()) return;
-  ambientTimer = setTimeout(() => {
-    ambientTimer = null;
-    if (isSending || indexScanning || !mascotMotionEnabled()) return;
-    const usePhone = Math.random() < 0.5;
-    const frames = usePhone ? phoneFrames : workingFrames;
-    const totalFrames = usePhone ? frames.length : frames.length * 2;
-    mascotMode = usePhone ? 'ambient-phone' : 'ambient-working';
-    mascot.alt = usePhone ? 'Scar using a phone' : 'Scar working';
-    $('.cat-stage').dataset.state = mascotMode;
-    mascot.src = frames[0];
-    let step = 0;
-    mascotTimer = setInterval(() => {
-      step++;
-      if (step >= totalFrames) {
-        clearInterval(mascotTimer);
-        mascotTimer = null;
-        showIdleMascot();
-        scheduleAmbientAnimation();
-      } else {
-        mascot.src = frames[step % frames.length];
-      }
-    }, 220);
-  }, 7000 + Math.random() * 9000);
-}
 function setMascot() {
-  if (isSending || indexScanning) {
-    if (mascotMode === 'working') return;
-    stopMascotTimers();
-    mascotMode = 'working';
-    mascot.src = workingFrames[0];
-    mascot.alt = 'Scar working';
-    $('.cat-stage').dataset.state = 'working';
-    if (!mascotMotionEnabled()) return;
-    let frame = 0;
-    mascotTimer = setInterval(() => {
-      frame = (frame + 1) % workingFrames.length;
-      mascot.src = workingFrames[frame];
-    }, 180);
-    return;
-  }
-  if (mascotMode.startsWith('ambient-')) return;
-  if (mascotMode !== 'idle') {
-    stopMascotTimers();
-    showIdleMascot();
-  }
-  scheduleAmbientAnimation();
-}
-function resetMascotAnimation() {
-  stopMascotTimers();
-  showIdleMascot();
-  setMascot();
+  const enabled = mascotMotionEnabled();
+  if (enabled === mascotAnimating) return;
+  clearInterval(mascotTimer);
+  mascotTimer = null;
+  mascotAnimating = enabled;
+  mascot.src = workingFrames[0];
+  if (!enabled) return;
+  let frame = 0;
+  mascotTimer = setInterval(() => {
+    frame = (frame + 1) % workingFrames.length;
+    mascot.src = workingFrames[frame];
+  }, 180);
 }
 function icon(name) { const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','ico'); svg.setAttribute('aria-hidden','true'); const use = document.createElementNS('http://www.w3.org/2000/svg','use'); use.setAttribute('href', '#i-' + name); svg.append(use); return svg; }
 function element(tag, text, className) {
@@ -479,7 +423,6 @@ async function refresh() {
     const data = await api('/api/state');
     history = data.history.map(item => item.command); renderEvents(data.events);
     const info = data.index;
-    indexScanning = Boolean(info?.scanning);
     $('#background-status').textContent = info?.scanning ? `${t('indexing')} ${info.files.toLocaleString()} ${language === 'pt' ? 'itens' : 'items'}` : info?.ready ? `${info.files.toLocaleString()} ${t('indexed')}` : t('starting');
     setMascot();
   }
@@ -522,7 +465,7 @@ document.documentElement.dataset.glow = $('#setting-glow').checked ? 'on' : 'off
 document.documentElement.dataset.motion = $('#setting-motion').checked ? 'on' : 'off';
 $('#setting-progress').addEventListener('change', event => localStorage.setItem('scar-show-progress', String(event.target.checked)));
 $('#setting-glow').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-cursor-glow', String(on)); document.documentElement.dataset.glow = on ? 'on' : 'off'; $('#cursor-glow').classList.toggle('on', on); });
-$('#setting-motion').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-motion', String(on)); document.documentElement.dataset.motion = on ? 'on' : 'off'; resetMascotAnimation(); });
+$('#setting-motion').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-motion', String(on)); document.documentElement.dataset.motion = on ? 'on' : 'off'; setMascot(); });
 $('#settings-open').addEventListener('click', () => { $('#settings-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open'); $('#settings-close').focus(); });
 $('#settings-close').addEventListener('click', () => $('#settings-panel').classList.add('hidden'));
 $('#settings-panel').addEventListener('click', event => { if (event.target.id === 'settings-panel') $('#settings-close').click(); });
@@ -532,8 +475,8 @@ setLanguage(language);
 (async () => { try { await refreshTodos(); if ('serviceWorker' in navigator) await navigator.serviceWorker.register('/sw.js'); } catch (error) { console.error(error); } })();
 (async () => { const saved = localStorage.getItem('scar-current-conversation'); if (saved) { try { await loadConversation(saved); } catch (_) { localStorage.removeItem('scar-current-conversation'); await refreshConversationList(); } } else await refreshConversationList(); })();
 setInterval(refresh, 5000);
-document.addEventListener('visibilitychange', resetMascotAnimation);
-scheduleAmbientAnimation();
+document.addEventListener('visibilitychange', setMascot);
+setMascot();
 
 
 function renderGraph(container, data) {

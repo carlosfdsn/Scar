@@ -23,12 +23,12 @@ jobs:
           New-Item .tmp -ItemType Directory -Force | Out-Null
           uv run --no-sync python -m pytest -q
       - name: Build executable
-        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --console --name Scar --add-data "static;static" --collect-all playwright --collect-submodules skills launcher.py
+        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --windowed --name Scar --add-data "static;static" --collect-all playwright --collect-submodules pystray --collect-submodules skills launcher.py
       - name: Smoke test executable
         shell: pwsh
         run: |
           $env:SCAR_DATA_DIR = (Join-Path (Resolve-Path '.tmp') 'scar-release-data')
-          $process = Start-Process -FilePath (Resolve-Path 'dist/Scar.exe') -PassThru -WindowStyle Hidden
+          $process = Start-Process -FilePath (Resolve-Path 'dist/Scar.exe') -ArgumentList '--background' -PassThru -WindowStyle Hidden
           try {
             $ready = $false
             for ($i = 0; $i -lt 60; $i++) {
@@ -39,7 +39,22 @@ jobs:
               } catch { Start-Sleep -Seconds 1 }
             }
             if (-not $ready) { throw 'Scar did not start successfully' }
+            $second = Start-Process -FilePath (Resolve-Path 'dist/Scar.exe') -ArgumentList '--background' -PassThru -WindowStyle Hidden
+            if (-not $second.WaitForExit(15000)) {
+              Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
+              throw 'Second Scar instance did not exit'
+            }
+            if ($second.ExitCode -ne 0) { throw 'Second Scar instance failed' }
+            $owner = (Get-NetTCPConnection -LocalPort 8765 -State Listen | Select-Object -First 1).OwningProcess
+            if ((Get-Process -Id $owner).Path -ne (Resolve-Path 'dist/Scar.exe').Path) { throw 'Unexpected API owner' }
           } finally {
+            $listener = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($listener) {
+              $apiProcess = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+              if ($apiProcess -and $apiProcess.Path -eq (Resolve-Path 'dist/Scar.exe').Path) {
+                Stop-Process -Id $apiProcess.Id -Force -ErrorAction SilentlyContinue
+              }
+            }
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
           }
       - name: Create checksum

@@ -6,19 +6,20 @@ let history = [], historyIndex = -1;
 let currentConversationId = null;
 let isSending = false;
 let isCreatingConversation = false;
-let memorySimulation = null;
 let language = localStorage.getItem('scar-language') || (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en');
 const workingFrames = [1, 2, 3, 4].map(number => `/static/sprites/scar-working-${String(number).padStart(2, '0')}.png?v=1`);
 workingFrames.forEach(src => { const image = new Image(); image.src = src; });
 let mascotTimer = null;
 let mascotAnimating = false;
+let desktopAvailable = null;
+let desktopError = false;
 const copy = {
-  pt: {newChat:'Nova conversa',memoryGraph:'Grafo de memórias',allSkills:'Skills',skillsEyebrow:'RECURSOS',memoryLabel:'MEMÓRIA LOCAL',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Scar. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.',tasks:'Tarefas',tasksEyebrow:'ORGANIZAÇÃO',taskText:'Tarefa',reminderTimes:'Horários de lembrete',addTime:'+ Adicionar horário',saveTask:'Salvar tarefa',enableNotifications:'Ativar notificações do navegador'},
-  en: {newChat:'New conversation',memoryGraph:'Memory graph',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',memoryLabel:'LOCAL MEMORY',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Scar can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Scar. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.',tasks:'Tasks',tasksEyebrow:'ORGANIZATION',taskText:'Task',reminderTimes:'Reminder times',addTime:'+ Add time',saveTask:'Save task',enableNotifications:'Enable browser notifications'}
+  pt: {newChat:'Nova conversa',allSkills:'Skills',skillsEyebrow:'RECURSOS',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Scar. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.',tasks:'Tarefas',tasksEyebrow:'ORGANIZAÇÃO',taskText:'Tarefa',reminderTimes:'Horários de lembrete',addTime:'+ Adicionar horário',saveTask:'Salvar tarefa',enableNotifications:'Ativar notificações do navegador'},
+  en: {newChat:'New conversation',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Scar can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Scar. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.',tasks:'Tasks',tasksEyebrow:'ORGANIZATION',taskText:'Task',reminderTimes:'Reminder times',addTime:'+ Add time',saveTask:'Save task',enableNotifications:'Enable browser notifications'}
 };
 const settingsCopy = {
-  pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
-  en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
+  pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',pauseAlerts:'Pausar avisos',startWithWindows:'Iniciar com o Windows',desktopUnavailable:'Disponível apenas no Windows',desktopError:'Não consegui alterar essa configuração.',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
+  en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',pauseAlerts:'Pause alerts',startWithWindows:'Start with Windows',desktopUnavailable:'Available only on Windows',desktopError:'Could not change this setting.',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
 };
 const t = key => copy[language][key] ?? settingsCopy[language][key] ?? key;
 
@@ -29,9 +30,9 @@ function setLanguage(value) {
   $('#language').value = language;
   document.querySelectorAll('[data-i18n]').forEach(node => node.textContent = t(node.dataset.i18n));
   commandInput.placeholder = t('placeholder');
-  $('#memory-query').placeholder = language === 'pt' ? 'Buscar nas memórias' : 'Search memories';
   $('#settings-open').title = t('settings');
   $('#settings-open').setAttribute('aria-label', t('settings'));
+  renderDesktopStatus();
   updateThemeButton();
   const welcome = $('#welcome-message'); if (welcome) welcome.textContent = t('welcome');
   document.querySelectorAll('.result-title[data-original]').forEach(node => node.textContent = localizeMessage(node.dataset.original));
@@ -466,12 +467,36 @@ document.documentElement.dataset.motion = $('#setting-motion').checked ? 'on' : 
 $('#setting-progress').addEventListener('change', event => localStorage.setItem('scar-show-progress', String(event.target.checked)));
 $('#setting-glow').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-cursor-glow', String(on)); document.documentElement.dataset.glow = on ? 'on' : 'off'; $('#cursor-glow').classList.toggle('on', on); });
 $('#setting-motion').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-motion', String(on)); document.documentElement.dataset.motion = on ? 'on' : 'off'; setMascot(); });
-$('#settings-open').addEventListener('click', () => { $('#settings-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open'); $('#settings-close').focus(); });
+function renderDesktopStatus() {
+  $('#desktop-status').textContent = desktopError ? t('desktopError') : desktopAvailable === false ? t('desktopUnavailable') : '';
+}
+function applyDesktopSettings(data) {
+  desktopAvailable = data.windows_available;
+  desktopError = false;
+  $('#setting-alerts-paused').checked = data.alerts_paused;
+  $('#setting-alerts-paused').disabled = false;
+  $('#setting-startup').checked = data.start_with_windows;
+  $('#setting-startup').disabled = !data.windows_available;
+  renderDesktopStatus();
+}
+async function loadDesktopSettings() {
+  try { applyDesktopSettings(await api('/api/desktop')); }
+  catch (_) { desktopError = true; renderDesktopStatus(); }
+}
+async function saveDesktopSetting(input, key) {
+  input.disabled = true;
+  try { applyDesktopSettings(await api('/api/desktop', {[key]:input.checked}, 'PATCH')); }
+  catch (_) { input.checked = !input.checked; desktopError = true; renderDesktopStatus(); input.disabled = key === 'start_with_windows' && desktopAvailable === false; }
+}
+$('#setting-alerts-paused').addEventListener('change', event => saveDesktopSetting(event.target, 'alerts_paused'));
+$('#setting-startup').addEventListener('change', event => saveDesktopSetting(event.target, 'start_with_windows'));
+$('#settings-open').addEventListener('click', () => { $('#settings-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open'); $('#settings-close').focus(); loadDesktopSettings(); });
 $('#settings-close').addEventListener('click', () => $('#settings-panel').classList.add('hidden'));
 $('#settings-panel').addEventListener('click', event => { if (event.target.id === 'settings-panel') $('#settings-close').click(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#settings-panel').classList.contains('hidden')) $('#settings-close').click(); });
 showWelcome();
 setLanguage(language);
+loadDesktopSettings();
 (async () => { try { await refreshTodos(); if ('serviceWorker' in navigator) await navigator.serviceWorker.register('/sw.js'); } catch (error) { console.error(error); } })();
 (async () => { const saved = localStorage.getItem('scar-current-conversation'); if (saved) { try { await loadConversation(saved); } catch (_) { localStorage.removeItem('scar-current-conversation'); await refreshConversationList(); } } else await refreshConversationList(); })();
 setInterval(refresh, 5000);
@@ -518,92 +543,6 @@ function renderGraph(container, data) {
     });
   groups.call(d3.drag().on('start',(event,d)=>{if(!event.active)simulation.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y;}).on('end',(event,d)=>{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
 }
-
-function memoryDetail(node) {
-  const box = $('#memory-detail'); box.replaceChildren();
-  box.append(element('small', node.type === 'note' ? (language === 'pt' ? 'NOTA' : 'NOTE') : node.type === 'web' ? 'WEB' : (language === 'pt' ? 'TEMA' : 'TOPIC')));
-  box.append(element('h3', node.label));
-  box.append(element('p', node.detail || ''));
-  if (node.sources?.length) {
-    const links = element('div', '', 'source-pills');
-    node.sources.forEach(source => {
-      try {
-        const url = new URL(source.url);
-        if (!['https:', 'http:'].includes(url.protocol)) return;
-        const link = element('a', source.label || url.hostname, 'source-pill');
-        link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
-        links.append(link);
-      } catch (_) { /* Ignore invalid URLs stored in old data. */ }
-    });
-    box.append(links);
-  }
-}
-
-function drawMemoryGraph(data) {
-  const root = $('#memory-graph'); root.replaceChildren();
-  if (memorySimulation) memorySimulation.stop();
-  if (!data.nodes.length) {
-    root.append(element('p', language === 'pt' ? 'Ainda não há memórias. Salve uma nota ou use /web.' : 'No memories yet. Save a note or use /web.', 'memory-empty'));
-    $('#memory-detail').replaceChildren();
-    return;
-  }
-  const nodes = data.nodes.map(node => ({...node}));
-  const edges = data.edges.map(edge => ({...edge}));
-  const width = 760, height = 500;
-  const svg = d3.select(root).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img').attr('aria-label', language === 'pt' ? 'Grafo de memórias' : 'Memory graph');
-  const layer = svg.append('g');
-  svg.call(d3.zoom().scaleExtent([.35, 3]).on('zoom', event => layer.attr('transform', event.transform)));
-  const lines = layer.append('g').selectAll('line').data(edges).join('line').attr('stroke','var(--line)').attr('stroke-width',1.5);
-  const groups = layer.append('g').selectAll('g').data(nodes).join('g').attr('class', d => `memory-node ${d.type}`);
-  groups.append('circle').attr('r', d => d.type === 'topic' ? 8 : 13).attr('fill', d => d.type === 'web' ? 'var(--accent)' : d.type === 'note' ? 'var(--panel)' : 'var(--muted)').attr('stroke','var(--accent)').attr('stroke-width', d => d.type === 'note' ? 2 : 0);
-  groups.append('text').text(d => d.label.length > 24 ? `${d.label.slice(0,22)}…` : d.label).attr('y', d => d.type === 'topic' ? 24 : 30).attr('text-anchor','middle').attr('fill','var(--text)').attr('font-size',11);
-  groups.on('click', (_, node) => memoryDetail(node));
-  memorySimulation = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(edges).id(node => node.id).distance(90))
-    .force('charge', d3.forceManyBody().strength(-160))
-    .force('center', d3.forceCenter(width/2,height/2))
-    .force('collision', d3.forceCollide(38))
-    .on('tick', () => {
-      lines.attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
-      groups.attr('transform', d => `translate(${Math.max(36,Math.min(width-36,d.x))},${Math.max(30,Math.min(height-42,d.y))})`);
-    });
-  groups.call(d3.drag().on('start',(event,d)=>{if(!event.active)memorySimulation.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y;}).on('end',(event,d)=>{if(!event.active)memorySimulation.alphaTarget(0);d.fx=null;d.fy=null;}));
-  memoryDetail(nodes.find(node => node.type !== 'topic') || nodes[0]);
-}
-
-async function openMemoryGraph() {
-  $('#memory-panel').classList.remove('hidden');
-  $('#sidebar').classList.remove('open');
-  $('#memory-summary').textContent = language === 'pt' ? 'Carregando memórias…' : 'Loading memories…';
-  try {
-    const data = await api('/api/memory/graph');
-    $('#memory-summary').textContent = language === 'pt' ? `${data.count} memórias · notas e respostas com fontes, ligadas por temas` : `${data.count} memories · notes and sourced answers connected by topics`;
-    drawMemoryGraph(data);
-  } catch (error) { $('#memory-summary').textContent = error.message; }
-}
-
-$('#memory-open').addEventListener('click', openMemoryGraph);
-$('#memory-close').addEventListener('click', () => { $('#memory-panel').classList.add('hidden'); if (memorySimulation) memorySimulation.stop(); });
-$('#memory-panel').addEventListener('click', event => { if (event.target.id === 'memory-panel') $('#memory-close').click(); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#memory-panel').classList.contains('hidden')) $('#memory-close').click(); });
-let memorySearchTimer;
-$('#memory-query').addEventListener('input', event => {
-  clearTimeout(memorySearchTimer);
-  const query = event.target.value.trim();
-  if (!query) return;
-  memorySearchTimer = setTimeout(async () => {
-    try {
-      const data = await api(`/api/memory/search?q=${encodeURIComponent(query)}`);
-      const box = $('#memory-detail'); box.replaceChildren(element('small', language === 'pt' ? 'RESULTADOS' : 'RESULTS'));
-      if (!data.results.length) box.append(element('p', language === 'pt' ? 'Nenhuma memória encontrada.' : 'No memories found.'));
-      data.results.forEach(item => {
-        const button = element('button', item.title, 'memory-result');
-        button.addEventListener('click', () => memoryDetail({...item, label:item.title, detail:item.content}));
-        box.append(button);
-      });
-    } catch (error) { $('#memory-detail').replaceChildren(element('p', error.message)); }
-  }, 180);
-});
 
 function showSkill(skill, buttons) {
   buttons.forEach(button => button.classList.toggle('active', button.dataset.skill === skill.name));

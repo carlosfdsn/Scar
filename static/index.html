@@ -7,12 +7,11 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=5">
+  <link rel="stylesheet" href="/static/style.css?v=6">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
-<symbol id="i-memory" viewBox="0 0 24 24"><path d="M8 7.6l8 .8M7.4 8.9l3.6 6.9M16.6 10.2l-3.7 5.6"/><circle cx="6" cy="7" r="2.4" class="f"/><circle cx="18" cy="9" r="2.4" class="f"/><circle cx="12" cy="17.6" r="2.6" class="f"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.7"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M2.5 12h2m15 0h2M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 15.7A8.8 8.8 0 0 1 8.3 3.8 8.8 8.8 0 1 0 20.2 15.7Z"/></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M9.8 3.7h4.4l.5 2.1 1.8 1 2.1-.6 2.2 3.8-1.6 1.5v2l1.6 1.5-2.2 3.8-2.1-.6-1.8 1-.5 2.1H9.8l-.5-2.1-1.8-1-2.1.6-2.2-3.8 1.6-1.5v-2L3.2 10l2.2-3.8 2.1.6 1.8-1z"/></symbol>
@@ -36,7 +35,6 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="brand-mark"><img src="/static/sprites/scar-idle.png?v=1" alt="Rosto do Scar"></span><span>Scar</span></div>
       <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
-      <button id="memory-open" class="memory-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-memory"/></svg></span><span data-i18n="memoryGraph">Grafo de memórias</span></button>
       <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
       <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
       <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
@@ -61,14 +59,6 @@
       <div id="events" class="events"></div>
     </main>
   </div>
-  <section id="memory-panel" class="memory-panel hidden" role="dialog" aria-modal="true" aria-labelledby="memory-title">
-    <div class="memory-window">
-      <header class="memory-header"><div><small data-i18n="memoryLabel">MEMÓRIA LOCAL</small><h2 id="memory-title" data-i18n="memoryGraph">Grafo de memórias</h2></div><button id="memory-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
-      <p id="memory-summary" class="memory-summary"></p>
-      <label class="memory-search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input id="memory-query" type="search" autocomplete="off" data-placeholder-pt="Buscar nas memórias" data-placeholder-en="Search memories" placeholder="Buscar nas memórias"></label>
-      <div class="memory-body"><div id="memory-graph" class="memory-graph" aria-label="Grafo de memórias"></div><div id="memory-detail" class="memory-detail"></div></div>
-    </div>
-  </section>
   <section id="skills-panel" class="skills-panel hidden" role="dialog" aria-modal="true" aria-labelledby="skills-title">
     <div class="skills-window">
       <header class="skills-header"><div><small data-i18n="skillsEyebrow">RECURSOS</small><h2 id="skills-title" data-i18n="allSkills">Skills</h2></div><button id="skills-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
@@ -102,10 +92,13 @@
         <label class="setting-row"><span data-i18n="progressSetting">Mostrar etapas do comando</span><input id="setting-progress" type="checkbox" checked></label>
         <label class="setting-row"><span data-i18n="glowSetting">Brilho ao mover o mouse</span><input id="setting-glow" type="checkbox" checked></label>
         <label class="setting-row"><span data-i18n="motionSetting">Animações da interface</span><input id="setting-motion" type="checkbox" checked></label>
+        <label class="setting-row"><span data-i18n="pauseAlerts">Pausar avisos</span><input id="setting-alerts-paused" type="checkbox" disabled></label>
+        <label class="setting-row"><span data-i18n="startWithWindows">Iniciar com o Windows</span><input id="setting-startup" type="checkbox" disabled></label>
+        <p id="desktop-status" class="settings-status" role="status"></p>
       </div>
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>

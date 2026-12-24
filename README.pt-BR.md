@@ -6,9 +6,9 @@ O Scar é um assistente local e determinístico de comandos, com interface web. 
 
 ## Instalar no Windows
 
-Baixe `Scar.exe` e `SHA256SUMS.txt` no [release mais recente](https://github.com/carlosfdsn/scar/releases/latest). Confira o SHA-256 do executável e execute-o. O Scar abre `http://127.0.0.1:8765` no navegador padrão. Mantenha a janela do programa aberta durante o uso; pressione Ctrl+C nela para encerrar. Se a porta 8765 estiver ocupada, feche a outra instância do Scar.
+Baixe `Scar.exe` e `SHA256SUMS.txt` no [release mais recente](https://github.com/carlosfdsn/scar/releases/latest). Confira o SHA-256 do executável e execute-o. O Scar abre `http://127.0.0.1:8765` no navegador padrão e fica na bandeja do Windows. O menu tem **Abrir**, **Pausar avisos** e **Sair**. Ao abrir o Scar novamente, ele mostra a interface já em execução, sem iniciar outra instância. Se outro programa usar a porta 8765, feche-o antes de iniciar o Scar.
 
-O executável não exige Python. O comando `/browser` usa o Chrome instalado. Para usar o navegador do próprio Playwright, instale o Chromium conforme a seção abaixo. Dados e configurações ficam em `~/.scar/`.
+O executável não exige Python. Em **Configurações**, você pode ativar **Iniciar com o Windows**; a opção vem desligada e pode ser desativada a qualquer momento. Ela inicia o Scar na bandeja sem abrir o navegador. Se mover o `Scar.exe`, desligue e ligue a opção novamente para atualizar o caminho. Pausar avisos oculta os avisos na página e mantém os lembretes pendentes até a retomada; a indexação continua. O comando `/browser` usa o Chrome instalado. Para usar o navegador do próprio Playwright, instale o Chromium conforme a seção abaixo. Dados e configurações ficam em `~/.scar/`.
 
 ## Executar pelo código-fonte
 
@@ -16,14 +16,14 @@ Requer Python 3.11 ou mais recente e [uv](https://docs.astral.sh/uv/).
 
 ```powershell
 uv sync
-uv run uvicorn main:app --host 127.0.0.1 --port 8765
+uv run python launcher.py
 ```
 
-Abra [http://127.0.0.1:8765](http://127.0.0.1:8765). Digite `ajuda` para ver os comandos comuns. Se o Chrome não estiver disponível e você quiser usar `/browser`, execute `uv run playwright install chromium`.
+O Scar abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Digite `ajuda` para ver os comandos comuns. No Windows, encerre pelo menu da bandeja. Você ainda pode usar `uv run uvicorn main:app --host 127.0.0.1 --port 8765` para executar apenas a API local, sem bandeja. Se o Chrome não estiver disponível e você quiser usar `/browser`, execute `uv run playwright install chromium`.
 
 ## Interface e comandos
 
-O painel principal mostra comandos e respostas como uma conversa. Escolha **Português** ou **English** na barra superior; a preferência é salva no navegador. O Scar aceita nomes comuns de comandos em português, como `ajuda`, `estado`, `nota`, `lembrar`, `abrir`, `descompactar`, `compactar` e `buscar`. Os olhos do Scar acompanham o ponteiro enquanto ele está acordado.
+O painel principal mostra comandos e respostas como uma conversa. Escolha **Português** ou **English** na barra superior; a preferência é salva no navegador. O Scar aceita nomes comuns de comandos em português, como `ajuda`, `estado`, `nota`, `lembrar`, `abrir`, `descompactar`, `compactar` e `buscar`.
 
 `help`, `ajuda` e `menu` mostram os comandos comuns. O botão **Skills** abre um painel com descrições e exemplos. Comandos com barra também funcionam em sequências com `&&`. Use `sys` (`sistema` ou `pc`) para ver CPU, memória, disco e os cinco processos com maior uso de memória.
 
@@ -62,7 +62,7 @@ Use **Nova conversa** para iniciar um chat separado. A lista **Conversas** recup
 
 ## Memória local e grafos explicativos
 
-O **Grafo de memórias** mostra notas e respostas de `/web` que tenham fontes. Os nós se conectam por temas compartilhados nos títulos; selecione um nó para ler o conteúdo e abrir as fontes. Pesquise no painel ou use `memoria <termo>` (`remember <term>`). A memória fica em `~/.scar/memory.sqlite3`; notas antigas do `state.json` são importadas na inicialização. Ela organiza informações explícitas, sem treinar um modelo nem inferir fatos novos.
+Use `memoria <termo>` (`remember <term>`) para pesquisar notas salvas e respostas de `/web` que tenham fontes. A memória fica em `~/.scar/memory.sqlite3`; notas antigas do `state.json` são importadas na inicialização. Ela organiza informações explícitas, sem treinar um modelo nem inferir fatos novos.
 
 `/create-graph javascript` pesquisa três aspectos de um tema e cria um ZIP de vault Obsidian com nota de entrada, notas de conceitos e fontes, tags e links internos. `/create-graph C:\caminho\da\pasta` analisa uma pasta configurada e cria notas para até 2.000 arquivos ou diretórios, incluindo funções inferidas e relações. Uma prévia interativa em D3 aparece na conversa. Baixe o ZIP, extraia-o e abra a pasta extraída como vault no Obsidian. Os ZIPs gerados ficam em `~/.scar/graphs/`.
 

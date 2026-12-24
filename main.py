@@ -13,6 +13,7 @@ from typing import Literal
 
 from app.config import DATA_DIR, Settings
 from app.conversations import Conversations
+from app.desktop import set_startup, startup_enabled, windows_available
 from app.engine import Engine
 from app.indexer import FileIndex
 from app.memory import MemoryStore
@@ -33,7 +34,7 @@ engine = Engine(settings, state, memory)
 conversations = Conversations()
 todos = TodoStore()
 engine.todos = todos
-push_service = PushService(todos, state)
+push_service = PushService(todos, state, settings=settings)
 STATIC = Path(__file__).parent / "static"
 
 
@@ -74,6 +75,11 @@ class Command(BaseModel):
 class Confirmation(BaseModel):
     token: str
     conversation_id: str | None = None
+
+
+class DesktopSettingsUpdate(BaseModel):
+    alerts_paused: bool | None = None
+    start_with_windows: bool | None = None
 
 
 class TodoCreate(BaseModel):
@@ -175,10 +181,32 @@ def subscribe_push(payload: PushSubscription):
     return {"ok": True}
 
 
+@app.get("/api/desktop")
+def desktop_settings():
+    return {"alerts_paused": settings.alerts_paused,
+            "start_with_windows": startup_enabled(),
+            "windows_available": windows_available()}
+
+
+@app.patch("/api/desktop")
+def update_desktop_settings(payload: DesktopSettingsUpdate):
+    if payload.start_with_windows is not None:
+        if not windows_available():
+            raise HTTPException(501, "Windows startup is only available on Windows.")
+        try:
+            set_startup(payload.start_with_windows)
+        except OSError as error:
+            raise HTTPException(500, f"Could not change Windows startup: {error.strerror or error}") from error
+    if payload.alerts_paused is not None:
+        settings.set_alerts_paused(payload.alerts_paused)
+    return desktop_settings()
+
+
 @app.get("/api/state")
 def get_state():
     return {"history": state.data["history"], "notes": state.data["notes"],
-            "events": state.events, "mascot": state.mascot, "index": file_index.status()}
+            "events": [] if settings.alerts_paused else state.events,
+            "mascot": state.mascot, "index": file_index.status()}
 
 
 @app.get("/api/conversations")

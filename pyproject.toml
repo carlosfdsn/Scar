@@ -17,6 +17,7 @@ dependencies = [
   "deep-translator>=1.11,<2",
   "langdetect>=1.0,<2",
   "pywebpush>=2,<3",
+  "pystray>=0.19.5,<1",
 ]
 
 [tool.uv]

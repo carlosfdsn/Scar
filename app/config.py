@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from threading import RLock
 
 
 HOME = Path.home()
@@ -23,6 +24,7 @@ def defaults() -> dict:
         "watched": [],
         "aliases": {"github": "gh", "youtube": "yt"},
         "editor": "code",
+        "alerts_paused": False,
     }
 
 
@@ -42,6 +44,7 @@ def load_json(path: Path, default: dict) -> dict:
 
 class Settings:
     def __init__(self) -> None:
+        self._lock = RLock()
         self.index = None
         self.data = defaults()
         stored = load_json(SETTINGS_FILE, {})
@@ -51,9 +54,22 @@ class Settings:
         for key in ("watched", "editor"):
             if key in stored:
                 self.data[key] = stored[key]
+        if isinstance(stored.get("alerts_paused"), bool):
+            self.data["alerts_paused"] = stored["alerts_paused"]
 
     def save(self) -> None:
-        save_json(SETTINGS_FILE, self.data)
+        with self._lock:
+            save_json(SETTINGS_FILE, self.data)
+
+    @property
+    def alerts_paused(self) -> bool:
+        with self._lock:
+            return self.data["alerts_paused"]
+
+    def set_alerts_paused(self, paused: bool) -> None:
+        with self._lock:
+            self.data["alerts_paused"] = paused
+            self.save()
 
     @property
     def roots(self) -> list[Path]:

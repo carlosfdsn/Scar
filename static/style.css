@@ -36,31 +36,8 @@ html,body{height:100%;overflow:hidden}
 .sidebar .history-section{min-height:0;display:flex;flex-direction:column}
 .sidebar .history{max-height:none;min-height:0;overflow-y:auto}
 footer{padding-top:10px;padding-bottom:12px}
-.memory-open{display:flex;align-items:center;gap:11px;width:100%;margin:-15px 0 24px;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-size:12px;font-weight:700;text-align:left}
-.memory-open:hover,.memory-open:focus-visible{border-color:var(--accent);outline:none}
-.memory-open span:first-child{color:var(--accent);font-size:20px;line-height:1}
 .memory-cached{display:block;margin-top:5px;color:var(--muted);font-size:10px}
-.memory-panel{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgba(15,15,15,.5);backdrop-filter:blur(7px)}
-.memory-panel.hidden{display:none}
-.memory-window{width:min(1040px,100%);height:min(760px,92dvh);min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 28px 90px rgba(0,0,0,.2);padding:24px}
-.memory-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.memory-header small,.memory-detail small{font-size:10px;letter-spacing:1.6px;font-weight:800;color:var(--accent)}
-.memory-header h2{font:700 26px 'Outfit',sans-serif;margin:3px 0 0}
-.memory-header button{border:0;background:var(--panel2);color:var(--text);width:35px;height:35px;border-radius:9px;font-size:23px}
-.memory-summary{font-size:12px;color:var(--muted);margin:12px 0}
-.memory-search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:16px;color:var(--accent)}
-.memory-search input{border:0;outline:0;flex:1;min-width:0;background:transparent;color:var(--text);font-size:13px}
-.memory-body{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px;min-height:0;flex:1}
-.memory-graph{min-width:0;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.memory-graph svg{display:block;width:100%;height:100%;touch-action:none}
-.memory-empty{padding:22px;color:var(--muted);font-size:13px}
-.memory-node{cursor:grab}.memory-node:active{cursor:grabbing}
-.memory-detail{min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:17px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
-.memory-detail h3{font:700 17px 'Outfit',sans-serif;margin:8px 0}
-.memory-detail p{white-space:pre-wrap;color:var(--muted)}
-.memory-result{display:block;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;color:var(--text);font-size:12px}
-.memory-result:hover{color:var(--accent)}
-@media(max-width:700px){.memory-panel{padding:10px}.memory-window{height:96dvh;padding:15px}.memory-body{grid-template-columns:1fr;grid-template-rows:minmax(220px,1fr) 180px}.memory-header h2{font-size:21px}.sidebar{height:100dvh}}
+@media(max-width:700px){.sidebar{height:100dvh}}
 .main:not(.chat-open) .mascot-wrap,.main:not(.chat-open) .intro,.main:not(.chat-open) .conversation,.main:not(.chat-open) .command-bar,.main:not(.chat-open) .hint,.main:not(.chat-open) .suggestions{flex-shrink:0}
 .main:not(.chat-open) .mascot-wrap{height:106px;margin-bottom:4px}
 .main:not(.chat-open) .suggestions{margin-top:17px}
@@ -71,7 +48,7 @@ footer{padding-top:10px;padding-bottom:12px}
 .ico{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 .ico .f{fill:currentColor;fill-opacity:.16}.ico .s0{stroke-width:0;fill-opacity:1}
 .btn-ico{display:inline-grid;place-items:center;font-size:20px;line-height:1}.btn-ico .ico{width:1em;height:1em}
-.memory-open span:first-child .ico,.new-conversation span:first-child .ico{width:1em;height:1em}
+.new-conversation span:first-child .ico{width:1em;height:1em}
 .side-icon .ico{width:18px;height:18px}
 .suggestion-grid button span .ico{width:24px;height:24px;stroke-width:1.6}
 .prompt-icon{display:grid;place-items:center}.prompt-icon .ico{width:22px;height:22px}
@@ -159,6 +136,7 @@ footer{padding-top:10px;padding-bottom:12px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:11px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--text)}
 .setting-row select{min-width:135px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:12px}
 .setting-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.settings-status{min-height:18px;margin:8px 0 0;color:var(--muted);font-size:12px}
 :root[data-glow=off] #cursor-glow{display:none!important}
 :root[data-motion=off] *, :root[data-motion=off] *::before, :root[data-motion=off] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 /* The computer frames are the mascot's only motion. */

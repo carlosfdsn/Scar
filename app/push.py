@@ -13,9 +13,10 @@ from app.config import DATA_DIR
 
 
 class PushService:
-    def __init__(self, store, state, data_dir: Path | None = None):
+    def __init__(self, store, state, data_dir: Path | None = None, settings=None):
         self.store = store
         self.state = state
+        self.settings = settings
         self.data_dir = data_dir or DATA_DIR
         self.key_path = self.data_dir / "web-push-private.pem"
         self._stop = threading.Event()
@@ -65,6 +66,8 @@ class PushService:
             self.deliver_due()
 
     def deliver_due(self):
+        if self.settings is not None and self.settings.alerts_paused:
+            return
         for reminder in self.store.due_reminders():
             self.state.event("timer", reminder["text"])
             payload = json.dumps({"title": "Scar · Lembrete", "body": reminder["text"],

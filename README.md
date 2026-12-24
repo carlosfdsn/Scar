@@ -10,6 +10,12 @@ Download `Scar.exe` and `SHA256SUMS.txt` from the [latest release](https://githu
 
 The executable does not require Python. In **Settings**, you can turn on **Start with Windows**; it is off by default and can be turned off at any time. This user-level option starts Scar in the tray without opening the browser. If you move `Scar.exe`, turn the option off and on again to update its path. Pausing alerts hides in-page notices and holds due browser push reminders until you resume; indexing continues. The `/browser` command uses an installed Chrome browser. To use Playwright's own browser instead, install Chromium as described below. Data and settings are stored in `~/.scar/`.
 
+### Quick bar
+
+Press **Ctrl+Alt+S** to show the quick bar, or choose **Quick bar** from Scar's tray menu. Type part of a file name to search the existing index of configured folders. Select a result and press Enter to open its containing folder; the file itself is never run by search. Start with `>` to run an existing Scar command, for example `> status` or `> find report`. Commands that require approval show a separate **Confirm** button. Escape hides the bar.
+
+Change the shortcut in **Settings → Quick bar shortcut** using two or three of Ctrl, Alt, and Shift plus Space, a letter, a digit, or F1-F12. If Windows reports that another app uses the combination, Scar keeps the previous shortcut. The global shortcut uses Windows hotkey registration and does not monitor other keystrokes. The quick bar is available when Scar starts through `Scar.exe` or `launcher.py` on Windows; running Uvicorn directly provides only the web interface.
+
 ## Run from source
 
 Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).

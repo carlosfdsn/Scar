@@ -13,13 +13,15 @@ let mascotTimer = null;
 let mascotAnimating = false;
 let desktopAvailable = null;
 let desktopError = false;
+let desktopMessage = '';
+let quickbarAvailable = false;
 const copy = {
   pt: {newChat:'Nova conversa',allSkills:'Skills',skillsEyebrow:'RECURSOS',conversations:'CONVERSAS',shortcuts:'ATALHOS',history:'COMANDOS RECENTES',language:'IDIOMA',ready:'PRONTO PARA AJUDAR',headline1:'O que posso fazer',headline2:'por você?',subtitle:'Arquivos, projetos e tarefas do dia a dia. É só pedir.',enter:'ENTER PARA ENVIAR',historyHint:'HISTÓRICO',suggestions:'EXPERIMENTE',statusLabel:'Estado do sistema',statusDesc:'Veja seu computador',unzipLabel:'Descompactar recente',unzipDesc:'Extraia o último arquivo',organizeLabel:'Organizar Downloads',organizeDesc:'Arrume seus arquivos',helpLabel:'Todos os comandos',helpDesc:'Veja o que posso fazer',placeholder:'Tente “estado” ou “descompactar recente”',welcome:'Olá! Sou o Scar. O que vamos fazer?',confirm:'Confirmar',cancel:'Cancelar',empty:'Seus comandos aparecerão aqui.',download:'Novo arquivo detectado',reminder:'Lembrete concluído',extract:'Extrair',openFolder:'Abrir pasta',ignore:'Ignorar',indexing:'Indexando',indexed:'itens indexados',starting:'Iniciando índice…',error:'Não consegui concluir o comando.',tasks:'Tarefas',tasksEyebrow:'ORGANIZAÇÃO',taskText:'Tarefa',reminderTimes:'Horários de lembrete',addTime:'+ Adicionar horário',saveTask:'Salvar tarefa',enableNotifications:'Ativar notificações do navegador'},
   en: {newChat:'New conversation',allSkills:'Skills',skillsEyebrow:'CAPABILITIES',conversations:'CONVERSATIONS',shortcuts:'SHORTCUTS',history:'RECENT COMMANDS',language:'LANGUAGE',ready:'READY WHEN YOU ARE',headline1:'What can I help',headline2:'you do?',subtitle:'Files, projects, and everyday tasks. Just type it in.',enter:'PRESS ENTER TO SEND',historyHint:'HISTORY',suggestions:'A FEW THINGS TO TRY',statusLabel:'System status',statusDesc:'Check your machine',unzipLabel:'Unzip recent',unzipDesc:'Extract latest archive',organizeLabel:'Organize downloads',organizeDesc:'Tidy up your files',helpLabel:'All commands',helpDesc:'See what Scar can do',placeholder:'Try “unzip recent” or “status”',welcome:'Hi! I’m Scar. What shall we do?',confirm:'Confirm',cancel:'Cancel',empty:'Your commands will appear here.',download:'A new file arrived',reminder:'Reminder finished',extract:'Extract',openFolder:'Open folder',ignore:'Ignore',indexing:'Indexing',indexed:'items indexed',starting:'Index starting…',error:'I could not complete that command.',tasks:'Tasks',tasksEyebrow:'ORGANIZATION',taskText:'Task',reminderTimes:'Reminder times',addTime:'+ Add time',saveTask:'Save task',enableNotifications:'Enable browser notifications'}
 };
 const settingsCopy = {
-  pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',pauseAlerts:'Pausar avisos',startWithWindows:'Iniciar com o Windows',desktopUnavailable:'Disponível apenas no Windows',desktopError:'Não consegui alterar essa configuração.',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
-  en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',pauseAlerts:'Pause alerts',startWithWindows:'Start with Windows',desktopUnavailable:'Available only on Windows',desktopError:'Could not change this setting.',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
+  pt: {settings:'Configurações',preferences:'PREFERÊNCIAS',languageSetting:'Idioma',themeSetting:'Tema',systemTheme:'Sistema',lightTheme:'Claro',darkTheme:'Escuro',progressSetting:'Mostrar etapas do comando',glowSetting:'Brilho ao mover o mouse',motionSetting:'Animações da interface',pauseAlerts:'Pausar avisos',startWithWindows:'Iniciar com o Windows',desktopUnavailable:'Disponível apenas no Windows',desktopError:'Não consegui alterar essa configuração.',quickbarHotkey:'Atalho da barra rápida',saveHotkey:'Salvar',quickbarUnavailable:'Abra o Scar pela bandeja para configurar o atalho.',deleteChat:'Excluir conversa',deleteConfirm:'Excluir esta conversa e todas as mensagens?',deleteError:'Não foi possível excluir a conversa.'},
+  en: {settings:'Settings',preferences:'PREFERENCES',languageSetting:'Language',themeSetting:'Theme',systemTheme:'System',lightTheme:'Light',darkTheme:'Dark',progressSetting:'Show command progress',glowSetting:'Cursor glow',motionSetting:'Interface animations',pauseAlerts:'Pause alerts',startWithWindows:'Start with Windows',desktopUnavailable:'Available only on Windows',desktopError:'Could not change this setting.',quickbarHotkey:'Quick bar shortcut',saveHotkey:'Save',quickbarUnavailable:'Start Scar from the tray launcher to configure the shortcut.',deleteChat:'Delete conversation',deleteConfirm:'Delete this conversation and all messages?',deleteError:'Could not delete the conversation.'}
 };
 const t = key => copy[language][key] ?? settingsCopy[language][key] ?? key;
 
@@ -190,7 +192,11 @@ function showResult(data, restore = false) {
 }
 async function api(path, payload, method = payload ? 'POST' : 'GET') {
   const response = await fetch(path, {method, ...(payload ? {headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {})});
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  if (!response.ok) {
+    let detail;
+    try { detail = (await response.json()).detail; } catch (_) { /* Use the status below. */ }
+    throw new Error(typeof detail === 'string' ? detail : `Request failed (${response.status})`);
+  }
   return response.json();
 }
 
@@ -468,15 +474,20 @@ $('#setting-progress').addEventListener('change', event => localStorage.setItem(
 $('#setting-glow').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-cursor-glow', String(on)); document.documentElement.dataset.glow = on ? 'on' : 'off'; $('#cursor-glow').classList.toggle('on', on); });
 $('#setting-motion').addEventListener('change', event => { const on = event.target.checked; localStorage.setItem('scar-motion', String(on)); document.documentElement.dataset.motion = on ? 'on' : 'off'; setMascot(); });
 function renderDesktopStatus() {
-  $('#desktop-status').textContent = desktopError ? t('desktopError') : desktopAvailable === false ? t('desktopUnavailable') : '';
+  $('#desktop-status').textContent = desktopMessage || (desktopError ? t('desktopError') : desktopAvailable === false ? t('desktopUnavailable') : !quickbarAvailable ? t('quickbarUnavailable') : '');
 }
 function applyDesktopSettings(data) {
   desktopAvailable = data.windows_available;
   desktopError = false;
+  desktopMessage = data.quickbar_error || '';
+  quickbarAvailable = data.quickbar_available;
   $('#setting-alerts-paused').checked = data.alerts_paused;
   $('#setting-alerts-paused').disabled = false;
   $('#setting-startup').checked = data.start_with_windows;
   $('#setting-startup').disabled = !data.windows_available;
+  $('#setting-hotkey').value = data.quickbar_hotkey;
+  $('#setting-hotkey').disabled = !quickbarAvailable;
+  $('#save-hotkey').disabled = !quickbarAvailable;
   renderDesktopStatus();
 }
 async function loadDesktopSettings() {
@@ -488,8 +499,16 @@ async function saveDesktopSetting(input, key) {
   try { applyDesktopSettings(await api('/api/desktop', {[key]:input.checked}, 'PATCH')); }
   catch (_) { input.checked = !input.checked; desktopError = true; renderDesktopStatus(); input.disabled = key === 'start_with_windows' && desktopAvailable === false; }
 }
+async function saveHotkey() {
+  const button = $('#save-hotkey');
+  button.disabled = true;
+  try { applyDesktopSettings(await api('/api/desktop', {quickbar_hotkey:$('#setting-hotkey').value}, 'PATCH')); }
+  catch (error) { desktopMessage = error.message; renderDesktopStatus(); button.disabled = !quickbarAvailable; }
+}
 $('#setting-alerts-paused').addEventListener('change', event => saveDesktopSetting(event.target, 'alerts_paused'));
 $('#setting-startup').addEventListener('change', event => saveDesktopSetting(event.target, 'start_with_windows'));
+$('#save-hotkey').addEventListener('click', saveHotkey);
+$('#setting-hotkey').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); saveHotkey(); } });
 $('#settings-open').addEventListener('click', () => { $('#settings-panel').classList.remove('hidden'); $('#sidebar').classList.remove('open'); $('#settings-close').focus(); loadDesktopSettings(); });
 $('#settings-close').addEventListener('click', () => $('#settings-panel').classList.add('hidden'));
 $('#settings-panel').addEventListener('click', event => { if (event.target.id === 'settings-panel') $('#settings-close').click(); });

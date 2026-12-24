@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=6">
+  <link rel="stylesheet" href="/static/style.css?v=7">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -94,11 +94,12 @@
         <label class="setting-row"><span data-i18n="motionSetting">Animações da interface</span><input id="setting-motion" type="checkbox" checked></label>
         <label class="setting-row"><span data-i18n="pauseAlerts">Pausar avisos</span><input id="setting-alerts-paused" type="checkbox" disabled></label>
         <label class="setting-row"><span data-i18n="startWithWindows">Iniciar com o Windows</span><input id="setting-startup" type="checkbox" disabled></label>
+        <div class="setting-row"><label for="setting-hotkey" data-i18n="quickbarHotkey">Atalho da barra rápida</label><span class="hotkey-edit"><input id="setting-hotkey" type="text" value="Ctrl+Alt+S" maxlength="40" autocomplete="off" disabled><button id="save-hotkey" type="button" data-i18n="saveHotkey" disabled>Salvar</button></span></div>
         <p id="desktop-status" class="settings-status" role="status"></p>
       </div>
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=8"></script>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>

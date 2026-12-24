@@ -16,6 +16,7 @@ from app.conversations import Conversations
 from app.desktop import set_startup, startup_enabled, windows_available
 from app.engine import Engine
 from app.indexer import FileIndex
+from app.hotkey import parse_hotkey
 from app.memory import MemoryStore
 from app.progress import current as current_progress
 from app.push import PushService
@@ -35,6 +36,7 @@ conversations = Conversations()
 todos = TodoStore()
 engine.todos = todos
 push_service = PushService(todos, state, settings=settings)
+hotkey_service = None
 STATIC = Path(__file__).parent / "static"
 
 
@@ -80,6 +82,7 @@ class Confirmation(BaseModel):
 class DesktopSettingsUpdate(BaseModel):
     alerts_paused: bool | None = None
     start_with_windows: bool | None = None
+    quickbar_hotkey: str | None = None
 
 
 class TodoCreate(BaseModel):
@@ -183,13 +186,29 @@ def subscribe_push(payload: PushSubscription):
 
 @app.get("/api/desktop")
 def desktop_settings():
+    hotkey_status = hotkey_service.status() if hotkey_service else {"active": False, "error": None}
     return {"alerts_paused": settings.alerts_paused,
             "start_with_windows": startup_enabled(),
-            "windows_available": windows_available()}
+            "windows_available": windows_available(),
+            "quickbar_hotkey": settings.quickbar_hotkey,
+            "quickbar_available": hotkey_service is not None,
+            "quickbar_active": hotkey_status["active"],
+            "quickbar_error": hotkey_status["error"]}
 
 
 @app.patch("/api/desktop")
 def update_desktop_settings(payload: DesktopSettingsUpdate):
+    if payload.quickbar_hotkey is not None:
+        if hotkey_service is None:
+            raise HTTPException(503, "Start Scar from the tray launcher to configure the quick bar.")
+        try:
+            shortcut = parse_hotkey(payload.quickbar_hotkey).label
+            hotkey_service.change(shortcut)
+            settings.set_quickbar_hotkey(shortcut)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        except (OSError, RuntimeError) as error:
+            raise HTTPException(409, str(error)) from error
     if payload.start_with_windows is not None:
         if not windows_available():
             raise HTTPException(501, "Windows startup is only available on Windows.")
@@ -200,6 +219,18 @@ def update_desktop_settings(payload: DesktopSettingsUpdate):
     if payload.alerts_paused is not None:
         settings.set_alerts_paused(payload.alerts_paused)
     return desktop_settings()
+
+
+@app.get("/api/quick-search")
+def quick_search(q: str = ""):
+    query = q.strip()
+    if len(query) > 100:
+        raise HTTPException(400, "Search term is too long.")
+    if not query:
+        return {"results": []}
+    return {"results": [{"name": path.name, "path": str(path),
+                         "folder": str(path.parent), "kind": "folder" if path.is_dir() else "file"}
+                        for path in file_index.search(query)]}
 
 
 @app.get("/api/state")

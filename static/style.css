@@ -137,6 +137,7 @@ footer{padding-top:10px;padding-bottom:12px}
 .setting-row select{min-width:135px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:12px}
 .setting-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .settings-status{min-height:18px;margin:8px 0 0;color:var(--muted);font-size:12px}
+.hotkey-edit{display:flex;align-items:center;gap:7px}.hotkey-edit input{width:150px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:12px}.hotkey-edit button{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:12px}.hotkey-edit button:hover:not(:disabled){border-color:var(--accent)}.hotkey-edit button:disabled{opacity:.5}
 :root[data-glow=off] #cursor-glow{display:none!important}
 :root[data-motion=off] *, :root[data-motion=off] *::before, :root[data-motion=off] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 /* The computer frames are the mascot's only motion. */

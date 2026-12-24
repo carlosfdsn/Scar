@@ -68,7 +68,9 @@ def test_desktop_settings_use_local_api_guards(tmp_path, monkeypatch):
     assert checked_request({"host": "127.0.0.1:8765", "origin": "http://127.0.0.1:8765"}).status_code == 200
     response = main.update_desktop_settings(main.DesktopSettingsUpdate(
         start_with_windows=True, alerts_paused=True))
-    assert response == {"start_with_windows": True, "alerts_paused": True, "windows_available": True}
+    assert response["start_with_windows"] is True
+    assert response["alerts_paused"] is True
+    assert response["windows_available"] is True
     assert settings.alerts_paused
     assert main.get_state()["events"] == []
     main.update_desktop_settings(main.DesktopSettingsUpdate(alerts_paused=False))

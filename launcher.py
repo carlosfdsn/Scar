@@ -18,7 +18,9 @@ from app.desktop import SingleInstance, windows_available
 
 
 HOST = "127.0.0.1"
-PORT = 8765
+PORT = int(os.environ.get("SCAR_PORT", "8765"))
+if not 1 <= PORT <= 65535:
+    raise ValueError("SCAR_PORT must be between 1 and 65535.")
 URL = f"http://{HOST}:{PORT}"
 
 
@@ -60,9 +62,16 @@ def run(background: bool = False) -> None:
                 open_when_ready()
             return
 
+        import main
         from main import app, settings
+        from app.hotkey import HotkeyService
+        from app.quickbar import QuickBar
         from app.tray import TrayApp
 
+        quickbar = QuickBar(settings, lambda: open_when_ready(server), URL)
+        hotkey = HotkeyService(settings.quickbar_hotkey, quickbar.request_show)
+        hotkey.start()
+        main.hotkey_service = hotkey
         server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT,
                                                log_level="warning", use_colors=False))
         def serve() -> None:
@@ -73,7 +82,7 @@ def run(background: bool = False) -> None:
                 raise
 
         server_thread = threading.Thread(target=serve, name="scar-server", daemon=True)
-        tray = TrayApp(settings, lambda: open_when_ready(server))
+        tray = TrayApp(settings, lambda: open_when_ready(server), quickbar.request_show)
         stopping = threading.Event()
 
         def watch_server() -> None:
@@ -81,17 +90,29 @@ def run(background: bool = False) -> None:
                 pass
             if not stopping.is_set():
                 tray.stop()
+                quickbar.request_stop()
+
+        def watch_tray() -> None:
+            tray_thread.join()
+            quickbar.request_stop()
 
         try:
             server_thread.start()
             threading.Thread(target=watch_server, name="scar-server-watch", daemon=True).start()
+            tray_thread = threading.Thread(target=tray.run, name="scar-tray", daemon=True)
+            tray_thread.start()
+            threading.Thread(target=watch_tray, name="scar-tray-watch", daemon=True).start()
             if not background:
                 threading.Thread(target=open_when_ready, args=(server,), daemon=True).start()
-            tray.run()
+            quickbar.run()
         finally:
             stopping.set()
+            tray.stop()
+            hotkey.stop()
+            main.hotkey_service = None
             server.should_exit = True
             server_thread.join(timeout=10)
+            quickbar.root.destroy()
 
 
 if __name__ == "__main__":

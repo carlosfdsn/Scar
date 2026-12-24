@@ -39,6 +39,8 @@ jobs:
               } catch { Start-Sleep -Seconds 1 }
             }
             if (-not $ready) { throw 'Scar did not start successfully' }
+            $desktop = Invoke-RestMethod 'http://127.0.0.1:8765/api/desktop' -TimeoutSec 2
+            if (-not $desktop.quickbar_available) { throw 'Quick bar did not initialize' }
             $second = Start-Process -FilePath (Resolve-Path 'dist/Scar.exe') -ArgumentList '--background' -PassThru -WindowStyle Hidden
             if (-not $second.WaitForExit(15000)) {
               Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue

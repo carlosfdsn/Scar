@@ -11,7 +11,7 @@ from pathlib import Path
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "Scar"
-MUTEX_NAME = r"Local\ScarDesktopInstance"
+MUTEX_NAME = os.environ.get("SCAR_MUTEX_NAME", r"Local\ScarDesktopInstance")
 ERROR_ALREADY_EXISTS = 183
 
 

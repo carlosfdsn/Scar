@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 from threading import RLock
 
+from .hotkey import DEFAULT_HOTKEY, parse_hotkey
+
 
 HOME = Path.home()
 DATA_DIR = Path(os.environ.get("SCAR_DATA_DIR", HOME / ".scar")).expanduser()
@@ -25,6 +27,7 @@ def defaults() -> dict:
         "aliases": {"github": "gh", "youtube": "yt"},
         "editor": "code",
         "alerts_paused": False,
+        "quickbar_hotkey": DEFAULT_HOTKEY,
     }
 
 
@@ -56,6 +59,11 @@ class Settings:
                 self.data[key] = stored[key]
         if isinstance(stored.get("alerts_paused"), bool):
             self.data["alerts_paused"] = stored["alerts_paused"]
+        if isinstance(stored.get("quickbar_hotkey"), str):
+            try:
+                self.data["quickbar_hotkey"] = parse_hotkey(stored["quickbar_hotkey"]).label
+            except ValueError:
+                pass
 
     def save(self) -> None:
         with self._lock:
@@ -69,6 +77,16 @@ class Settings:
     def set_alerts_paused(self, paused: bool) -> None:
         with self._lock:
             self.data["alerts_paused"] = paused
+            self.save()
+
+    @property
+    def quickbar_hotkey(self) -> str:
+        with self._lock:
+            return self.data["quickbar_hotkey"]
+
+    def set_quickbar_hotkey(self, shortcut: str) -> None:
+        with self._lock:
+            self.data["quickbar_hotkey"] = parse_hotkey(shortcut).label
             self.save()
 
     @property

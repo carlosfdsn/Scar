@@ -10,6 +10,12 @@ Baixe `Scar.exe` e `SHA256SUMS.txt` no [release mais recente](https://github.com
 
 O executável não exige Python. Em **Configurações**, você pode ativar **Iniciar com o Windows**; a opção vem desligada e pode ser desativada a qualquer momento. Ela inicia o Scar na bandeja sem abrir o navegador. Se mover o `Scar.exe`, desligue e ligue a opção novamente para atualizar o caminho. Pausar avisos oculta os avisos na página e mantém os lembretes pendentes até a retomada; a indexação continua. O comando `/browser` usa o Chrome instalado. Para usar o navegador do próprio Playwright, instale o Chromium conforme a seção abaixo. Dados e configurações ficam em `~/.scar/`.
 
+### Barra rápida
+
+Pressione **Ctrl+Alt+S** para mostrar a barra rápida ou escolha **Barra rápida** no menu da bandeja. Digite parte do nome de um arquivo para pesquisar no índice das pastas configuradas. Selecione um resultado e pressione Enter para abrir a pasta que o contém; a busca nunca executa o arquivo. Comece com `>` para executar um comando já existente, por exemplo `> estado` ou `> encontrar relatório`. Comandos que exigem autorização mostram um botão **Confirmar** separado. Escape oculta a barra.
+
+Altere o atalho em **Configurações → Atalho da barra rápida** usando duas ou três teclas entre Ctrl, Alt e Shift mais Espaço, uma letra, um número ou F1-F12. Se outra aplicação já usar a combinação, o Scar mantém o atalho anterior. O atalho global usa o registro de teclas de atalho do Windows e não monitora outras teclas. A barra funciona quando o Scar inicia por `Scar.exe` ou `launcher.py` no Windows; executar Uvicorn diretamente oferece apenas a interface web.
+
 ## Executar pelo código-fonte
 
 Requer Python 3.11 ou mais recente e [uv](https://docs.astral.sh/uv/).

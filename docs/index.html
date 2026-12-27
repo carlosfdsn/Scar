@@ -10,8 +10,8 @@
   <meta property="og:type" content="website">
   <title>Scar — seu espaço para fazer mais</title>
   <link rel="icon" type="image/png" href="assets/scar-idle.png">
-  <link rel="stylesheet" href="site.css?v=1">
-  <script src="site.js?v=1" defer></script>
+  <link rel="stylesheet" href="site.css?v=2">
+  <script src="site.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -19,7 +19,7 @@
   <div class="ambient ambient-two" aria-hidden="true"></div>
   <header class="site-header">
     <div class="shell nav-inner">
-      <a class="brand" href="#inicio" aria-label="Scar, início"><span class="brand-icon">S</span><span>scar<span class="brand-dot">.</span></span></a>
+      <a class="brand" href="#inicio" aria-label="Scar, início"><img class="brand-mascot" src="assets/scar-idle.png" alt="" width="37" height="37"><span>scar<span class="brand-dot">.</span></span></a>
       <nav aria-label="Navegação principal"><a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#downloads">Downloads</a></nav>
       <a class="nav-github" href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer">Ver no GitHub <span aria-hidden="true">↗</span></a>
     </div>
@@ -39,9 +39,9 @@
         <div class="preview-window">
           <div class="preview-bar"><div class="window-dots"><b></b><b></b><b></b></div><span>scar / conversa local</span><span class="preview-status"><i></i> pronto</span></div>
           <div class="preview-body">
-            <div class="preview-intro"><img src="assets/scar-idle.png" alt="Mascote pixelado do Scar"><div><small>OLÁ, EU SOU O SCAR</small><strong>Por onde começamos?</strong></div></div>
-            <div class="preview-prompt"><span class="prompt-prefix">›</span><span>status do projeto</span><span class="prompt-enter">↵</span></div>
-            <div class="preview-answer"><span class="answer-icon">✦</span><div><small>RESPOSTA DO SCAR</small><p>Seu projeto está pronto para continuar. Tarefas, arquivos e contexto em um único lugar.</p></div></div>
+            <div class="preview-intro"><img class="scar-mascot" src="assets/scar-idle.png" alt="Mascote pixelado do Scar"><div><small>OLÁ, EU SOU O SCAR</small><strong>Por onde começamos?</strong></div></div>
+            <div class="preview-prompt"><span class="prompt-prefix">›</span><span>calc 2 + 3</span><span class="prompt-enter">↵</span></div>
+            <div class="preview-answer"><span class="answer-icon">✦</span><div><small>RESULTADO</small><p>5</p></div></div>
             <div class="preview-chips"><span>/todo</span><span>/edit</span><span>/web</span></div>
           </div>
         </div>
@@ -67,7 +67,7 @@
 
     <section class="closing shell"><div><p class="eyebrow">FEITO PARA FICAR PERTO</p><h2>Seu trabalho tem ritmo.<br><span>Scar acompanha.</span></h2></div><a class="button primary" href="#downloads">Encontrar meu download <span aria-hidden="true">→</span></a></section>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="#inicio"><span class="brand-icon">S</span><span>scar<span class="brand-dot">.</span></span></a><span>Um assistente local para o seu dia.</span><div><button type="button" data-open-tutorial>Tutorial</button><a href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="#inicio"><img class="brand-mascot" src="assets/scar-idle.png" alt="" width="37" height="37"><span>scar<span class="brand-dot">.</span></span></a><span>Um assistente local para o seu dia.</span><div><button type="button" data-open-tutorial>Tutorial</button><a href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
 
   <div class="tutorial-overlay" id="tutorial" hidden><div class="tutorial-backdrop" data-close-tutorial></div><section class="tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorial-title"><div class="tutorial-top"><span>PRIMEIROS PASSOS <b id="tutorial-count">01 / 04</b></span><button type="button" class="tutorial-close" data-close-tutorial aria-label="Fechar tutorial">×</button></div><div class="tutorial-progress" aria-hidden="true"><span id="tutorial-progress"></span></div><div class="tutorial-content"><div class="tutorial-symbol" id="tutorial-symbol">✦</div><p class="eyebrow" id="tutorial-kicker">BEM-VINDO</p><h2 id="tutorial-title">Seu Scar começa aqui.</h2><p id="tutorial-description">Este site apresenta o Scar. O aplicativo será seu, no seu computador.</p><div id="tutorial-extra"></div></div><div class="tutorial-actions"><button type="button" class="tutorial-back" id="tutorial-back">Voltar</button><button type="button" class="button primary" id="tutorial-next">Próximo <span aria-hidden="true">→</span></button></div></section></div>
 </body>

@@ -55,3 +55,14 @@ document.addEventListener('keydown', event => {
 let seen = false;
 try { seen = localStorage.getItem('scar-site-tutorial-seen') === '1'; } catch (_) { /* Private mode. */ }
 if (!seen) window.addEventListener('load', () => setTimeout(openTutorial, 700), {once:true});
+
+// Animate the original Scar sprite only while this page is visible.
+const mascot = document.querySelector('.scar-mascot');
+const frames = ['scar-idle.png','scar-working-01.png','scar-working-02.png','scar-working-03.png','scar-working-04.png'];
+frames.slice(1).forEach(name => { const image = new Image(); image.src = `assets/${name}`; });
+let frameIndex = 0;
+setInterval(() => {
+  if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  frameIndex = (frameIndex + 1) % frames.length;
+  mascot.src = `assets/${frames[frameIndex]}`;
+}, 900);

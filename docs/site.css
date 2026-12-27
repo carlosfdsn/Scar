@@ -13,3 +13,21 @@ html{overflow-x:hidden}
 @media(max-width:700px){.shell{width:min(100% - 32px,540px)}.nav-inner{height:68px;gap:12px}.nav-inner nav{display:none}.nav-github{margin-left:auto;font-size:10px}.brand{font-size:23px}.hero{min-height:auto;padding-top:76px;padding-bottom:70px}.hero h1{font-size:clamp(55px,13vw,78px);letter-spacing:-3px}.hero-description{font-size:15px}.hero-art{height:410px;margin-top:36px}.preview-window{width:95%}.preview-body{padding:22px 18px}.floating-top{right:0;top:0}.floating-bottom{left:0;bottom:3px}.orbit-outer{width:410px}.orbit-inner{width:320px}.metrics{grid-template-columns:1fr}.metrics>div{padding:15px 4px}.metrics>div+div{border-left:0;border-top:1px solid #ffffff16}.section{padding-top:90px;padding-bottom:90px}.section-heading h2,.workflow-section h2,.closing h2{font-size:47px}.feature-grid,.download-grid,.workflow-layout{grid-template-columns:1fr}.feature-grid{gap:11px}.feature-card{min-height:235px}.workflow-layout{gap:34px}.download-card{min-height:320px}.closing{display:block;padding-bottom:80px}.closing .button{margin-top:30px}.footer-inner{flex-wrap:wrap;padding:25px 0;gap:10px}.footer-inner>span{order:3;width:100%}.footer-inner>div{margin-left:auto}.tutorial-content{min-height:315px;padding:24px}.tutorial-content h2{font-size:32px}.tutorial-top,.tutorial-actions{padding-left:20px;padding-right:20px}}
 @media(max-width:420px){.ambient-one{width:100vw;right:0}.orbit-outer{width:min(360px,100vw)}.hero-actions .button{width:100%}.hero-art{height:350px}.preview-intro img{width:52px;height:52px}.preview-intro strong{font-size:18px}.preview-chips{margin-top:12px}.preview-answer{margin-top:12px;padding:12px}.preview-body{padding:17px 14px}.floating-label{font-size:9px;padding:8px}.section-heading h2,.workflow-section h2,.closing h2{font-size:41px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Brand, motion and small-screen refinements. */
+.brand-mascot{display:block;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 12px #f2494266)}
+.preview-intro .scar-mascot{animation:mascot-float 3.2s ease-in-out infinite}
+.hero-art .orbit-outer{animation:orbit-breathe 7s ease-in-out infinite}
+.hero-art .orbit-inner{animation:orbit-breathe 7s ease-in-out -3s infinite}
+.floating-top{animation:badge-float 4s ease-in-out infinite}
+.floating-bottom{animation:badge-float 4s ease-in-out -2s infinite}
+.signal,.live-dot{animation:signal-pulse 2.4s ease-in-out infinite}
+.feature-card,.download-card{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.download-card:hover{transform:translateY(-4px);border-color:#f249426d;box-shadow:0 15px 42px #0004}
+@keyframes mascot-float{50%{transform:translateY(-6px)}}
+@keyframes orbit-breathe{50%{opacity:.55;transform:translate(-50%,-50%) scale(1.045)}}
+@keyframes badge-float{50%{translate:0 -8px}}
+@keyframes signal-pulse{50%{box-shadow:0 0 0 8px #f2494209}}
+@media(max-width:700px){.hero-trust{margin-bottom:12px}.hero-art{margin-top:48px}.floating-top{right:4px}.floating-bottom{left:4px}.download-note{overflow-wrap:anywhere}.download-note code{word-break:break-word}.preview-window{transform:rotate(1deg)}}
+@media(max-width:420px){.hero h1{font-size:clamp(50px,12.5vw,58px)}.hero-art{margin-top:58px}.preview-intro strong{font-size:17px}.floating-top{top:3px}.floating-bottom{bottom:0}}
+@media(prefers-reduced-motion:reduce){.preview-intro .scar-mascot,.hero-art .orbit,.floating-label,.signal,.live-dot{animation:none}}

@@ -81,4 +81,4 @@ class Timeline:
     def recent(self, limit=30, query=""):
         with closing(sqlite3.connect(self.path)) as db:
             db.row_factory = sqlite3.Row
-            return [dict(row) for row in db.execute("SELECT at,kind,project,ok,detail FROM activity WHERE instr(lower(kind || ' ' || project || ' ' || detail),lower(?))>0 OR ?='' ORDER BY id DESC LIMIT ?", (query,query,min(limit,100)))]
+            return [dict(row) for row in db.execute("SELECT id,at,kind,project,ok,detail,project_id FROM activity WHERE instr(lower(kind || ' ' || project || ' ' || detail),lower(?))>0 OR ?='' ORDER BY id DESC LIMIT ?", (query,query,min(limit,100)))]

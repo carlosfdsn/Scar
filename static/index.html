@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=12">
+  <link rel="stylesheet" href="/static/style.css?v=13">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -36,20 +36,11 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="brand-mark"><img src="/static/sprites/scar-idle.png?v=1" alt="Rosto do Scar"></span><span>Scar</span></div>
       <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
-      <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
-      <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button>
-      <button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label">Automações</span></button>
-      <button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span>Skills locais</span></button>
-      <button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button>
-      <button id="context-hint" class="context-hint hidden" type="button"></button>
-      <button class="projects-open" type="button" data-command="knowledge"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span>Conhecimento</span></button>
-      <button class="projects-open" type="button" data-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span>Planos</span></button>
-      <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
       <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
-      <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" type="button" title="Tema escuro" aria-label="Tema escuro"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="settings-open" type="button" title="Configurações" aria-label="Configurações"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button></div>
+
     </aside>
     <main class="main">
-      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir barra lateral"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button><div class="active-project-controls"><div id="active-project" class="active-project" role="status"></div><button id="project-deactivate-top" class="project-exit hidden" type="button" data-i18n="leaveProject">Sair</button></div></header>
+      <header class="topbar"><button id="menu" class="icon-button" aria-label="Abrir conversas"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button><div class="active-project-controls"><div id="active-project" class="active-project" role="status"></div><button id="project-deactivate-top" class="project-exit hidden" type="button" data-i18n="leaveProject">Sair</button></div><button id="app-menu-open" class="app-menu-trigger" type="button" aria-haspopup="dialog" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span data-i18n="appMenu">Menu</span></button></header>
       <div class="hero">
         <div class="mascot-wrap"><div class="mascot-halo"></div><div class="cat-stage" data-state="working"><img id="mascot" src="/static/sprites/scar-working-01.png?v=1" alt="Scar usando o computador"></div><span class="mascot-shadow"></span></div>
         <div class="intro"><div class="eyebrow"><span class="red-dot"></span> <span data-i18n="ready">PRONTO PARA AJUDAR</span></div>
@@ -67,6 +58,39 @@
       <div id="events" class="events"></div>
     </main>
   </div>
+  <section id="app-menu-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="app-menu-title">
+    <div class="app-menu-window">
+      <header class="todo-header"><h2 id="app-menu-title" data-i18n="appMenu">Menu</h2><button id="app-menu-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="app-menu-body">
+        <div class="app-menu-section"><h3 data-i18n="workspaceMenu">Área de trabalho</h3><div class="app-menu-grid">
+      <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
+      <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button>
+      <button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label" data-i18n="automationMenu">Automações</span></button>
+      <button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="localSkillsMenu">Skills locais</span></button>
+      <button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button>
+      <button class="projects-open" type="button" id="knowledge-open"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="knowledgeMenu">Conhecimento</span></button>
+      <button class="projects-open" type="button" data-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="plansMenu">Planos</span></button>
+      <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
+        </div><button id="context-hint" class="context-hint hidden" type="button"></button></div>
+        <div class="app-menu-section"><h3 data-i18n="toolsMenu">Ferramentas</h3><div class="app-menu-grid">
+          <button type="button" data-command="help"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-commands"/></svg></span><span data-i18n="helpLabel">Todos os comandos</span></button>
+          <button type="button" data-command="timeline"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="timelineMenu">Linha do tempo</span></button>
+          <button type="button" data-command="sys"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="statusLabel">Estado do sistema</span></button>
+        </div></div>
+        <div class="app-menu-section"><h3 data-i18n="settings">Configurações</h3><div class="app-menu-grid">
+          <button id="settings-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></span><span data-i18n="settings">Configurações</span></button>
+          <button id="theme" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="menu-theme-label" data-i18n="themeMenu">Alternar tema</span></button>
+        </div><div class="app-menu-status"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span></div></div>
+        <div class="app-menu-credits"><div><strong>Scar</strong><span data-i18n="createdBy">Criado por</span> <a href="https://github.com/carlosfdsn" target="_blank" rel="noopener noreferrer">Carlos Santos · @carlosfdsn</a></div><a href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer" data-i18n="repositoryMenu">Repositório GitHub ↗</a></div>
+      </div>
+    </div>
+  </section>
+  <section id="knowledge-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="knowledge-title">
+    <div class="knowledge-window">
+      <header class="todo-header"><h2 id="knowledge-title" data-i18n="knowledgeMenu">Conhecimento</h2><div class="knowledge-header-actions"><button type="button" id="knowledge-refresh" data-i18n="refreshGraph">Atualizar</button><button id="knowledge-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div></header>
+      <p id="knowledge-status" role="status"></p><div id="knowledge-graph"></div>
+    </div>
+  </section>
   <section id="skills-panel" class="skills-panel hidden" role="dialog" aria-modal="true" aria-labelledby="skills-title">
     <div class="skills-window">
       <header class="skills-header"><div><small data-i18n="skillsEyebrow">RECURSOS</small><h2 id="skills-title" data-i18n="allSkills">Skills</h2></div><button id="skills-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
@@ -184,6 +208,7 @@
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=17"></script>
+  <script src="/static/graph.js?v=1"></script>
+  <script src="/static/app.js?v=18"></script>
 </body>
 </html>

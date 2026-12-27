@@ -23,7 +23,7 @@ from skills.todo import TodoStore
 
 @pytest.fixture
 def sandbox(tmp_path):
-    root=tmp_path/'workspace';root.mkdir()
+    root=tmp_path/'workspace';root.mkdir();root=root.resolve()
     def allowed(path):
         path=Path(path).resolve()
         if root != path and root not in path.parents:
@@ -112,6 +112,8 @@ def test_extension_permissions_and_no_code(tmp_path,sandbox):
 def test_memory_scopes_context_and_knowledge_graph(tmp_path,sandbox):
     root,settings=sandbox
     file=root/'main.py';file.write_text('pass')
+    folder=root/'src';folder.mkdir();nested=folder/'helper.py';nested.write_text('pass')
+    secret=root/'password.txt';secret.write_text('private')
     memory=MemoryStore(tmp_path/'memory.db')
     memory.save('note','personal','topic','topic personal')
     memory.save('note','project','topic','topic project',project_id='p1')
@@ -120,15 +122,19 @@ def test_memory_scopes_context_and_knowledge_graph(tmp_path,sandbox):
     memory.save('note','project','topic','topic imported again')
     assert len(memory.search('topic',project_id='p1'))==1
     todo=TodoStore(tmp_path/'todos.db');todo.add('Review project',project_id='p1')
-    timeline=Timeline(tmp_path/'timeline.db');timeline.record('find','Project',True)
+    timeline=Timeline(tmp_path/'timeline.db');timeline.record('find','Project',True,project_id='p1');timeline.record('find','Project',True,project_id='p1')
     projects=SimpleNamespace(lock=threading.RLock(),projects=[{'id':'p1','name':'Project','path':str(root)}],active_id='p1')
     dbpath=tmp_path/'files.db'
-    db=sqlite3.connect(dbpath);db.row_factory=sqlite3.Row;db.execute('CREATE TABLE files(path,name,type,modified)');db.execute('INSERT INTO files VALUES (?,?,?,?)',(str(file),file.name,'file',time.time()));db.commit()
+    db=sqlite3.connect(dbpath);db.row_factory=sqlite3.Row;db.execute('CREATE TABLE files(path,name,type,modified)');db.executemany('INSERT INTO files VALUES (?,?,?,?)',[(str(p),p.name,'file',time.time()) for p in (file,nested,secret)]);db.commit()
     index=SimpleNamespace(lock=threading.RLock(),_connect=lambda:db,settings=settings)
     graph=Knowledge(tmp_path/'knowledge.db',projects,memory,todo,index,timeline)
     data=graph.refresh();nodes={n['id']:n for n in data['nodes']}
     assert {'root','project','file','note','task','activity'} <= {n['type'] for n in nodes.values()}
     assert any(nodes[e['source']]['type']=='project' and nodes[e['target']]['type']=='task' for e in data['edges'])
+    assert sum(n['type']=='activity' for n in nodes.values())==2
+    assert not any(n['label']=='password.txt' for n in nodes.values())
+    assert any(nodes[e['source']]['label']=='src' and nodes[e['target']]['label']=='helper.py' for e in data['edges'])
+    assert all(e['source'] in nodes and e['target'] in nodes for e in data['edges'])
     assert graph.graph()==data
     assert snapshot(projects,todo,timeline)['pending_tasks']==1
     db.close()

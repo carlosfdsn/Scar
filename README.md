@@ -84,7 +84,7 @@ To update a clone, exit Scar, run `git pull --ff-only origin main` and `uv sync`
 
 ## First steps
 
-1. Open Scar. The sidebar contains **New conversation**, **Tasks**, **Projects**, **Skills**, and saved conversations. On narrow screens, use the menu button in the top left to show it.
+1. Open Scar. The sidebar contains only **New conversation** and saved conversations. On narrow screens, use the top-left conversation button to show it. Open **Menu** in the top-right for Tasks, Projects, Context, Knowledge, Plans, Skills, Automations, tools and Settings, plus the author and repository links.
 2. Type `help` in the main command box. Select `?` beside a command to see its purpose and examples. The **Skills** panel documents slash commands.
 3. Try `status` for a computer summary or `note buy milk` to save a note.
 4. To use Git, register and select a repository in **Projects**, then type `git status` in the main command box.
@@ -177,7 +177,7 @@ Use `remember <term>` (`memoria <termo>`) to search saved notes and sourced `/we
 ## Projects and Git
 
 1. Prepare an existing Git repository directory. It must contain a `.git` entry at its root. For a new folder, run `git init` inside it before registering it.
-2. Select **Projects** in the sidebar.
+2. Select **Menu → Projects**.
 3. Enter only a **Name** and the absolute **Path**, such as `C:\path\to\repo`, then select **Save project**. Names must be unique, ignoring case.
 4. Check the **Valid Git** indicator and select **Select**. The active project's name appears in the top bar.
 
@@ -211,7 +211,7 @@ Scar Context uses the existing SQLite activity timeline, stable project IDs and 
 - **Resume:** restores the last recorded action, tasks, notes, files and plans to review. Resuming selects the Git project; it does not reopen files, replay commands or execute plans. Review `plan show ID` before approving an existing plan.
 - **Privacy:** pause new context records or clear the history used by Context. The independent audit timeline, tasks, notes and plans are preserved. Hidden, generated and commonly sensitive filenames are excluded; file changes are observations, not proof of human activity.
 
-Open **Context** in the sidebar or use:
+Open **Menu → Context** or use:
 
 | Command | Action |
 | --- | --- |
@@ -222,7 +222,7 @@ Open **Context** in the sidebar or use:
 | `/resume` | Select the recent project and recover its context. |
 | `/resume Project name` | Resume a specific registered project. |
 
-Select a project and use `/todo project Review main.py` or `note project main.py needs tests` to create explicit relationships. The task form also supports **Link to active project**. Register a directory with `watch <folder>` to observe permitted file changes. Graphs are generated on demand with bounded results, rather than kept in memory. Suggestions appear in the context panel and sidebar shortcut.
+Select a project and use `/todo project Review main.py` or `note project main.py needs tests` to create explicit relationships. The task form also supports **Link to active project**. Register a directory with `watch <folder>` to observe permitted file changes. Graphs are generated on demand with bounded results, rather than kept in memory. **Menu → Knowledge** opens the interactive Canvas graph: search and filter nodes, zoom, pan, drag, pause physics, fit and inspect real relationships. Project files are grouped by directory; the simulation stops when the graph closes. Suggestions appear in the context panel and menu shortcut.
 
 ## Performance and memory
 

@@ -27,7 +27,11 @@ const projectCopy = {
   pt: {projects:'Projetos',projectsEyebrow:'REPOSITÓRIOS LOCAIS',projectName:'Nome',projectPath:'Caminho',saveProject:'Salvar projeto',selectProject:'Selecionar',editProject:'Editar',deleteProject:'Remover',activeProject:'Ativo',leaveProject:'Sair',leaveProjectTitle:'Desativar projeto',validRepo:'Git válido',invalidRepo:'Git inválido',noProjects:'Nenhum projeto cadastrado.',noActiveProject:'Nenhum projeto ativo',deleteProjectConfirm:'Remover este projeto da lista?',projectLoadError:'Não foi possível carregar os projetos.'},
   en: {projects:'Projects',projectsEyebrow:'LOCAL REPOSITORIES',projectName:'Name',projectPath:'Path',saveProject:'Save project',selectProject:'Select',editProject:'Edit',deleteProject:'Remove',activeProject:'Active',leaveProject:'Leave',leaveProjectTitle:'Deactivate project',validRepo:'Valid Git',invalidRepo:'Invalid Git',noProjects:'No projects registered.',noActiveProject:'No active project',deleteProjectConfirm:'Remove this project from the list?',projectLoadError:'Could not load projects.'}
 };
-const t = key => copy[language][key] ?? settingsCopy[language][key] ?? projectCopy[language][key] ?? key;
+const menuCopy = {
+  pt:{appMenu:'Menu',workspaceMenu:'Área de trabalho',knowledgeMenu:'Conhecimento',plansMenu:'Planos',localSkillsMenu:'Skills locais',automationMenu:'Automações',toolsMenu:'Ferramentas',timelineMenu:'Linha do tempo',themeMenu:'Alternar tema',createdBy:'Criado por',repositoryMenu:'Repositório GitHub ↗',refreshGraph:'Atualizar'},
+  en:{appMenu:'Menu',workspaceMenu:'Workspace',knowledgeMenu:'Knowledge',plansMenu:'Plans',localSkillsMenu:'Local skills',automationMenu:'Automations',toolsMenu:'Tools',timelineMenu:'Timeline',themeMenu:'Toggle theme',createdBy:'Created by',repositoryMenu:'GitHub repository ↗',refreshGraph:'Refresh'}
+};
+const t = key => copy[language][key] ?? settingsCopy[language][key] ?? projectCopy[language][key] ?? menuCopy[language][key] ?? key;
 
 function setLanguage(value) {
   language = value === 'en' ? 'en' : 'pt';
@@ -54,6 +58,7 @@ function updateThemeButton() {
   const button = $('#theme');
   button.title = label;
   button.setAttribute('aria-label', label);
+  $('#menu-theme-label').textContent = label;
   button.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
 }
 
@@ -63,6 +68,7 @@ function applyTheme(preference) {
   localStorage.setItem('scar-theme', preference);
   $('#theme-preference').value = preference;
   updateThemeButton();
+  document.dispatchEvent(new Event("scar-theme-changed"));
 }
 
 function localizeMessage(message) {
@@ -401,6 +407,7 @@ async function refreshConversationList() {
   } catch (error) { console.error(error); }
 }
 function showWelcome() {
+  disposeGraphs(conversation);
   conversation.replaceChildren();
   appendMessage('assistant', element('span', t('welcome')));
   conversation.querySelector('.chat-row:last-child span').id = 'welcome-message';
@@ -436,6 +443,7 @@ async function loadConversation(id) {
   const data = await api(`/api/conversations/${encodeURIComponent(id)}`);
   currentConversationId = id;
   localStorage.setItem('scar-current-conversation', id);
+  disposeGraphs(conversation);
   conversation.replaceChildren();
   conversation.classList.add('restoring');
   for (const message of data.messages) {
@@ -621,47 +629,6 @@ setInterval(refresh, 5000);
 document.addEventListener('visibilitychange', setMascot);
 setMascot();
 
-
-function renderGraph(container, data) {
-  const wrap = element('div', '', 'graph-card');
-  const heading = element('div', '', 'graph-toolbar');
-  heading.append(element('strong', language === 'pt' ? 'Mapa interativo' : 'Interactive map'));
-  if (data.download_url) {
-    const link = element('a', language === 'pt' ? 'Baixar vault .zip ↗' : 'Download vault .zip ↗');
-    link.href = data.download_url; link.target = '_blank'; link.rel = 'noopener';
-    heading.append(link);
-  }
-  wrap.append(heading);
-  const detail = element('div', language === 'pt' ? 'Clique em um nó para ler os detalhes.' : 'Click a node to view details.', 'graph-detail');
-  wrap.append(detail);
-  container.append(wrap);
-  if (!window.d3) { wrap.append(element('pre', data.markdown || '')); return; }
-  const width = 620, height = 340;
-  const nodes = data.graph.nodes.map(node => ({...node}));
-  const links = data.graph.edges.map(edge => ({...edge}));
-  const svg = d3.select(wrap).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('role','img').attr('aria-label','Grafo interativo');
-  const layer = svg.append('g');
-  svg.call(d3.zoom().scaleExtent([0.5, 3]).on('zoom', event => layer.attr('transform', event.transform)));
-  const lines = layer.append('g').selectAll('line').data(links).join('line').attr('stroke','var(--line)').attr('stroke-width',1.5);
-  const groups = layer.append('g').selectAll('g').data(nodes).join('g').attr('class', d => `graph-node ${d.type}`);
-  groups.append('circle').attr('r', d => ['root','project'].includes(d.type) ? 24 : d.type === 'section' ? 18 : 12).attr('fill', d => ['root','project'].includes(d.type) ? 'var(--accent)' : d.type === 'source' ? 'var(--muted)' : 'var(--panel)') .attr('stroke','var(--accent)').attr('stroke-width',1.5);
-  groups.append('text').text(d => d.label.length > 22 ? d.label.slice(0, 20) + '…' : d.label).attr('y', d => ['root','project'].includes(d.type) ? 39 : 31).attr('text-anchor','middle').attr('fill','var(--text)').attr('font-size',11);
-  groups.on('click', (_, d) => {
-    detail.replaceChildren(element('strong', d.label), element('p', d.detail || (d.type === 'source' ? d.url : 'Parte do grafo.')));
-    if (d.url && /^https?:\/\//.test(d.url)) { const a = element('a','Abrir fonte ↗'); a.href=d.url; a.target='_blank'; a.rel='noopener noreferrer'; detail.append(a); }
-  });
-  const simulation = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id(d => d.id).distance(d => d.type === 'source' ? 105 : 95))
-    .force('charge', d3.forceManyBody().strength(-260))
-    .force('center', d3.forceCenter(width/2,height/2))
-    .force('collision', d3.forceCollide(44))
-    .on('tick', () => {
-      lines.attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
-      groups.attr('transform', d => `translate(${Math.max(38,Math.min(width-38,d.x))},${Math.max(30,Math.min(height-45,d.y))})`);
-    });
-  groups.call(d3.drag().on('start',(event,d)=>{if(!event.active)simulation.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y;}) .on('end',(event,d)=>{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
-  return () => simulation.stop();
-}
 
 function showSkill(skill, buttons) {
   buttons.forEach(button => button.classList.toggle('active', button.dataset.skill === skill.name));
@@ -1051,4 +1018,61 @@ $('#project-form').addEventListener('submit', async event => {
   document.addEventListener('scar-context-changed',()=>{if(Date.now()-lastHint>15000){lastHint=Date.now();hint();}});
   localize(); hint();
   $('#language').addEventListener('change',()=>{localize();hint();if(!panel.classList.contains('hidden'))reload();});
+})();
+
+// Central navigation, separate from the conversation sidebar.
+(() => {
+  const menu=$('#app-menu-panel'),trigger=$('#app-menu-open'),knowledge=$('#knowledge-panel');
+  let revision=0,dispose=null;
+  const tr=(pt,en)=>language==='pt'?pt:en;
+  function closeMenu(focus=true){
+    menu.classList.add('hidden');trigger.setAttribute('aria-expanded','false');
+    if(focus)trigger.focus();
+  }
+  function openMenu(){
+    $('#sidebar').classList.remove('open');
+    menu.classList.remove('hidden');trigger.setAttribute('aria-expanded','true');$('#app-menu-close').focus();
+  }
+  trigger.addEventListener('click',openMenu);
+  $('#app-menu-close').addEventListener('click',()=>closeMenu());
+  menu.addEventListener('click',e=>{if(e.target===menu)closeMenu();});
+  // Close before existing button listeners open their own dialogs or execute commands.
+  menu.addEventListener('click',e=>{
+    const button=e.target.closest('button');
+    if(button&&button.id!=='theme'&&button.id!=='app-menu-close')closeMenu(false);
+  },true);
+  function closeKnowledge(){
+    revision++;if(dispose)dispose();dispose=null;
+    $('#knowledge-graph').replaceChildren();knowledge.classList.add('hidden');trigger.focus();
+  }
+  async function refreshKnowledge(){
+    const current=++revision,status=$('#knowledge-status'),target=$('#knowledge-graph');
+    if(dispose)dispose();dispose=null;target.replaceChildren();
+    status.textContent=tr('Carregando grafo…','Loading graph…');
+    $('#knowledge-refresh').disabled=true;
+    try{
+      const graph=await api('/api/knowledge');
+      if(current!==revision||knowledge.classList.contains('hidden'))return;
+      status.textContent='';
+      dispose=renderGraph(target,{graph},{large:true});
+    }catch(error){if(current===revision)status.textContent=error.message;}
+    finally{if(current===revision)$('#knowledge-refresh').disabled=false;}
+  }
+  $('#knowledge-open').addEventListener('click',()=>{knowledge.classList.remove('hidden');$('#knowledge-close').focus();refreshKnowledge();});
+  $('#knowledge-close').addEventListener('click',closeKnowledge);
+  $('#knowledge-refresh').addEventListener('click',refreshKnowledge);
+  knowledge.addEventListener('click',e=>{if(e.target===knowledge)closeKnowledge();});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if(!knowledge.classList.contains('hidden'))closeKnowledge();
+      else if(!menu.classList.contains('hidden'))closeMenu();
+      else if($('#sidebar').classList.contains('open'))$('#sidebar').classList.remove('open');
+    }
+    if(e.key==='Tab'&&!menu.classList.contains('hidden')){
+      const targets=[...menu.querySelectorAll('button:not([disabled]),a[href]')].filter(el=>el.getClientRects().length);
+      const first=targets[0],last=targets[targets.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    }
+  });
 })();

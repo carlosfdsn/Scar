@@ -91,7 +91,7 @@ Para atualizar uma cópia já clonada, encerre o Scar, execute `git pull --ff-on
 
 ## Primeiros passos
 
-1. Abra a interface. A barra lateral contém **Nova conversa**, **Tarefas**, **Projetos**, **Skills** e conversas anteriores. Em uma janela estreita, use o botão de menu no canto superior esquerdo para mostrar a barra.
+1. Abra a interface. A barra lateral contém apenas **Nova conversa** e conversas anteriores. Em uma janela estreita, use o botão de conversas no canto superior esquerdo para mostrar a barra. O **Menu** no canto superior direito concentra Tarefas, Projetos, Contexto, Conhecimento, Planos, Skills, Automações, ferramentas, Configurações e os links do autor e do repositório.
 2. Digite `ajuda` na caixa principal para listar os comandos. Clique em `?` ao lado de um comando para ver sua finalidade e exemplos. **Skills** mostra os recursos iniciados por `/`.
 3. Experimente `estado` para ver um resumo do computador ou `nota comprar leite` para salvar uma nota. `status` e `estado` são equivalentes.
 4. Para trabalhar com Git, cadastre e selecione uma pasta pelo botão **Projetos**. Os comandos Git não aparecem como uma lista de projetos: eles são digitados na mesma caixa principal depois da seleção.
@@ -103,7 +103,7 @@ As respostas aparecem na conversa atual. **Nova conversa** começa outra convers
 ### Cadastrar e selecionar
 
 1. Prepare uma pasta que já seja um repositório Git. Ela precisa existir e conter `.git`; para uma pasta nova, entre nela pelo terminal e execute `git init` antes de cadastrá-la.
-2. Clique em **Projetos** na barra lateral.
+2. Clique em **Menu → Projetos**.
 3. Preencha somente **Nome** e **Caminho** absoluto da pasta, por exemplo `C:\caminho\do\repositorio`, e clique em **Salvar projeto**. O nome deve ser único, sem distinção entre maiúsculas e minúsculas.
 4. Confira o indicador **Git válido** e clique em **Selecionar**. O nome do projeto ativo aparece no topo da interface.
 
@@ -190,7 +190,7 @@ O Scar Context usa a linha do tempo SQLite existente, IDs persistentes de projet
 - **Retomada:** recupera a última ação registrada, tarefas, notas, arquivos e planos a revisar. Retomar seleciona o projeto Git, sem reabrir arquivos, repetir comandos ou executar planos. Para um plano existente, revise `plan show ID` antes de autorizar a execução.
 - **Privacidade:** o painel permite pausar novos registros contextuais ou limpar o histórico usado pelo Context. A linha do tempo de auditoria independente, tarefas, notas e planos são preservados. Arquivos ocultos, gerados e nomes comuns de segredos são excluídos do contexto; alterações de arquivos são observações, não prova de uso humano.
 
-Abra **Contexto** na barra lateral ou use os comandos:
+Abra **Menu → Contexto** ou use os comandos:
 
 | Comando | Ação |
 | --- | --- |
@@ -201,7 +201,7 @@ Abra **Contexto** na barra lateral ou use os comandos:
 | `/resume` | Selecionar o projeto recente e recuperar seu contexto. |
 | `/resume Nome do projeto` | Retomar um projeto cadastrado específico. |
 
-Para criar vínculos explícitos, selecione um projeto e digite `/todo project Revisar main.py` ou `note project main.py precisa de testes`. O formulário de tarefas também permite marcar **Vincular ao projeto ativo**. Registre a pasta com `watch <pasta>` para observar alterações nos arquivos permitidos. O grafo é gerado sob demanda com limites de resultados, sem manter tudo na RAM. Sugestões aparecem no painel e no atalho contextual da barra lateral.
+Para criar vínculos explícitos, selecione um projeto e digite `/todo project Revisar main.py` ou `note project main.py precisa de testes`. O formulário de tarefas também permite marcar **Vincular ao projeto ativo**. Registre a pasta com `watch <pasta>` para observar alterações nos arquivos permitidos. O grafo é gerado sob demanda com limites de resultados, sem manter tudo na RAM. Em **Menu → Conhecimento**, explore o grafo em Canvas com pesquisa, filtros, zoom, arraste, pausa da física, enquadramento e inspeção das relações reais. Os arquivos dos projetos são agrupados por pastas; a simulação é encerrada ao fechar. Sugestões aparecem no painel e no atalho contextual do menu.
 
 ## Desempenho e memória
 

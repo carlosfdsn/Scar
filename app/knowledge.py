@@ -6,6 +6,7 @@ import sqlite3
 import threading
 from contextlib import closing
 from pathlib import Path
+from .timeline import permitted_activity_path
 
 
 def key(kind,value):
@@ -36,22 +37,38 @@ class Knowledge:
             registered=list(self.projects.projects)[:30]
         for p in registered:
             identifier=node(key("project",p["id"]),"project",p["name"],p["path"])
-            projects[p["name"]]=(identifier,Path(p["path"]))
+            projects[p["name"]]=(identifier,Path(p["path"]).resolve())
             projects_by_id[p["id"]]=identifier
             edge(root,identifier,"registered_project")
         with self.index.lock,self.index._connect() as db:
             files=db.execute("SELECT path,name FROM files WHERE type='file' ORDER BY modified DESC LIMIT 300").fetchall()
+        configured_roots = getattr(self.index.settings, "roots", [])
         for row in files:
             path=Path(row["path"])
             try:
+                if not permitted_activity_path(path):
+                    continue
                 path=self.index.settings.allowed(path)
-                if not path.is_file():
+                if not permitted_activity_path(path) or not path.is_file():
                     continue
             except (OSError,ValueError):
                 continue
             identifier=node(key("file",path),"file",row["name"],str(path))
             matches=[(identifier_p,folder) for identifier_p,folder in projects.values() if folder in path.parents]
-            edge(max(matches,key=lambda item:len(item[1].parts))[0] if matches else root,identifier,"contains_file")
+            if matches:
+                parent, base = max(matches,key=lambda item:len(item[1].parts))
+            else:
+                parent = root
+                bases = [folder for folder in configured_roots if folder in path.parents]
+                base = max(bases,key=lambda folder:len(folder.parts)) if bases else path.parent
+            # One real directory group per branch keeps the overview bounded.
+            relative = path.relative_to(base)
+            if parent == root or len(relative.parts) > 1:
+                folder = base / relative.parts[0] if len(relative.parts) > 1 else base
+                folder_id = node(key("folder",folder),"folder",folder.name or str(folder),str(folder))
+                edge(parent,folder_id,"contains_folder")
+                parent = folder_id
+            edge(parent,identifier,"contains_file")
         graph=self.memory.graph(limit=100)
         # Keep the latest 100 memory nodes and related topics.
         for n in [item for item in graph["nodes"] if item["type"]!="topic"][:100]+[item for item in graph["nodes"] if item["type"]=="topic"][:50]:
@@ -69,8 +86,8 @@ class Knowledge:
             identifier=node(key("task",task["id"]),"task",task["text"],"Done" if task["completed"] else "Pending")
             edge(projects_by_id.get(task.get("project_id"),root),identifier,"task")
         for entry in self.timeline.recent(50):
-            identifier=node(key("activity",entry["at"]+entry["kind"]),"activity",entry["kind"],entry["at"]+" "+entry.get("detail",""))
-            edge(projects.get(entry["project"],(root,None))[0],identifier,"executed_command")
+            identifier=node(key("activity",entry["id"]),"activity",entry["kind"],entry["at"]+" "+entry.get("detail",""))
+            edge(projects_by_id.get(entry.get("project_id"),projects.get(entry["project"],(root,None))[0]),identifier,"executed_command")
         with self.lock,closing(sqlite3.connect(self.path)) as db,db:
             db.execute("DELETE FROM edges");db.execute("DELETE FROM nodes")
             db.executemany("INSERT INTO nodes VALUES (?,?)",((k,json.dumps(v,ensure_ascii=False)) for k,v in nodes.items()))

@@ -6,6 +6,7 @@ from threading import RLock
 from types import SimpleNamespace
 
 from app.automations import AutomationStore
+from app.config import Settings
 from app.undo import MoveJournal
 from app.timeline import Timeline
 
@@ -14,19 +15,27 @@ class AutomationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.events = []
-        self.settings = SimpleNamespace(allowed=self.allowed)
+        self.settings = Settings()
+        self.settings.data["directories"] = {"downloads": str(self.root)}
+        self.settings.data["watched"] = []
+        self.settings.data["alerts_paused"] = False
         self.state = SimpleNamespace(event=lambda *args: self.events.append(args),
                                      lock=RLock(), pending={})
         self.actions = SimpleNamespace(status=lambda: {"ok": True, "message": "Ready"})
         self.store = AutomationStore(self.root/"automations.db", self.settings, self.actions, self.state)
 
-    def allowed(self, path):
-        path = Path(path).resolve()
-        if path != self.root and self.root not in path.parents:
-            raise ValueError("Path outside roots")
-        return path
+    def test_configured_root_normalizes_paths_and_rejects_escape(self):
+        nested = self.root / "nested"
+        nested.mkdir()
+        self.settings.data["directories"] = {"downloads": str(nested / "..")}
+        file = self.root / "inside.txt"
+        file.touch()
+        self.assertEqual(self.settings.allowed(nested / ".." / file.name), file.resolve())
+        self.assertEqual(self.settings.allowed(self.root), self.root)
+        with self.assertRaises(ValueError):
+            self.settings.allowed(self.root / ".." / "outside.txt")
 
     def test_manual_run_and_history(self):
         job = self.store.save("Status", "status", "", "manual", "")

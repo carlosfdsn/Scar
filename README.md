@@ -1,5 +1,6 @@
 # Scar
 
+**Website and first steps:** [https://carlosfdsn.github.io/Scar/](https://carlosfdsn.github.io/Scar/)
 **Documentation:** English | [Português (Brasil)](README.pt-BR.md)
 
 > A local command companion for repetitive everyday computer and developer tasks — without relying on a language model.
@@ -27,6 +28,7 @@ Scar stays available in the background. The Windows tray and global shortcut rem
 ## Contents
 
 - [Install on Windows](#install-on-windows)
+- [Install on Linux](#install-on-linux)
 - [Run from source](#run-from-source)
 - [First steps](#first-steps)
 - [Projects and Git](#projects-and-git)
@@ -64,6 +66,17 @@ The executable does not require Python. In **Settings**, you can turn on **Start
 Press **Ctrl+Alt+S** to show the quick bar, or choose **Quick bar** from Scar's tray menu. Type part of a file name to search the existing index of configured folders. Select a result and press Enter to open its containing folder; the file itself is never run by search. Start with `>` to run an existing Scar command, for example `> status` or `> find report`. Commands that require approval show a separate **Confirm** button. Use Up and Down to move through results and Ctrl+Shift+C to copy the selected path. Escape hides the bar.
 
 Change the shortcut in **Settings → Quick bar shortcut** using two or three of Ctrl, Alt, and Shift plus Space, a letter, a digit, or F1-F12. If Windows reports that another app uses the combination, Scar keeps the previous shortcut. The global shortcut uses Windows hotkey registration and does not monitor other keystrokes. The quick bar is available when Scar starts through `Scar.exe` or `launcher.py` on Windows; running Uvicorn directly provides only the web interface.
+
+## Install on Linux
+
+Download `Scar-linux-x86_64.tar.gz` and `SHA256SUMS.txt` from the [latest release](https://github.com/carlosfdsn/Scar/releases/latest). Extract the archive, then start the local server:
+
+```bash
+tar -xzf Scar-linux-x86_64.tar.gz
+./Scar
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Linux uses the browser interface; the Windows tray and global quick bar are not available there. Scar keeps each installation's data in `~/.scar/`. The Linux download targets x86_64 and is built on Ubuntu 22.04.
 
 ## Run from source
 

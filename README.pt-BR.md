@@ -1,5 +1,7 @@
 # Scar
 
+**Site e tutorial inicial:** [https://carlosfdsn.github.io/Scar/](https://carlosfdsn.github.io/Scar/)
+
 **Idioma:** Português (Brasil) | [English](README.md)
 
 > Um assistente local de comandos para reduzir o trabalho repetitivo de quem desenvolve e usa o computador diariamente — sem depender de um modelo de linguagem.
@@ -69,6 +71,17 @@ Ao instalar uma versão mais nova, saia da instância anterior pela bandeja ante
 - [uv](https://docs.astral.sh/uv/) para instalar as dependências registradas em `pyproject.toml` e `uv.lock`.
 - [Git](https://git-scm.com/downloads) para clonar o repositório e usar os comandos Git do Scar.
 - Windows para a bandeja, o atalho global, a Lixeira e a opção de iniciar com o sistema. A interface web pode ser iniciada sem a bandeja em outros sistemas.
+
+### Instalar no Linux
+
+Baixe `Scar-linux-x86_64.tar.gz` e `SHA256SUMS.txt` da [última versão](https://github.com/carlosfdsn/Scar/releases/latest). Extraia e inicie:
+
+```bash
+tar -xzf Scar-linux-x86_64.tar.gz
+./Scar
+```
+
+Abra [http://127.0.0.1:8765](http://127.0.0.1:8765). No Linux, use a interface no navegador; a bandeja e a barra rápida global são recursos do Windows. Os dados de cada instalação ficam em `~/.scar/`. O download Linux é para x86_64 e é criado no Ubuntu 22.04.
 
 ### Instalar e iniciar
 

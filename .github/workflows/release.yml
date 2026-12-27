@@ -1,4 +1,4 @@
-name: Windows release
+name: Windows and Linux release
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -59,13 +59,87 @@ jobs:
             }
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
           }
-      - name: Create checksum
-        shell: pwsh
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: scar-windows
+          path: dist/Scar.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.13.7'
+          require-checksums: true
+      - name: Install dependencies
+        run: uv sync --frozen --group dev
+      - name: Build Linux executable
+        run: uv run --no-sync --with pyinstaller pyinstaller --noconfirm --clean --onefile --name Scar-linux-x86_64 --add-data "static:static" --collect-all playwright --collect-submodules skills launcher.py
+      - name: Smoke test local server
+        shell: bash
         run: |
-          $hash = (Get-FileHash 'dist/Scar.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Scar.exe" | Set-Content -Encoding ascii 'dist/SHA256SUMS.txt'
+          export SCAR_DATA_DIR="${RUNNER_TEMP}/scar-release-data"
+          ./dist/Scar-linux-x86_64 --background &
+          scar_pid=$!
+          trap 'kill "$scar_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$scar_pid" 2>/dev/null; then
+              echo 'Scar exited before the server became ready.'
+              exit 1
+            fi
+            if curl --silent --fail http://127.0.0.1:8765/openapi.json | grep -q '"title":"Scar"'; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo 'Scar did not start its local server.'
+            exit 1
+          fi
+      - name: Package Linux executable
+        run: |
+          mkdir -p package
+          cp dist/Scar-linux-x86_64 package/Scar
+          tar -czf dist/Scar-linux-x86_64.tar.gz -C package Scar
+      - name: Upload Linux archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: scar-linux
+          path: dist/Scar-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: scar-windows
+          path: dist/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: scar-linux
+          path: dist/linux
+      - name: Create checksums
+        shell: bash
+        run: |
+          win_hash=$(sha256sum dist/windows/Scar.exe | cut -d ' ' -f1)
+          linux_hash=$(sha256sum dist/linux/Scar-linux-x86_64.tar.gz | cut -d ' ' -f1)
+          printf '%s  Scar.exe\n%s  Scar-linux-x86_64.tar.gz\n' "$win_hash" "$linux_hash" > SHA256SUMS.txt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: pwsh
-        run: gh release create '${{ github.ref_name }}' 'dist/Scar.exe' 'dist/SHA256SUMS.txt' --generate-notes --verify-tag
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/windows/Scar.exe dist/linux/Scar-linux-x86_64.tar.gz SHA256SUMS.txt --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/windows/Scar.exe dist/linux/Scar-linux-x86_64.tar.gz SHA256SUMS.txt --generate-notes --verify-tag
+          fi

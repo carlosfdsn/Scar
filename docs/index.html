@@ -1,74 +1,45 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d0d12">
-  <meta name="description" content="Scar é seu assistente local para tarefas, arquivos, projetos e comandos. Baixe para Windows ou Linux e mantenha seus dados no seu computador.">
-  <meta property="og:title" content="Scar — seu espaço para fazer mais">
-  <meta property="og:description" content="Um assistente local, rápido e seu. Baixe Scar para Windows e Linux.">
-  <meta property="og:type" content="website">
-  <title>Scar — seu espaço para fazer mais</title>
-  <link rel="icon" type="image/png" href="assets/scar-idle.png">
-  <link rel="stylesheet" href="site.css?v=4">
-  <script src="site.js?v=3" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scar</title>
+<meta name="description" content="Assistente local de comandos para Windows e Linux. Local command assistant for Windows and Linux.">
+<link rel="icon" href="assets/scar-idle.png">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('scar-theme')||''}catch(e){}</script>
+<link rel="stylesheet" href="site.css?v=5">
+<script src="site.js?v=4" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
-  <div class="ambient ambient-one" aria-hidden="true"></div>
-  <div class="ambient ambient-two" aria-hidden="true"></div>
-  <header class="site-header">
-    <div class="shell nav-inner">
-      <a class="brand" href="#inicio" aria-label="Scar, início"><img class="brand-mascot" src="assets/scar-idle.png" alt="" width="37" height="37"><span>scar<span class="brand-dot">.</span></span></a>
-      <nav aria-label="Navegação principal"><a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#downloads">Downloads</a></nav>
-      <a class="nav-github" href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer">Ver no GitHub <span aria-hidden="true">↗</span></a>
-    </div>
-  </header>
-
-  <main id="conteudo">
-    <section class="hero shell" id="inicio" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="signal"></span> O ASSISTENTE QUE FICA COM VOCÊ</p>
-        <h1 id="hero-title">Menos cliques.<br><span>Mais fluxo.</span></h1>
-        <p class="hero-description">Encontre arquivos, organize tarefas e avance nos seus projetos em um só lugar. Scar roda no seu computador e guarda suas conversas e preferências por lá.</p>
-        <div class="hero-actions"><a class="button primary" href="#downloads">Baixar o Scar <span aria-hidden="true">↓</span></a><button class="button secondary" type="button" data-open-tutorial>Ver mini tutorial <span aria-hidden="true">↗</span></button></div>
-        <div class="hero-trust"><span><i aria-hidden="true">✓</i> Seus dados no seu computador</span><span><i aria-hidden="true">✓</i> Sem conta obrigatória</span></div>
-      </div>
-      <div class="hero-art" aria-label="Prévia ilustrativa da interface Scar">
-        <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
-        <div class="preview-window">
-          <div class="preview-bar"><div class="window-dots"><b></b><b></b><b></b></div><span>scar / conversa local</span><span class="preview-status"><i></i> pronto</span></div>
-          <div class="preview-body">
-            <div class="preview-intro"><img class="scar-mascot" src="assets/scar-idle.png" alt="Mascote pixelado do Scar"><div><small>OLÁ, EU SOU O SCAR</small><strong>Por onde começamos?</strong></div></div>
-            <div class="preview-prompt"><span class="prompt-prefix">›</span><span>/edit</span><span class="prompt-enter">↵</span></div>
-            <div class="preview-answer"><span class="answer-icon">✦</span><div><small>RESULTADO</small><p>Escolha um arquivo no explorador do Scar.</p><div class="preview-file-list"><span>▸ projeto/</span><span>▸ docs/</span><span>□ README.md</span></div></div></div>
-            <div class="preview-dev"><div class="preview-dev-command"><span class="dev-prompt">$</span> git status <span class="dev-tag">PARA DEVS</span></div><p>Consulte o estado do repositório selecionado sem sair do Scar.</p></div>
-          </div>
-        </div>
-        <div class="floating-label floating-top"><span>✦</span> Feito para o seu fluxo</div>
-        <div class="floating-label floating-bottom"><span class="live-dot"></span> Rodando localmente</div>
-      </div>
-    </section>
-
-    <section class="metrics shell" aria-label="Principais vantagens"><div><strong>01</strong><span>Um lugar para seus comandos</span></div><div><strong>02</strong><span>Seu histórico no seu computador</span></div><div><strong>03</strong><span>Windows e Linux</span></div></section>
-
-    <section class="section shell" id="recursos" aria-labelledby="features-title"><div class="section-heading"><p class="eyebrow">TUDO NO SEU RITMO</p><h2 id="features-title">Seu espaço de trabalho,<br><span>sem atrito.</span></h2><p>Uma interface simples para as tarefas que interrompem o seu dia.</p></div><div class="feature-grid">
-      <article class="feature-card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></div><span class="feature-index">01 / ENCONTRE</span><h3>Arquivos à mão</h3><p>Busque nos diretórios que você escolhe e abra o que precisa sem vasculhar pastas.</p></article>
-      <article class="feature-card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="m7 12 3 3 7-7"/></svg></div><span class="feature-index">02 / ORGANIZE</span><h3>Tarefas e conversas</h3><p>Guarde lembretes, retome conversas e mantenha seus próximos passos visíveis.</p></article>
-      <article class="feature-card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/></svg></div><span class="feature-index">03 / CONTINUE</span><h3>Projetos em foco</h3><p>Use comandos Git, edite arquivos de texto e consulte o contexto do seu projeto.</p></article>
-    </div></section>
-
-    <section class="section workflow-section" id="como-funciona" aria-labelledby="workflow-title"><div class="shell workflow-layout"><div><p class="eyebrow">COMECE EM MINUTOS</p><h2 id="workflow-title">Instale uma vez.<br><span>Faça do seu jeito.</span></h2><p class="workflow-lead">O site apresenta e distribui o Scar. O aplicativo abre no navegador do seu computador e funciona com um servidor local. Cada instalação usa seus próprios arquivos e dados.</p><button class="text-link" type="button" data-open-tutorial>Ver o tutorial guiado <span aria-hidden="true">→</span></button></div><ol class="steps"><li><span>01</span><div><h3>Baixe para seu sistema</h3><p>Escolha Windows ou Linux na versão mais recente.</p></div></li><li><span>02</span><div><h3>Abra o Scar</h3><p>O aplicativo inicia a interface em <code>127.0.0.1:8765</code>, acessível só neste computador.</p></div></li><li><span>03</span><div><h3>Experimente um comando</h3><p>Digite <code>ajuda</code>, crie uma tarefa com <code>/todo</code> ou abra o explorador com <code>/edit</code>.</p></div></li></ol></div></section>
-
-    <section class="section shell downloads-section" id="downloads" aria-labelledby="downloads-title"><div class="section-heading downloads-heading"><p class="eyebrow">SEU SCAR COMEÇA AQUI</p><h2 id="downloads-title">Escolha seu sistema.<br><span>O espaço é seu.</span></h2><p>Sem cadastro. Cada pessoa instala o Scar e mantém suas conversas e configurações no próprio computador.</p></div><div class="download-grid">
-      <article class="download-card" id="windows-download"><div class="download-top"><span class="os-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5 11 2v9H2zm11-1.7L22 0v11h-9zM2 13h9v9L2 20.5zm11 0h9v11l-9-1.8z"/></svg></span><span class="platform-tag">WINDOWS</span></div><h3>Scar para Windows</h3><p>Aplicativo executável, com bandeja e barra rápida.</p><a class="button primary download-button" href="https://github.com/carlosfdsn/Scar/releases/latest/download/Scar.exe">Baixar Scar.exe <span aria-hidden="true">↓</span></a><small>Windows 10/11 · versão mais recente</small></article>
-      <article class="download-card" id="linux-download"><div class="download-top"><span class="os-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 9 4 3-4 3m6 0h6"/></svg></span><span class="platform-tag">LINUX</span></div><h3>Scar para Linux</h3><p>Aplicativo local com interface no navegador. Abra o terminal na pasta extraída e execute <code>./Scar</code>.</p><a class="button light download-button" href="https://github.com/carlosfdsn/Scar/releases/latest/download/Scar-linux-x86_64.tar.gz">Baixar para Linux <span aria-hidden="true">↓</span></a><small>Linux x86_64 · versão mais recente</small></article>
-    </div><p class="download-note">Quer conferir o arquivo? <a href="https://github.com/carlosfdsn/Scar/releases/latest/download/SHA256SUMS.txt">Baixe os hashes SHA-256</a> ou veja <a href="https://github.com/carlosfdsn/Scar/releases/latest">todas as versões</a>. No Linux, extraia com <code>tar -xzf Scar-linux-x86_64.tar.gz</code> e execute <code>./Scar</code>.</p></section>
-
-    <section class="closing shell"><div><p class="eyebrow">FEITO PARA FICAR PERTO</p><h2>Seu trabalho tem ritmo.<br><span>Scar acompanha.</span></h2></div><a class="button primary" href="#downloads">Encontrar meu download <span aria-hidden="true">→</span></a></section>
-  </main>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="#inicio"><img class="brand-mascot" src="assets/scar-idle.png" alt="" width="37" height="37"><span>scar<span class="brand-dot">.</span></span></a><span>Um assistente local para o seu dia.</span><div><button type="button" data-open-tutorial>Tutorial</button><a href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
-
-  <div class="tutorial-overlay" id="tutorial" hidden><div class="tutorial-backdrop" data-close-tutorial></div><section class="tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorial-title"><div class="tutorial-top"><span>PRIMEIROS PASSOS <b id="tutorial-count">01 / 04</b></span><button type="button" class="tutorial-close" data-close-tutorial aria-label="Fechar tutorial">×</button></div><div class="tutorial-progress" aria-hidden="true"><span id="tutorial-progress"></span></div><div class="tutorial-content"><div class="tutorial-symbol" id="tutorial-symbol">✦</div><p class="eyebrow" id="tutorial-kicker">BEM-VINDO</p><h2 id="tutorial-title">Seu Scar começa aqui.</h2><p id="tutorial-description">Este site apresenta o Scar. O aplicativo será seu, no seu computador.</p><div id="tutorial-extra"></div></div><div class="tutorial-actions"><button type="button" class="tutorial-back" id="tutorial-back">Voltar</button><button type="button" class="button primary" id="tutorial-next">Próximo <span aria-hidden="true">→</span></button></div></section></div>
-</body>
-</html>
+<header><div class="shell nav">
+<a class="brand" href="#top"><img src="assets/scar-idle.png" alt="" width="38" height="36">scar</a>
+<nav><a href="#problema" data-en="The problem">O problema</a><a href="#como" data-en="How it works">Como funciona</a><a href="#downloads" data-en="Downloads">Downloads</a><a href="https://github.com/carlosfdsn/Scar">GitHub</a></nav>
+<div class="tools"><button id="lang" type="button">EN</button><button id="theme" type="button"></button></div>
+</div></header>
+<main id="top">
+<section class="shell hero">
+<div><h1 data-en="Your commands, on your machine.">Seus comandos, na sua máquina.</h1>
+<p class="lead" data-en="Scar is a local assistant that cuts the repetitive work of daily computer use. No language model and no account.">O Scar é um assistente local que reduz o trabalho repetitivo de quem usa o computador todo dia. Sem modelo de linguagem e sem conta.</p>
+<p class="actions"><a class="btn main" href="#downloads"><span data-en="Download Scar">Baixar o Scar</span></a><a class="btn" href="https://github.com/carlosfdsn/Scar"><span data-en="View the code">Ver o código</span></a></p>
+<p class="os"><i class="tux" aria-hidden="true"></i> Linux <span data-en="and">e</span> Windows</p></div>
+<div class="term"><div class="bar"><img src="assets/scar-idle.png" alt="" width="34" height="32"> scar @ 127.0.0.1:8765</div>
+<p><b>›</b> /todo</p><p data-en="Tasks and reminders at hand.">Tarefas e lembretes à mão.</p>
+<p><b>›</b> /edit</p><p data-en="Pick a file to edit.">Escolha um arquivo para editar.</p>
+<p><b>›</b> git status</p><p data-en="Project status without leaving Scar.">O estado do projeto, sem sair do Scar.</p></div>
+</section>
+<section class="shell block" id="problema"><h2 data-en="The problem and the solution">O problema e a solução</h2>
+<p class="lead" data-en="Small tasks keep breaking your focus. Scar brings them together in one local command interface.">Pequenas tarefas quebram o foco o tempo todo. O Scar reúne essas operações em uma interface de comandos local.</p>
+<div class="table"><div class="row head"><p data-en="What gets in the way">O que atrapalha</p><p data-en="How Scar solves it">Como o Scar resolve</p></div><div class="row"><p class="pain" data-en="Files lost across folders.">Arquivos perdidos entre pastas.</p><p data-en="A local filename index, plus optional content search.">Índice local de nomes e busca opcional no conteúdo.</p></div><div class="row"><p class="pain" data-en="Switching between terminal, file manager and browser.">Alternar entre terminal, explorador e navegador.</p><p data-en="Projects, Git commands and tools in one interface.">Projetos, comandos Git e ferramentas em uma só interface.</p></div><div class="row"><p class="pain" data-en="Repeating the same chores by hand.">Repetir as mesmas tarefas à mão.</p><p data-en="Automations triggered by time, interval or file events.">Automações por horário, intervalo ou evento de arquivo.</p></div><div class="row"><p class="pain" data-en="Forgetting to-dos and losing context.">Esquecer pendências e perder o contexto.</p><p data-en="Tasks, reminders, history and a knowledge graph.">Tarefas, lembretes, histórico e grafo de conhecimento.</p></div><div class="row"><p class="pain" data-en="Paying and waiting for AI to run predictable commands.">Pagar e esperar por IA para comandos previsíveis.</p><p data-en="Deterministic rules, with no LLM or required paid API.">Regras determinísticas, sem LLM nem API paga obrigatória.</p></div></div></section>
+<section class="shell block" id="como"><h2 data-en="How it works">Como funciona</h2><ol><li><h3 data-en="You type a command">Você digita um comando</h3><p data-en="Such as <code>/todo</code>, <code>/edit</code> or <code>/web</code>.">Como <code>/todo</code>, <code>/edit</code> ou <code>/web</code>.</p></li><li><h3 data-en="A rule-based parser decides">Um interpretador com regras decide</h3><p data-en="The same command always maps to the same action. Sensitive operations ask for confirmation.">O mesmo comando leva sempre à mesma ação. Operações sensíveis pedem confirmação.</p></li><li><h3 data-en="It runs on your machine">Tudo acontece na sua máquina</h3><p data-en="SQLite stores your data and the server listens only on <code>127.0.0.1</code>. Web search, translation, remote Git and Push use external services when triggered.">SQLite guarda os dados e o servidor escuta só em <code>127.0.0.1</code>. Web, tradução, Git remoto e Push usam serviços externos quando acionados.</p></li></ol></section>
+<section class="shell block" id="downloads"><h2 data-en="Downloads">Downloads</h2>
+<div class="cards">
+<article><h3><i class="tux" aria-hidden="true"></i> Linux</h3><p data-en="x86_64, with a browser interface. The tray icon and quick bar are Windows only.">x86_64, com interface no navegador. A bandeja e a barra rápida são exclusivas do Windows.</p>
+<pre>tar -xzf Scar-linux-x86_64.tar.gz
+./Scar</pre><a class="btn main" href="https://github.com/carlosfdsn/Scar/releases/latest/download/Scar-linux-x86_64.tar.gz"><span data-en="Download for Linux">Baixar para Linux</span></a></article>
+<article><h3><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M2 3.5 11 2v9H2zm11-1.7L22 0v11h-9zM2 13h9v9L2 20.5zm11 0h9v11l-9-1.8z"/></svg> Windows</h3><p data-en="Windows 10/11. An executable with tray icon and global quick bar, no Python needed.">Windows 10/11. Executável com bandeja e barra rápida global, sem precisar de Python.</p>
+<a class="btn" href="https://github.com/carlosfdsn/Scar/releases/latest/download/Scar.exe"><span data-en="Download Scar.exe">Baixar Scar.exe</span></a></article>
+</div>
+<p class="note"><a href="https://github.com/carlosfdsn/Scar/releases/latest/download/SHA256SUMS.txt"><span data-en="SHA-256 checksums">Hashes SHA-256</span></a> <a href="https://github.com/carlosfdsn/Scar/releases/latest"><span data-en="Latest release">Última versão</span></a></p></section>
+</main>
+<footer><div class="shell"><p data-en="Scar, a local assistant for your day.">Scar, um assistente local para o seu dia.</p><a href="https://github.com/carlosfdsn/Scar">GitHub</a></div></footer>
+</body></html>

@@ -164,6 +164,8 @@ function showResult(data, restore = false) {
     resultBox.append(pills);
   }
   if (data.graph) renderGraph(resultBox, data);
+  if (data.wrapped) renderWrapped(resultBox, data.wrapped);
+  if (data.panel) renderPanel(resultBox, data.panel);
   if (data.image) { const img = element('img'); img.src = data.image; img.alt = 'QR code'; resultBox.append(img); }
   if (data.output) resultBox.append(element('pre', data.output));
   if (data.live === 'sys') attachMonitor(resultBox, title, data, restore);

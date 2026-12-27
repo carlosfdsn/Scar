@@ -8,6 +8,12 @@ from collections.abc import Callable
 ROUTES: dict[str, Callable] = {}
 
 DESCRIPTIONS = {
+    'health': {"pt": ('Saúde do projeto', 'Nota de 0 a 100 do projeto ativo, com o que falta.', 'Nota de 0 a 100 do projeto ativo, com o que falta.', ['/health']), "en": ('Project health', 'Scores the active project from 0 to 100 and shows what is missing.', 'Scores the active project from 0 to 100 and shows what is missing.', ['/health'])},
+    'hotspots': {"pt": ('Pontos quentes', 'Arquivos grandes que mudam muito no projeto ativo.', 'Arquivos grandes que mudam muito no projeto ativo.', ['/hotspots', '/hotspots 30']), "en": ('Hotspots', 'Large files that change often in the active project.', 'Large files that change often in the active project.', ['/hotspots', '/hotspots 30'])},
+    'ports': {"pt": ('Portas', 'Painel das portas abertas neste PC.', 'Painel das portas abertas neste PC.', ['/ports']), "en": ('Ports', 'Panel of open ports on this computer.', 'Panel of open ports on this computer.', ['/ports'])},
+    'standup': {"pt": ('Standup', 'Resume commits e tarefas dos projetos, pronto para colar.', 'Resume commits e tarefas dos projetos, pronto para colar.', ['/standup', '/standup 7']), "en": ('Standup', 'Summarizes commits and tasks across projects, ready to paste.', 'Summarizes commits and tasks across projects, ready to paste.', ['/standup', '/standup 7'])},
+    'leaks': {"pt": ('Caça-vazamentos', 'Procura chaves e senhas no projeto ativo antes do commit.', 'Procura chaves e senhas no projeto ativo antes do commit.', ['/leaks']), "en": ('Leak hunter', 'Finds keys and passwords in the active project before you commit.', 'Finds keys and passwords in the active project before you commit.', ['/leaks'])},
+    'wrapped': {"pt": ('Scar Wrapped', 'Retrospectiva do projeto ativo: sequência, horários e arquivos.', 'Retrospectiva do projeto ativo: sequência, horários e arquivos.', ['/wrapped', '/wrapped 30']), "en": ('Scar Wrapped', 'Active project review: streak, hours and files.', 'Active project review: streak, hours and files.', ['/wrapped', '/wrapped 30'])},
     'context': {"pt": ('Contexto de trabalho', 'Projetos recentes, tarefas, arquivos e notas relacionados.', 'Projetos recentes, tarefas, arquivos e notas relacionados.', ['/context']), "en": ('Work context', 'Recent projects, related tasks, files and notes.', 'Recent projects, related tasks, files and notes.', ['/context'])},
     'recent': {"pt": ('Atividades recentes', 'Mostra atividades observadas nos últimos 30 dias.', 'Mostra atividades observadas nos últimos 30 dias.', ['/recent']), "en": ('Recent activity', 'Shows observed activity over the past 30 days.', 'Shows observed activity over the past 30 days.', ['/recent'])},
     'resume': {"pt": ('Retomar projeto', 'Seleciona o projeto recente ou indicado, sem repetir comandos.', 'Seleciona o projeto recente ou indicado, sem repetir comandos.', ['/resume', '/resume Scar']), "en": ('Resume project', 'Selects a recent or specified project without replaying commands.', 'Selects a recent or specified project without replaying commands.', ['/resume', '/resume Scar'])},
@@ -52,9 +58,9 @@ def skill(name: str):
 
 def load_skills() -> None:
     # Static imports make the built-in skills visible to frozen-app analyzers.
-    from . import browser, compare, context, graph, inspect, todo, web  # noqa: F401
+    from . import browser, compare, context, graph, health, hotspots, inspect, leaks, ports, standup, todo, web, wrapped  # noqa: F401
     # Frozen builds cannot enumerate modules stored in PyInstaller's archive.
-    bundled = {"browser", "compare", "context", "graph", "inspect", "todo", "web"}
+    bundled = {"browser", "compare", "context", "graph", "health", "hotspots", "inspect", "leaks", "ports", "standup", "todo", "web", "wrapped"}
     discovered = {module.name for module in pkgutil.iter_modules(__path__)
                   if not module.name.startswith("_")}
     for name in sorted(bundled | discovered):

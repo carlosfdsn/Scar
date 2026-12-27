@@ -1,0 +1,21 @@
+/* /health, /hotspots and /ports. Shares base styles with wrapped.css. */
+.pn-ring{width:120px;height:120px;border-radius:50%;justify-self:center;display:grid;place-items:center;background:radial-gradient(closest-side,var(--panel) 76%,transparent 78%),conic-gradient(var(--accent) calc(var(--score)*1%),var(--line) 0)}
+.pn-ring b{font-size:34px}
+.pn-check{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.pn-check span{flex:1}.pn-check i{font-style:normal;font-weight:800;width:14px}
+.pn-check.ok i{color:#278b65}.pn-check.fail i{color:#d4473f}.pn-check small{color:var(--muted)}
+.pn-map{position:relative;height:210px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 6px}
+.pn-y,.pn-x{position:absolute;font-size:10px;color:var(--muted)}.pn-y{left:6px;top:0}.pn-x{right:0;bottom:4px}
+.wrapped .pn-dot{position:absolute;width:13px;height:13px;padding:0;margin:0 0 -6px -6px;border-radius:50%;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) var(--heat),var(--panel))}
+.wrapped .pn-dot[aria-pressed=true]{outline:3px solid var(--text);z-index:1}
+.pn-detail{margin:0;font-weight:700;overflow-wrap:anywhere}
+.pn-list{max-height:230px;overflow:auto}
+.wrapped .pn-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 4px}
+.wrapped .pn-row[aria-pressed=true]{background:var(--panel2)}
+.pn-row span{overflow-wrap:anywhere}.pn-row small{color:var(--muted)}.pn-row i{grid-column:1/-1;height:4px;border-radius:2px;background:var(--accent)}
+.pn-tools{display:flex;flex-wrap:wrap;gap:6px}
+.pn-search{flex:1;min-width:150px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+.pn-ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:380px;overflow:auto}
+.pn-port{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.pn-port.exposed{border-color:var(--accent)}.pn-port b{font-size:21px}.pn-port small{color:var(--muted)}
+.pn-port div{display:flex;gap:5px;margin-top:6px}.pn-port a{text-decoration:none;color:var(--text)}

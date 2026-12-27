@@ -5,6 +5,7 @@ const mascot = $('#mascot');
 let history = [], historyIndex = -1;
 let currentConversationId = null;
 let isSending = false;
+let fnMode = localStorage.getItem('scar-fn-mode') || 'auto';
 let isCreatingConversation = false;
 let language = localStorage.getItem('scar-language') || (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en');
 const workingFrames = [1, 2, 3, 4].map(number => `/static/sprites/scar-working-${String(number).padStart(2, '0')}.png?v=1`);
@@ -33,6 +34,8 @@ const menuCopy = {
 };
 Object.assign(menuCopy.pt,{centerTitle:'Central de controle',appearanceMenu:'Aparência',privacyMenu:'Privacidade',aboutMenu:'Sobre o Scar',noMenuResults:'Nenhuma função encontrada.',centerWelcome:'Gerencie seu trabalho e personalize seu assistente.',privacyInfo:'Controle a memória contextual local. A auditoria independente, tarefas e notas são preservadas.',recordContext:'Registrar contexto',clearContext:'Limpar histórico contextual',clearContextAction:'Limpar',accentMenu:'Cor de destaque',accentRed:'Vermelho',accentBlue:'Azul',accentGreen:'Verde',accentPurple:'Roxo',compactMenu:'Menu compacto'});
 Object.assign(menuCopy.en,{centerTitle:'Control center',appearanceMenu:'Appearance',privacyMenu:'Privacy',aboutMenu:'About Scar',noMenuResults:'No matching features.',centerWelcome:'Manage your work and customize your assistant.',privacyInfo:'Control local contextual memory. The independent audit, tasks and notes are preserved.',recordContext:'Record context',clearContext:'Clear contextual history',clearContextAction:'Clear',accentMenu:'Accent color',accentRed:'Red',accentBlue:'Blue',accentGreen:'Green',accentPurple:'Purple',compactMenu:'Compact menu'});
+Object.assign(copy.pt,{clearHistory:'Limpar histórico',clearHistoryConfirm:'Apagar todas as conversas e mensagens? Essa ação não pode ser desfeita.',clearHistoryError:'Não foi possível limpar o histórico.'});
+Object.assign(copy.en,{clearHistory:'Clear history',clearHistoryConfirm:'Delete every conversation and message? This cannot be undone.',clearHistoryError:'Could not clear history.'});
 const t = key => copy[language][key] ?? settingsCopy[language][key] ?? projectCopy[language][key] ?? menuCopy[language][key] ?? key;
 
 function setLanguage(value) {
@@ -165,7 +168,10 @@ function showResult(data, restore = false) {
   }
   if (data.graph) renderGraph(resultBox, data);
   if (data.wrapped) renderWrapped(resultBox, data.wrapped);
-  if (data.panel) renderPanel(resultBox, data.panel);
+  if (data.panel?.type === 'skills') openSkills();
+  else if (data.panel?.type === 'edit_explorer' && !restore) openEditExplorer();
+  else if (data.panel) renderPanel(resultBox, data.panel);
+  if (data.editor && !restore) openEditExplorer(data.editor);
   if (data.image) { const img = element('img'); img.src = data.image; img.alt = 'QR code'; resultBox.append(img); }
   if (data.output) resultBox.append(element('pre', data.output));
   if (data.live === 'sys') attachMonitor(resultBox, title, data, restore);
@@ -174,16 +180,32 @@ function showResult(data, restore = false) {
     const values = data.options || (Array.isArray(data.items) ? data.items : Object.entries(data.items).map(([key,value]) => `${key}: ${value}`));
     values.forEach(value => {
       const item = element('li');
-      const label = data.item_style === 'todo' ? `#${value.id} ${value.text}` : typeof value === 'object' ? (value.port ? `${value.port} · ${value.process} (PID ${value.pid})` : value.text ? `${value.text} · ${value.at}` : value.path ? `${value.path}${value.bytes ? ` · ${(value.bytes / 1048576).toFixed(1)} MB` : ''}` : value.title && value.url ? `${value.title || value.url} · ${value.url}` : JSON.stringify(value)) : String(value);
+      const label = data.item_style === 'todo' ? value.text : typeof value === 'object' ? (value.port ? `${value.port} · ${value.process} (PID ${value.pid})` : value.text ? `${value.text} · ${value.at}` : value.path ? `${value.path}${value.bytes ? ` · ${(value.bytes / 1048576).toFixed(1)} MB` : ''}` : value.title && value.url ? `${value.title || value.url} · ${value.url}` : JSON.stringify(value)) : String(value);
       if (data.options) {
         const button = element('button', label);
         button.addEventListener('click', () => {
           const current = commandInput.value.trim();
           const prefix = /^(git\s+(?:init|status|pull|commit)|batch rename|convert|unzip|zip|backup|open|largest|watch)\b/i.exec(current);
-          if (prefix) setCommand(`${prefix[0]} ${label}`);
+          if (data.item_style === 'hotspot_folders') { const command = label === 'Informar caminho…' ? '/hotspots ' : `/hotspots ${label}`; setCommand(command); if (label !== 'Informar caminho…') execute(command); }
+          else if (prefix) setCommand(`${prefix[0]} ${label}`);
           else setCommand(label);
         });
         item.append(button);
+      } else if (data.item_style === 'todo') {
+        const toggle = element('button', value.completed ? '✓' : '', 'todo-chat-toggle'); toggle.type = 'button';
+        toggle.setAttribute('aria-label', value.completed ? 'Reabrir tarefa' : 'Concluir tarefa');
+        toggle.setAttribute('aria-pressed', String(value.completed));
+        toggle.addEventListener('click', async () => {
+          toggle.disabled = true;
+          try { const updated = await api(`/api/todos/${value.id}`, {completed:!value.completed}, 'PATCH');
+            value.completed = updated.completed; toggle.textContent = value.completed ? '✓' : '';
+            toggle.setAttribute('aria-label', value.completed ? 'Reabrir tarefa' : 'Concluir tarefa');
+            toggle.setAttribute('aria-pressed', String(value.completed));
+            item.classList.toggle('completed', value.completed);
+            await refreshTodos();
+          } catch (error) { showResult({ok:false, message:error.message}); } finally { toggle.disabled = false; }
+        });
+        item.classList.toggle('completed', value.completed); item.append(toggle, element('span', label));
       } else item.textContent = label;
       if (data.item_style === 'commands' && !label.startsWith('Português:')) { item.classList.add('with-help'); item.append(helpButton(label)); }
       list.append(item);
@@ -272,10 +294,30 @@ function helpButton(command) {
 }
 
 let helpRequest = 0;
+let helpEntries = [];
+function filterHelp() {
+  const query = $('#help-search').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const body = $('#help-body'); body.replaceChildren();
+  helpEntries.filter(item => `${item.name} ${item.description} ${item.category}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query)).forEach(item => {
+    const button = element('button', '', 'help-index-item'); button.type = 'button';
+    button.append(element('strong', item.name), element('small', item.category), element('span', item.description));
+    button.addEventListener('click', () => openHelp(item.name)); body.append(button);
+  });
+  if (!body.childElementCount) body.append(element('p', 'Nenhum comando encontrado.'));
+}
+$('#help-search').addEventListener('input', filterHelp);
 async function openHelp(command) {
   const request = ++helpRequest;
   const pt = language === 'pt';
   const body = $('#help-body');
+  $('#help-search').value = '';
+  $('#help-title').textContent = command === 'help' ? 'Ajuda' : command;
+  $('#help-panel').classList.remove('hidden');
+  if (command === 'help') {
+    try { const index = await api(`/api/help-index?language=${language}`); if (request !== helpRequest) return; helpEntries = index.entries; filterHelp(); $('#help-search').focus(); }
+    catch (error) { body.replaceChildren(element('p', error.message)); }
+    return;
+  }
   try {
     const info = await api(`/api/command-help?command=${encodeURIComponent(command)}&language=${language}`);
     if (request !== helpRequest) return;
@@ -290,8 +332,6 @@ async function openHelp(command) {
     if (request !== helpRequest) return;
     body.replaceChildren(element('p', error.message));
   }
-  $('#help-title').textContent = command;
-  $('#help-panel').classList.remove('hidden');
   $('#help-close').focus();
 }
 function closeHelp() { helpRequest++; $('#help-panel').classList.add('hidden'); }
@@ -383,6 +423,7 @@ async function refreshConversationList() {
   try {
     const data = await api('/api/conversations');
     const box = $('#conversation-list'); box.replaceChildren();
+    $('#clear-conversations').disabled = !data.conversations.length;
     if (!data.conversations.length) { box.append(element('div', t('empty'), 'empty')); return; }
     data.conversations.forEach(item => {
       const row = element('div', '', 'conversation-entry');
@@ -469,6 +510,9 @@ async function ensureConversation() {
 }
 async function execute(command) {
   command = command.trim(); if (!command || isSending) return;
+  if (/^\/skills$/i.test(command)) { commandInput.value = ''; await openSkills(); return; }
+  if (/^\/help$/i.test(command)) { commandInput.value = ''; await openHelp('help'); return; }
+  if (/^\/edit$/i.test(command)) { commandInput.value = ''; await openEditExplorer(); return; }
   document.dispatchEvent(new Event('scar-center-command'));
   isSending = true;
   setMascot();
@@ -501,7 +545,7 @@ async function execute(command) {
       if (progressActive) progressTimer = setTimeout(pollProgress, 450);
     };
     progressTimer = setTimeout(pollProgress, 1400);
-    const response = await api('/api/command', {command, conversation_id: threadId, language, progress_id: progressId});
+    const response = await api('/api/command', {command, conversation_id: threadId, language, progress_id: progressId, mode:fnMode});
     loading.closest('.chat-row').remove();
     showResult(response);
     document.dispatchEvent(new Event('scar-context-changed'));
@@ -548,6 +592,11 @@ async function refresh() {
 }
 commandInput.addEventListener('focus', openConversation);
 $('#command-form').addEventListener('submit', event => { event.preventDefault(); historyIndex = -1; execute(commandInput.value); });
+const fnLabels = {auto:'FN Auto', low:'FN Low', medium:'FN Medium', high:'FN High'};
+if (!fnLabels[fnMode]) fnMode = 'auto';
+$('#fn-mode-button').textContent = fnLabels[fnMode];
+$('#fn-mode-button').addEventListener('click', () => { const menu = $('#fn-mode-menu'); menu.classList.toggle('hidden'); $('#fn-mode-button').setAttribute('aria-expanded', String(!menu.classList.contains('hidden'))); });
+document.querySelectorAll('[data-fn-mode]').forEach(button => button.addEventListener('click', () => { fnMode = button.dataset.fnMode; localStorage.setItem('scar-fn-mode', fnMode); $('#fn-mode-button').textContent = fnLabels[fnMode]; $('#fn-mode-menu').classList.add('hidden'); $('#fn-mode-button').setAttribute('aria-expanded', 'false'); }));
 document.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', () => { setCommand(button.dataset.command); execute(button.dataset.command); }));
 commandInput.addEventListener('keydown', event => {
   if (event.key === 'ArrowUp' && history.length) { event.preventDefault(); historyIndex = Math.min(historyIndex + 1, history.length - 1); commandInput.value = history[historyIndex]; }
@@ -555,6 +604,17 @@ commandInput.addEventListener('keydown', event => {
 });
 document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); commandInput.focus(); commandInput.select(); } });
 $('#new-conversation').addEventListener('click', () => newConversation().catch(error => showResult({ok:false,message:error.message})));
+$('#clear-conversations').addEventListener('click', async () => {
+  if (isSending || !window.confirm(t('clearHistoryConfirm'))) return;
+  const button = $('#clear-conversations'); button.disabled = true;
+  try {
+    await api('/api/conversations', undefined, 'DELETE');
+    currentConversationId = null; localStorage.removeItem('scar-current-conversation');
+    history = []; historyIndex = -1; commandInput.value = '';
+    $('.main').classList.remove('chat-open'); showWelcome();
+    await refreshConversationList(); await refresh();
+  } catch (error) { window.alert(t('clearHistoryError') + ' ' + error.message); button.disabled = false; }
+});
 $('#skills-open').addEventListener('click', openSkills);
 $('#todo-open').addEventListener('click', () => openTodos().catch(error => window.alert(error.message)));
 $('#todo-close').addEventListener('click', () => $('#todo-panel').classList.add('hidden'));
@@ -994,8 +1054,14 @@ $('#project-form').addEventListener('submit', async event => {
     } catch (err) { if (token===generation) $('#context-status').textContent=err.message; }
   };
   const resume=async id=>{
-    await api('/api/context/resume/'+encodeURIComponent(id),{},'POST');
+    const data = await api('/api/context/resume/'+encodeURIComponent(id),{},'POST');
     selected=id; await reload(); await refresh(); await hint();
+    if (data.summary) {
+      const focus = $('#context-focus');
+      const report = element('article', '', 'context-card');
+      report.append(element('h4', 'Definição'), element('p', data.summary.definition), element('h4', 'Por quê'), element('p', data.summary.why), element('h4', 'Para quê'), element('p', data.summary.purpose));
+      focus.prepend(report);
+    }
   };
   const open=()=>{selected=null;panel.classList.remove('hidden');$('#sidebar').classList.remove('open');$('#context-close').focus();reload();};
   $('#context-open').addEventListener('click',open); $('#context-hint').addEventListener('click',open);
@@ -1165,6 +1231,7 @@ $('#project-form').addEventListener('submit', async event => {
         }else if(kind==='timeline'){
           row.append(element('strong',item.kind+(item.project?' · '+item.project:'')),element('p',item.at+' · '+(item.detail||'')));
         }else if(kind==='help'){
+          row.classList.add('center-command-row');
           row.append(element('code',String(item)));if(!String(item).startsWith('Português:'))row.append(helpButton(String(item)));
         }else row.append(element('p',String(item)));
         body.append(row);

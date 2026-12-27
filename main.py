@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 
 from app.automations import AutomationStore
-from app.command_help import command_help
+from app.command_help import command_help, TOPICS, topic_for
 from app.config import DATA_DIR, Settings
 from app.conversations import Conversations
 from app.desktop import set_startup, startup_enabled, windows_available
@@ -33,6 +33,7 @@ from app.knowledge import Knowledge
 from app.context import ContextStore
 from app.developer import Servers
 from app.events import EventBus
+from app import file_edit
 from skills import catalog
 from skills.todo import TodoStore
 
@@ -272,6 +273,7 @@ class Command(BaseModel):
     conversation_id: str | None = None
     language: Literal["pt", "en"] = "pt"
     progress_id: str | None = Field(default=None, pattern=r"^[0-9a-f-]{36}$")
+    mode: Literal["auto", "low", "medium", "high"] = "auto"
 
 
 class Confirmation(BaseModel):
@@ -535,6 +537,13 @@ def system_snapshot(language: Literal["pt", "en"] = "pt"):
         request_language.reset(token)
 
 
+@app.get("/api/help-index")
+def help_index(language: Literal["pt", "en"] = "pt"):
+    entries = [{"name": item, "description": TOPICS.get(topic_for(item), ("Comando local", "", "Local command", ""))[0 if language == "pt" else 2], "category": "Comandos"} for item in HELP if not item.startswith("Português:")]
+    entries += [{"name": "/" + item["name"], "description": item["summary"], "category": "Skills"} for item in catalog(language)]
+    return {"entries": entries}
+
+
 @app.get("/api/command-help")
 def get_command_help(command: str, language: Literal["pt", "en"] = "pt"):
     token = request_language.set(language)
@@ -564,11 +573,50 @@ def get_conversation(thread_id: str):
     return {"id": thread_id, "messages": conversations.messages(thread_id)}
 
 
+@app.delete("/api/conversations")
+def clear_conversations():
+    deleted = conversations.clear()
+    with state.lock:
+        state.data["history"] = []
+        state.persist()
+    return {"ok": True, "deleted": deleted}
+
+
 @app.delete("/api/conversations/{thread_id}")
 def delete_conversation(thread_id: str):
     if not conversations.delete(thread_id):
         raise HTTPException(404, "Conversation not found")
     return {"ok": True}
+
+
+class EditPreview(BaseModel):
+    path: str = Field(max_length=2048)
+    content: str = Field(max_length=400_000)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@app.get("/api/edit/browse")
+def edit_browse(path: str = ""):
+    try:
+        return file_edit.browse(engine, path)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/edit/file")
+def edit_file(path: str):
+    try:
+        return file_edit.read(engine, path)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/edit/preview")
+def edit_preview(payload: EditPreview):
+    try:
+        return file_edit.preview(engine, payload.path, payload.content, payload.sha256)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @app.post("/api/command")
@@ -577,7 +625,8 @@ def command(payload: Command):
     if not conversations.exists(thread_id):
         raise HTTPException(404, "Conversation not found")
     conversations.add(thread_id, "user", payload.command)
-    output = engine.execute(payload.command, payload.language, payload.progress_id)
+    prior = tuple(conversations.messages(thread_id)[-7:-1])
+    output = engine.execute(payload.command, payload.language, payload.progress_id, payload.mode, prior)
     conversations.add(thread_id, "assistant", output)
     return {**output, "conversation_id": thread_id}
 

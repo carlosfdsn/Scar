@@ -62,6 +62,14 @@ class Conversations:
             db.execute("DELETE FROM conversations WHERE id=?", (thread_id,))
         return True
 
+    def clear(self) -> int:
+        """Remove every conversation and message in one SQLite transaction."""
+        with self._db() as db:
+            count = db.execute("SELECT COUNT(*) FROM conversations").fetchone()[0]
+            db.execute("DELETE FROM messages")
+            db.execute("DELETE FROM conversations")
+        return count
+
     def add(self, thread_id: str, role: str, content) -> None:
         if role not in {"user", "assistant"}:
             raise ValueError("Invalid message role")

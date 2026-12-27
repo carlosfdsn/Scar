@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=14">
+  <link rel="stylesheet" href="/static/style.css?v=17">
   <link rel="stylesheet" href="/static/wrapped.css?v=1">
   <link rel="stylesheet" href="/static/panels.css?v=1">
 </head>
@@ -38,7 +38,7 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="brand-mark"><img src="/static/sprites/scar-idle.png?v=1" alt="Rosto do Scar"></span><span>Scar</span></div>
       <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
-      <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
+      <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div><button id="clear-conversations" class="clear-conversations" type="button" data-i18n="clearHistory" disabled>Limpar histórico</button></div>
 
     </aside>
     <main class="main">
@@ -52,6 +52,7 @@
         <form id="command-form" class="command-bar">
           <span class="prompt-icon"><svg class="ico" aria-hidden="true"><use href="#i-prompt"/></svg></span>
           <input id="command" autocomplete="off" spellcheck="false" aria-label="Comando" placeholder="Tente ‘estado’ ou ‘descompactar recente’">
+          <div class="fn-control"><button id="fn-mode-button" type="button" aria-haspopup="true" aria-expanded="false">FN Auto</button><div id="fn-mode-menu" class="fn-mode-menu hidden" role="menu"><button type="button" data-fn-mode="auto">FN Auto</button><button type="button" data-fn-mode="low">FN Low (Baixo)</button><button type="button" data-fn-mode="medium">FN Medium (Médio)</button><button type="button" data-fn-mode="high">FN High (Alto)</button></div></div>
           <button type="submit" aria-label="Executar comando"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
         </form>
         <div class="hint"><span data-i18n="enter">ENTER PARA ENVIAR</span><span><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="historyHint">HISTÓRICO</span></span></div>
@@ -66,7 +67,7 @@
       <div class="center-layout">
         <nav class="app-menu-body" aria-label="Menu">
           <input id="center-search" type="search" placeholder="Pesquisar funções…" aria-label="Pesquisar funções">
-          <div class="app-menu-section"><h3 data-i18n="workspaceMenu">Organização</h3><div class="app-menu-grid"><button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button><button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button><button class="projects-open" type="button" id="knowledge-open"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="knowledgeMenu">Conhecimento</span></button><button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button><button class="projects-open" type="button" data-center-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="plansMenu">Planos</span></button></div></div><div class="app-menu-section"><h3 data-i18n="toolsMenu">Recursos</h3><div class="app-menu-grid"><button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label" data-i18n="automationMenu">Automações</span></button><button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button><button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="localSkillsMenu">Skills locais</span></button><button type="button" data-center-command="help"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-commands"/></svg></span><span data-i18n="helpLabel">Todos os comandos</span></button><button type="button" data-center-command="timeline"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="timelineMenu">Linha do tempo</span></button><button type="button" data-center-command="sys"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="statusLabel">Estado do sistema</span></button></div></div><div class="app-menu-section"><h3 data-i18n="preferences">Preferências</h3><div class="app-menu-grid"><button id="appearance-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span><span data-i18n="appearanceMenu">Aparência</span></button><button id="settings-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></span><span data-i18n="settings">Configurações</span></button><button id="privacy-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span data-i18n="privacyMenu">Privacidade</span></button><button id="about-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="aboutMenu">Sobre o Scar</span></button></div></div>
+          <div class="app-menu-section"><h3 data-i18n="workspaceMenu">Organização</h3><div class="app-menu-grid"><button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button><button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button><button class="projects-open" type="button" id="knowledge-open"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="knowledgeMenu">Conhecimento</span></button><button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button><button class="projects-open" type="button" data-center-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="plansMenu">Planos</span></button></div></div><div class="app-menu-section"><h3 data-i18n="toolsMenu">Recursos</h3><div class="app-menu-grid"><button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label" data-i18n="automationMenu">Automações</span></button><button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button><button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="localSkillsMenu">Skills locais</span></button><button id="edit-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span>Explorador de arquivos</span></button><button type="button" data-center-command="help"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-commands"/></svg></span><span data-i18n="helpLabel">Todos os comandos</span></button><button type="button" data-center-command="timeline"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="timelineMenu">Linha do tempo</span></button><button type="button" data-center-command="sys"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="statusLabel">Estado do sistema</span></button></div></div><div class="app-menu-section"><h3 data-i18n="preferences">Preferências</h3><div class="app-menu-grid"><button id="appearance-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span><span data-i18n="appearanceMenu">Aparência</span></button><button id="settings-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></span><span data-i18n="settings">Configurações</span></button><button id="privacy-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span data-i18n="privacyMenu">Privacidade</span></button><button id="about-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="aboutMenu">Sobre o Scar</span></button></div></div>
           <p id="center-no-results" class="hidden" data-i18n="noMenuResults">Nenhuma função encontrada.</p>
           <button id="context-hint" class="context-hint hidden" type="button"></button>
           <div class="app-menu-status"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span></div>
@@ -204,13 +205,34 @@
   <section id="help-panel" class="help-panel hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="help-window">
       <header><h2 id="help-title"></h2><button id="help-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <input id="help-search" type="search" placeholder="Buscar comandos e skills…" aria-label="Buscar comandos e skills">
       <div id="help-body"></div>
+    </div>
+  </section>
+  <section id="edit-panel" class="edit-panel hidden" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="edit-window">
+      <header class="edit-header"><div><small>ARQUIVOS LOCAIS</small><h2 id="edit-title">Explorador e editor</h2></div><button id="edit-close" type="button" aria-label="Fechar">×</button></header>
+      <div class="edit-layout">
+        <aside class="edit-browser">
+          <div id="edit-roots" class="edit-roots"></div>
+          <div class="edit-location"><button id="edit-up" type="button" aria-label="Pasta anterior">↑</button><span id="edit-path"></span></div>
+          <input id="edit-filter" type="search" placeholder="Filtrar arquivos nesta pasta" aria-label="Filtrar arquivos">
+          <div id="edit-files" class="edit-files"></div>
+        </aside>
+        <section class="edit-workspace">
+          <div class="edit-file-heading"><strong id="edit-file-name">Escolha um arquivo</strong><small id="edit-file-path"></small></div>
+          <textarea id="edit-content" spellcheck="false" aria-label="Conteúdo do arquivo" disabled></textarea>
+          <div class="edit-toolbar"><button id="edit-review" type="button" disabled>Revisar alterações</button><span id="edit-status" role="status">Selecione um arquivo de código ou texto.</span></div>
+          <div id="edit-preview" class="edit-preview hidden"><h3>Prévia das alterações</h3><pre id="edit-diff"></pre><div><button id="edit-apply" type="button">Confirmar e salvar</button><button id="edit-cancel-preview" type="button">Voltar à edição</button></div></div>
+        </section>
+      </div>
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
   <script src="/static/graph.js?v=1"></script>
   <script src="/static/wrapped.js?v=1"></script>
   <script src="/static/panels.js?v=1"></script>
-  <script src="/static/app.js?v=21"></script>
+  <script src="/static/app.js?v=24"></script>
+  <script src="/static/editor.js?v=1"></script>
 </body>
 </html>

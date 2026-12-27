@@ -27,7 +27,7 @@ def now() -> str:
 
 def web_key(query: str, language: str) -> str:
     # Bump the key when answer selection changes so older weak summaries are not reused.
-    return "v3:" + language + ":" + re.sub(r"\s+", " ", unicodedata.normalize("NFKC", query).casefold().strip())
+    return "v4:" + language + ":" + re.sub(r"\s+", " ", unicodedata.normalize("NFKC", query).casefold().strip())
 
 
 class MemoryStore:
@@ -59,7 +59,7 @@ class MemoryStore:
             db.close()
 
     def save(self, kind: str, key: str, title: str, content: str, sources: list[dict] | None = None, ttl_minutes: int | None = None, project_id: str | None = None) -> int:
-        if kind not in {"note", "web"}:
+        if kind not in {"note", "web", "learned"}:
             raise ValueError("Unsupported memory type")
         stamp = now()
         expires = (datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes)).isoformat(timespec="seconds") if ttl_minutes else None
@@ -100,8 +100,10 @@ class MemoryStore:
         if not tags:
             return
         key = web_key(query, language) + (":project:" + project_id if project_id else "")
-        fresh = any(word in terms(query) for word in {"hoje", "agora", "noticia", "acidente", "tempo", "clima", "latest", "today", "news"})
+        fresh = any(word in terms(query) for word in {"hoje", "agora", "noticia", "acidente", "tempo", "clima", "latest", "today", "news", "idade", "anos", "age"})
         self.save("web", key, query.strip()[:100], str(answer["message"]), answer["sources"], ttl_minutes=15 if fresh else 360, project_id=project_id)
+        if not fresh:
+            self.save("learned", key, query.strip()[:100], str(answer["message"]), answer["sources"], project_id=project_id)
 
     def search(self, query: str, limit: int = 20, project_id: str | None = None) -> list[dict]:
         tags = terms(query)
@@ -109,7 +111,7 @@ class MemoryStore:
             return []
         placeholders = ",".join("?" for _ in tags)
         with self._db() as db:
-            rows = db.execute(f"SELECT m.id,m.kind,m.title,m.content,m.sources,m.updated_at,COUNT(*) AS score FROM memory_terms t JOIN memories m ON m.id=t.memory_id WHERE t.term IN ({placeholders}) AND (? IS NULL OR m.project_id=?) GROUP BY m.id ORDER BY score DESC,m.updated_at DESC LIMIT ?", (*tags, project_id, project_id, limit)).fetchall()
+            rows = db.execute(f"SELECT m.id,m.kind,m.key,m.title,m.content,m.sources,m.updated_at,COUNT(*) AS score FROM memory_terms t JOIN memories m ON m.id=t.memory_id WHERE t.term IN ({placeholders}) AND (? IS NULL OR m.project_id=?) AND (m.expires_at IS NULL OR m.expires_at>?) GROUP BY m.id ORDER BY score DESC,m.updated_at DESC LIMIT ?", (*tags, project_id, project_id, now(), limit)).fetchall()
         return [{**dict(row), "sources": json.loads(row["sources"])} for row in rows]
 
     def context_notes(self, project_id: str, limit: int = 12) -> list[dict]:
@@ -121,7 +123,7 @@ class MemoryStore:
 
     def graph(self, limit: int | None = None) -> dict:
         with self._db() as db:
-            sql = "SELECT id,kind,title,content,sources,updated_at,project_id FROM memories ORDER BY updated_at DESC,id DESC"
+            sql = "SELECT id,kind,title,content,sources,updated_at,project_id FROM memories WHERE kind!='learned' ORDER BY updated_at DESC,id DESC"
             memories = db.execute(sql + (" LIMIT ?" if limit is not None else ""), (limit,) if limit is not None else ()).fetchall()
         # Graph links use subjects named in titles, not arbitrary words buried in bodies.
         tags_by_id: dict[int, list[str]] = {}

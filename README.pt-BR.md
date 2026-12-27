@@ -91,12 +91,22 @@ Para atualizar uma cópia já clonada, encerre o Scar, execute `git pull --ff-on
 
 ## Primeiros passos
 
-1. Abra a interface. A barra lateral contém apenas **Nova conversa** e conversas anteriores. Em uma janela estreita, use o botão de conversas no canto superior esquerdo para mostrar a barra. A central de controle com pesquisa, aberta pelo **Menu** no canto superior direito concentra Tarefas, Projetos, Contexto, Conhecimento, Planos, Skills, Automações, ferramentas, Configurações e os links do autor e do repositório.
+1. Abra a interface. A barra lateral contém **Nova conversa**, conversas anteriores e **Limpar histórico**. Em uma janela estreita, use o botão de conversas no canto superior esquerdo para mostrar a barra. A central de controle com pesquisa, aberta pelo **Menu** no canto superior direito concentra Tarefas, Projetos, Contexto, Conhecimento, Planos, Skills, Automações, ferramentas, Configurações e os links do autor e do repositório.
 2. Digite `ajuda` na caixa principal para listar os comandos. Clique em `?` ao lado de um comando para ver sua finalidade e exemplos. **Skills** mostra os recursos iniciados por `/`.
 3. Experimente `estado` para ver um resumo do computador ou `nota comprar leite` para salvar uma nota. `status` e `estado` são equivalentes.
 4. Para trabalhar com Git, cadastre e selecione uma pasta pelo botão **Projetos**. Os comandos Git não aparecem como uma lista de projetos: eles são digitados na mesma caixa principal depois da seleção.
 
-As respostas aparecem na conversa atual. **Nova conversa** começa outra conversa; a lista lateral recupera conversas salvas. É possível encadear comandos com `&&`, por exemplo `nota revisar código && notas`. Se uma etapa exigir confirmação ou falhar, a sequência para nesse ponto.
+As respostas aparecem na conversa atual. **Nova conversa** começa outra conversa; a lista lateral recupera conversas salvas. **Limpar histórico** apaga todas as conversas e mensagens após confirmação. É possível encadear comandos com `&&`, por exemplo `nota revisar código && notas`. Se uma etapa exigir confirmação ou falhar, a sequência para nesse ponto.
+
+## Pesquisa, conversa e edição local
+
+- `/skills` abre o painel de skills na interface web. `/help` abre a ajuda com busca por nome, descrição e categoria.
+- `/todo` mostra as tarefas sem IDs visíveis; o botão redondo ao lado de cada item conclui ou reabre a tarefa e salva a mudança no SQLite.
+- `/hotspots` pode analisar um projeto ativo ou uma pasta permitida. Sem projeto, oferece Documents, Downloads, Desktop e entrada de caminho completo. Use `/hotspots <pasta> | <dias>` para mudar o período.
+- `/resume` lê o README do projeto e apresenta Definição, Por quê e Para quê, além do contexto de tarefas, arquivos e notas.
+- `/web` responde perguntas de calendário pelo relógio local. Para conceitos e fatos, pesquisa fontes, apresenta respostas completas com links e mantém respostas verificadas na memória SQLite. Perguntas sobre parentesco exigem uma relação explícita na fonte; respostas antigas imprecisas não são reutilizadas.
+- O seletor FN ao lado de Enviar define Auto, Low, Medium ou High. Auto usa Low para conversa leve e amplia a pesquisa para perguntas mais complexas. Uma seleção manual permanece fixa até ser trocada.
+- `/edit` abre um explorador de arquivos na própria interface, com pastas permitidas, busca e seleção do arquivo. `/edit <arquivo>` abre diretamente um arquivo de texto UTF-8 do projeto ativo ou de pastas configuradas, incluindo `.gitignore`. Revise o diff, confirme para salvar e use `/edit undo` para restaurar o último backup. Backups ficam em `~/.scar/edit-backups/`.
 
 ## Projetos e Git
 

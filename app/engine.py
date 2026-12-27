@@ -12,6 +12,8 @@ from .memory import MemoryStore
 from .progress import report, track
 from .projects import ProjectStore
 from .context import CONTEXT_COMMANDS
+from .assistant_core import mode_setting, conversation_context, natural_answer
+from . import file_edit
 from skills import ROUTES, load_skills, route
 
 
@@ -79,6 +81,7 @@ class Engine:
         self.settings, self.state = settings, state
         self.memory = memory
         self.actions = Actions(settings, state)
+        self.actions.engine = self
         self.projects = ProjectStore()
         self.actions.projects = self.projects
         self.command_registry = {
@@ -86,12 +89,17 @@ class Engine:
             "ports":"ports", "ip":"ip", "organize downloads":"organize",
         }
 
-    def execute(self, command: str, language: str = "pt", progress_id: str | None = None) -> dict:
+    def execute(self, command: str, language: str = "pt", progress_id: str | None = None,
+                mode: str = "auto", context: tuple = ()) -> dict:
         token = request_language.set(language if language in {"pt", "en"} else "pt")
+        mode_token = mode_setting.set(mode if mode in {"auto", "low", "medium", "high"} else "auto")
+        context_token = conversation_context.set(context)
         try:
             with track(progress_id):
                 return self._execute(command)
         finally:
+            conversation_context.reset(context_token)
+            mode_setting.reset(mode_token)
             request_language.reset(token)
 
     def _execute(self, command: str) -> dict:
@@ -193,6 +201,15 @@ class Engine:
 
     def one(self, command: str) -> dict:
         if command.startswith("/"):
+            if command.casefold() == "/edit":
+                return result("Escolha um arquivo no explorador do Scar.", panel={"type": "edit_explorer"})
+            if command.casefold().startswith("/edit "):
+                target = command[6:].strip()
+                return file_edit.undo(self) if target == "undo" else result("Edite o arquivo e revise o diff antes de salvar.", editor=file_edit.read(self, target))
+            if command.casefold() == "/help":
+                return result("Ajuda", items=HELP, item_style="commands")
+            if command.casefold() == "/skills":
+                return result("Skills disponíveis", items=["/" + name for name in sorted(ROUTES)], panel={"type": "skills"})
             return route(command, self)
         lower = command.lower()
         a = self.actions
@@ -353,4 +370,7 @@ class Engine:
         if match: return a.web(match[1].lower(), match[2].strip())
         if lower.startswith("docs "): return a.docs(command[5:].strip())
         if lower.startswith("ping "): return a.ping(command[5:].strip())
+        answer = natural_answer(command, self)
+        if answer is not None:
+            return answer
         raise ValueError("Unknown command. Type help to see commands.")

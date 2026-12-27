@@ -192,7 +192,10 @@ class ContextStore:
         # Explicit resume selects the repository; it never opens a file or replays a command.
         item = self.projects.activate(target)
         self.record_project(item,"project.resumed")
-        return self.project_context(target)
+        data = self.project_context(target)
+        from .project_summary import summary
+        data["summary"] = summary(item["path"])
+        return data
 
     def dashboard(self, language="pt", project_id=None):
         registered, active = self._registry()

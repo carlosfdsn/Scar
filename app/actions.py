@@ -143,6 +143,9 @@ class Actions:
 
     def execute_confirmed(self, action: dict) -> dict:
         op = action["op"]
+        if op in {"edit_file", "undo_edit"}:
+            from . import file_edit
+            return file_edit.apply(self.engine, action) if op == "edit_file" else file_edit.apply_undo(self.engine, action)
         if op in {"dev_test","dev_server"}:
             from .developer import run_tests
             path = self.projects.active_path()

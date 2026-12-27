@@ -67,5 +67,7 @@ def resume(query, engine):
     items += [file["path"] for file in data["files"]]
     items += [note["title"] for note in data["notes"]]
     items += [f"plan show {plan['id']} · {plan['status']}" for plan in data["plans"]]
+    report = data["summary"]
+    explanation = (f"Definição: {report['definition']}\n\nPor quê: {report['why']}\n\nPara quê: {report['purpose']}")
     return result(("Projeto retomado: " if lang()=="pt" else "Project resumed: ")+data["project"]["name"],
-                  items=items, graph=data["graph"])
+                  items=items, output=explanation, graph=data["graph"])

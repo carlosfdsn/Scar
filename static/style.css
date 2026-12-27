@@ -268,3 +268,84 @@ footer{padding-top:10px;padding-bottom:12px}
 .topbar .active-project-controls{flex:1;max-width:75%;justify-content:flex-start;margin-left:0}
 .topbar .app-menu-trigger{flex:none}
 @media(max-width:600px){.app-menu-window>.todo-header,.knowledge-window>.todo-header{padding:12px 13px 0}.topbar .active-project-controls{max-width:calc(100% - 130px)}}
+
+/* Scar Control Center — one window, independently scrolling navigation and pages. */
+:root[data-accent=blue]{--accent:#3679bd}
+:root[data-accent=green]{--accent:#278b65}
+:root[data-accent=purple]{--accent:#8655bc}
+#app-menu-panel{padding:clamp(8px,3vw,32px);backdrop-filter:none}
+#app-menu-panel .app-menu-window{width:min(1180px,100%);height:min(780px,92dvh);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;border-radius:18px;box-shadow:0 18px 80px #0003}
+.center-header{height:66px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line)}
+.center-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.center-brand img{image-rendering:pixelated;width:32px;height:32px;object-fit:contain}
+.center-brand h2{margin:0;font-size:18px;font-weight:700}
+.center-header button,.center-page button:not([data-theme-choice]){background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+.center-header button{display:grid;place-items:center;padding:8px}
+.center-layout{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr);flex:1;overflow:hidden}
+#app-menu-panel .app-menu-body{padding:16px 12px;background:var(--panel2);border-right:1px solid var(--line);overflow:auto;min-height:0}
+#center-search{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px system-ui;outline:none}
+#center-search:focus{border-color:var(--accent)}
+#app-menu-panel .app-menu-section{padding:14px 0 10px;border-bottom:1px solid var(--line)}
+#app-menu-panel .app-menu-section h3{padding:0 9px;margin-bottom:6px;font-size:11px}
+#app-menu-panel .app-menu-grid{grid-template-columns:1fr;gap:2px}
+#app-menu-panel .app-menu-grid>button{border:1px solid transparent;border-radius:8px;background:transparent;padding:9px;min-height:35px;font-size:13px;font-weight:500}
+#app-menu-panel .app-menu-grid>button[aria-current=page]{background:var(--panel);border-color:var(--line);border-left:3px solid var(--accent);font-weight:700;padding-left:7px}
+#app-menu-panel .app-menu-grid>button:hover,#app-menu-panel .app-menu-grid>button:focus-visible{background:var(--panel);border-color:var(--accent)}
+#app-menu-panel [hidden],#app-menu-panel .hidden{display:none!important}
+.center-content{overflow:auto;min-width:0;min-height:0;padding:25px 28px;overscroll-behavior:contain}
+.center-page{max-width:850px;margin:0 auto;min-width:0;color:var(--text)}
+.center-page h2{font-size:25px;margin:0 0 20px;letter-spacing:-.6px}
+.center-page p{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.center-about{padding:22px 0 35px;border-bottom:1px solid var(--line)}
+.center-about img{width:76px;height:76px;object-fit:contain;image-rendering:pixelated}
+.center-about h2{font-size:36px;margin:12px 0 6px}
+.center-about p{margin:0}
+.center-page .app-menu-credits{font-size:13px;padding:22px 0;align-items:center}
+.center-page .app-menu-credits a{display:block;margin-top:5px}
+.center-page-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.center-page-head h2{margin:0}
+.center-data-row{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.center-data-row p{margin:5px 0}
+.center-data-row ul{font-size:13px;color:var(--muted);padding-left:22px}
+.center-data-row code{font-size:13px;margin-right:12px}
+.center-theme-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.center-theme-cards button{display:flex;flex-direction:column;gap:9px;text-align:left;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;cursor:pointer}
+.center-theme-cards button[aria-pressed=true]{border:2px solid var(--accent);padding:9px}
+.theme-preview{display:flex;gap:7px;width:100%;height:90px;padding:8px;border-radius:6px;background:#eee}
+.theme-preview i{width:30%;border-radius:4px;background:#d4d6d9}
+.theme-preview b{width:70%;border-radius:4px;background:#fff}
+.theme-preview.dark{background:#25282c}.theme-preview.dark i{background:#3b4147}.theme-preview.dark b{background:#33373c}
+.theme-preview.system{background:linear-gradient(90deg,#eee 50%,#25282c 50%)}.theme-preview.system b{background:#33373c}
+#center-appearance #theme{display:none}
+#app-menu-panel[data-compact=true] .app-menu-grid>button{min-height:28px;padding-top:5px;padding-bottom:5px}
+#app-menu-panel[data-compact=true] .app-menu-section{padding-top:8px;padding-bottom:6px}
+/* Embed existing views without duplicating forms, event handlers, or simulations. */
+#app-menu-panel .center-embedded{position:static;inset:auto;z-index:auto;display:block;padding:0;background:none;backdrop-filter:none;min-width:0}
+#app-menu-panel .center-embedded>div{width:100%;height:auto;max-height:none;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+#app-menu-panel .center-embedded .todo-header,#app-menu-panel .center-embedded .projects-header,#app-menu-panel .center-embedded .settings-header,#app-menu-panel .center-embedded .skills-header{margin:0 0 20px}
+#app-menu-panel .center-embedded .todo-layout,#app-menu-panel .center-embedded .projects-layout{grid-template-columns:minmax(210px,0.9fr) minmax(0,1.1fr);grid-template-rows:auto;gap:12px;align-items:start}
+#app-menu-panel .center-embedded .todo-form{max-height:none;overflow:visible}
+#app-menu-panel .center-embedded .todo-list-wrap,#app-menu-panel .center-embedded .project-list-wrap{min-height:200px;max-height:500px;overflow:auto}
+#app-menu-panel .center-embedded .skills-body{grid-template-columns:minmax(155px,0.8fr) minmax(0,1.2fr);grid-template-rows:auto;min-height:380px}
+#app-menu-panel .center-embedded .skills-list{max-height:460px;overflow:auto}
+#app-menu-panel .center-embedded .context-layout{padding:0;grid-template-columns:minmax(155px,1fr) minmax(0,2fr);gap:12px}
+#app-menu-panel .center-embedded #knowledge-graph{padding:0}
+#help-panel{z-index:80}
+@media(max-width:850px){
+  #app-menu-panel .center-layout{grid-template-columns:180px minmax(0,1fr)}
+  .center-content{padding:18px}
+  #app-menu-panel .center-embedded .todo-layout,#app-menu-panel .center-embedded .projects-layout,#app-menu-panel .center-embedded .context-layout,#app-menu-panel .center-embedded .skills-body{grid-template-columns:1fr;grid-template-rows:auto}
+}
+@media(max-width:600px){
+  #app-menu-panel .app-menu-window{height:96dvh;max-height:96dvh;border-radius:12px}
+  .center-header{height:52px;padding:0 12px}.center-brand h2{font-size:15px}
+  #app-menu-panel .center-layout{grid-template-columns:1fr;grid-template-rows:minmax(110px,32%) minmax(0,1fr)}
+  #app-menu-panel .app-menu-body{padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}
+  #app-menu-panel .app-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app-menu-panel .app-menu-grid>button{font-size:12px;padding:6px}
+  .center-content{padding:15px 12px}
+  .center-theme-cards{gap:6px}.theme-preview{height:55px;padding:4px}
+  .center-page h2{font-size:22px}
+}
+@media(prefers-reduced-motion:no-preference){#app-menu-panel:not(.hidden) .app-menu-window{animation:center-enter .17s ease-out}}
+@keyframes center-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}

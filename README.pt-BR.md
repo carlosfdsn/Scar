@@ -91,7 +91,7 @@ Para atualizar uma cópia já clonada, encerre o Scar, execute `git pull --ff-on
 
 ## Primeiros passos
 
-1. Abra a interface. A barra lateral contém apenas **Nova conversa** e conversas anteriores. Em uma janela estreita, use o botão de conversas no canto superior esquerdo para mostrar a barra. O **Menu** no canto superior direito concentra Tarefas, Projetos, Contexto, Conhecimento, Planos, Skills, Automações, ferramentas, Configurações e os links do autor e do repositório.
+1. Abra a interface. A barra lateral contém apenas **Nova conversa** e conversas anteriores. Em uma janela estreita, use o botão de conversas no canto superior esquerdo para mostrar a barra. A central de controle com pesquisa, aberta pelo **Menu** no canto superior direito concentra Tarefas, Projetos, Contexto, Conhecimento, Planos, Skills, Automações, ferramentas, Configurações e os links do autor e do repositório.
 2. Digite `ajuda` na caixa principal para listar os comandos. Clique em `?` ao lado de um comando para ver sua finalidade e exemplos. **Skills** mostra os recursos iniciados por `/`.
 3. Experimente `estado` para ver um resumo do computador ou `nota comprar leite` para salvar uma nota. `status` e `estado` são equivalentes.
 4. Para trabalhar com Git, cadastre e selecione uma pasta pelo botão **Projetos**. Os comandos Git não aparecem como uma lista de projetos: eles são digitados na mesma caixa principal depois da seleção.

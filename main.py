@@ -16,7 +16,7 @@ from app.command_help import command_help
 from app.config import DATA_DIR, Settings
 from app.conversations import Conversations
 from app.desktop import set_startup, startup_enabled, windows_available
-from app.engine import Engine
+from app.engine import Engine, HELP
 from app.indexer import FileIndex
 from app.locale import language as request_language
 from app.hotkey import parse_hotkey
@@ -194,6 +194,26 @@ def delete_extension(name: str):
         return {"ok": True}
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+@app.get("/api/center/plans")
+def center_plans():
+    return {"items": engine.planner.list()}
+
+
+@app.get("/api/center/timeline")
+def center_timeline():
+    return {"items": engine.timeline.recent(50)}
+
+
+@app.get("/api/center/commands")
+def center_commands():
+    return {"items": HELP}
+
+
+@app.get("/api/center/privacy")
+def center_privacy():
+    return engine.context.settings_view()
 
 
 @app.get("/api/knowledge")

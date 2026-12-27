@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=13">
+  <link rel="stylesheet" href="/static/style.css?v=14">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -60,28 +60,26 @@
   </div>
   <section id="app-menu-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="app-menu-title">
     <div class="app-menu-window">
-      <header class="todo-header"><h2 id="app-menu-title" data-i18n="appMenu">Menu</h2><button id="app-menu-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
-      <div class="app-menu-body">
-        <div class="app-menu-section"><h3 data-i18n="workspaceMenu">Área de trabalho</h3><div class="app-menu-grid">
-      <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
-      <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button>
-      <button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label" data-i18n="automationMenu">Automações</span></button>
-      <button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="localSkillsMenu">Skills locais</span></button>
-      <button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button>
-      <button class="projects-open" type="button" id="knowledge-open"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="knowledgeMenu">Conhecimento</span></button>
-      <button class="projects-open" type="button" data-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="plansMenu">Planos</span></button>
-      <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
-        </div><button id="context-hint" class="context-hint hidden" type="button"></button></div>
-        <div class="app-menu-section"><h3 data-i18n="toolsMenu">Ferramentas</h3><div class="app-menu-grid">
-          <button type="button" data-command="help"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-commands"/></svg></span><span data-i18n="helpLabel">Todos os comandos</span></button>
-          <button type="button" data-command="timeline"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="timelineMenu">Linha do tempo</span></button>
-          <button type="button" data-command="sys"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="statusLabel">Estado do sistema</span></button>
-        </div></div>
-        <div class="app-menu-section"><h3 data-i18n="settings">Configurações</h3><div class="app-menu-grid">
-          <button id="settings-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></span><span data-i18n="settings">Configurações</span></button>
-          <button id="theme" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="menu-theme-label" data-i18n="themeMenu">Alternar tema</span></button>
-        </div><div class="app-menu-status"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span></div></div>
-        <div class="app-menu-credits"><div><strong>Scar</strong><span data-i18n="createdBy">Criado por</span> <a href="https://github.com/carlosfdsn" target="_blank" rel="noopener noreferrer">Carlos Santos · @carlosfdsn</a></div><a href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer" data-i18n="repositoryMenu">Repositório GitHub ↗</a></div>
+      <header class="center-header"><div class="center-brand"><img src="/static/sprites/scar-idle.png?v=1" alt=""><h2 id="app-menu-title" data-i18n="centerTitle">Central de controle</h2></div><button id="app-menu-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="center-layout">
+        <nav class="app-menu-body" aria-label="Menu">
+          <input id="center-search" type="search" placeholder="Pesquisar funções…" aria-label="Pesquisar funções">
+          <div class="app-menu-section"><h3 data-i18n="workspaceMenu">Organização</h3><div class="app-menu-grid"><button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button><button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button><button class="projects-open" type="button" id="knowledge-open"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="knowledgeMenu">Conhecimento</span></button><button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button><button class="projects-open" type="button" data-center-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="plansMenu">Planos</span></button></div></div><div class="app-menu-section"><h3 data-i18n="toolsMenu">Recursos</h3><div class="app-menu-grid"><button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label" data-i18n="automationMenu">Automações</span></button><button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button><button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="localSkillsMenu">Skills locais</span></button><button type="button" data-center-command="help"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-commands"/></svg></span><span data-i18n="helpLabel">Todos os comandos</span></button><button type="button" data-center-command="timeline"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="timelineMenu">Linha do tempo</span></button><button type="button" data-center-command="sys"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span data-i18n="statusLabel">Estado do sistema</span></button></div></div><div class="app-menu-section"><h3 data-i18n="preferences">Preferências</h3><div class="app-menu-grid"><button id="appearance-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span><span data-i18n="appearanceMenu">Aparência</span></button><button id="settings-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></span><span data-i18n="settings">Configurações</span></button><button id="privacy-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span data-i18n="privacyMenu">Privacidade</span></button><button id="about-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="aboutMenu">Sobre o Scar</span></button></div></div>
+          <p id="center-no-results" class="hidden" data-i18n="noMenuResults">Nenhuma função encontrada.</p>
+          <button id="context-hint" class="context-hint hidden" type="button"></button>
+          <div class="app-menu-status"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span></div>
+        </nav>
+        <div id="center-content" class="center-content">
+          <section id="center-home" class="center-page">
+            <div class="center-about"><img src="/static/sprites/scar-idle.png?v=1" alt=""><h2>Scar</h2><p data-i18n="centerWelcome">Gerencie seu trabalho e personalize seu assistente.</p></div>
+            <div class="app-menu-credits"><div><strong data-i18n="createdBy">Criado por</strong><a href="https://github.com/carlosfdsn" target="_blank" rel="noopener noreferrer">Carlos Santos · @carlosfdsn</a></div><a href="https://github.com/carlosfdsn/Scar" target="_blank" rel="noopener noreferrer" data-i18n="repositoryMenu">Repositório GitHub ↗</a></div>
+          </section>
+          <section id="center-data" class="center-page hidden"><header class="center-page-head"><h2 id="center-data-title"></h2><button id="center-data-refresh" type="button" data-i18n="refreshGraph">Atualizar</button></header><div id="center-data-body" aria-live="polite"></div></section>
+<section id="center-appearance" class="center-page hidden"><h2 data-i18n="appearanceMenu">Aparência</h2>
+  <div class="center-theme-cards"><button type="button" data-theme-choice="light"><span class="theme-preview light"><i></i><b></b></span><span data-i18n="lightTheme">Claro</span></button><button type="button" data-theme-choice="dark"><span class="theme-preview dark"><i></i><b></b></span><span data-i18n="darkTheme">Escuro</span></button><button type="button" data-theme-choice="system"><span class="theme-preview system"><i></i><b></b></span><span data-i18n="systemTheme">Sistema</span></button></div>
+  <label class="setting-row center-theme-select"><span data-i18n="themeSetting">Tema</span><select id="theme-preference"><option value="system" data-i18n="systemTheme">Sistema</option><option value="light" data-i18n="lightTheme">Claro</option><option value="dark" data-i18n="darkTheme">Escuro</option></select></label><label class="setting-row"><span data-i18n="glowSetting">Brilho ao mover o mouse</span><input id="setting-glow" type="checkbox" checked></label><label class="setting-row"><span data-i18n="motionSetting">Animações da interface</span><input id="setting-motion" type="checkbox" checked></label><button id="theme" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="menu-theme-label" data-i18n="themeMenu">Alternar tema</span></button><label class="setting-row"><span data-i18n="accentMenu">Cor de destaque</span><select id="center-accent"><option value="red" data-i18n="accentRed">Vermelho</option><option value="blue" data-i18n="accentBlue">Azul</option><option value="green" data-i18n="accentGreen">Verde</option><option value="purple" data-i18n="accentPurple">Roxo</option></select></label><label class="setting-row"><span data-i18n="compactMenu">Menu compacto</span><input id="center-compact" type="checkbox"></label></section>
+          <section id="center-privacy" class="center-page hidden"><h2 data-i18n="privacyMenu">Privacidade</h2><p data-i18n="privacyInfo">Controle a memória contextual local. A auditoria independente, tarefas e notas são preservadas.</p><label class="setting-row"><span data-i18n="recordContext">Registrar contexto</span><input id="center-context-enabled" type="checkbox" disabled></label><div class="setting-row"><span data-i18n="clearContext">Limpar histórico contextual</span><button id="center-context-clear" type="button" disabled data-i18n="clearContextAction">Limpar</button></div><p id="center-privacy-status" role="status"></p></section>
+        </div>
       </div>
     </div>
   </section>
@@ -190,10 +188,10 @@
       <header class="settings-header"><div><small data-i18n="preferences">PREFERÊNCIAS</small><h2 id="settings-title" data-i18n="settings">Configurações</h2></div><button id="settings-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
       <div class="settings-fields">
         <label class="setting-row"><span data-i18n="languageSetting">Idioma</span><select id="language" aria-label="Idioma"><option value="pt">Português</option><option value="en">English</option></select></label>
-        <label class="setting-row"><span data-i18n="themeSetting">Tema</span><select id="theme-preference"><option value="system" data-i18n="systemTheme">Sistema</option><option value="light" data-i18n="lightTheme">Claro</option><option value="dark" data-i18n="darkTheme">Escuro</option></select></label>
+
         <label class="setting-row"><span data-i18n="progressSetting">Mostrar etapas do comando</span><input id="setting-progress" type="checkbox" checked></label>
-        <label class="setting-row"><span data-i18n="glowSetting">Brilho ao mover o mouse</span><input id="setting-glow" type="checkbox" checked></label>
-        <label class="setting-row"><span data-i18n="motionSetting">Animações da interface</span><input id="setting-motion" type="checkbox" checked></label>
+
+
         <label class="setting-row"><span data-i18n="pauseAlerts">Pausar avisos</span><input id="setting-alerts-paused" type="checkbox" disabled></label>
         <label class="setting-row"><span data-i18n="startWithWindows">Iniciar com o Windows</span><input id="setting-startup" type="checkbox" disabled></label>
         <div class="setting-row"><label for="setting-hotkey" data-i18n="quickbarHotkey">Atalho da barra rápida</label><span class="hotkey-edit"><input id="setting-hotkey" type="text" value="Ctrl+Alt+S" maxlength="40" autocomplete="off" disabled><button id="save-hotkey" type="button" data-i18n="saveHotkey" disabled>Salvar</button></span></div>
@@ -209,6 +207,6 @@
   </section>
   <script src="/static/vendor/d3.min.js"></script>
   <script src="/static/graph.js?v=1"></script>
-  <script src="/static/app.js?v=18"></script>
+  <script src="/static/app.js?v=19"></script>
 </body>
 </html>

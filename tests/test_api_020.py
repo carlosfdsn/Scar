@@ -70,6 +70,10 @@ def test_020_api_smoke(tmp_path,monkeypatch):
     assert response["ok"],response
     assert list((tmp_path/"backups").glob("*.zip"))
     assert client.post("/api/command",json={"command":"timeline"}).json()["items"]
+    assert client.get("/api/center/plans").json()["items"][0]["id"]==identifier
+    assert client.get("/api/center/timeline").json()["items"]
+    assert "plans" in client.get("/api/center/commands").json()["items"]
+    assert isinstance(client.get("/api/center/privacy").json()["enabled"],bool)
     assert client.get("/api/context").status_code==200
     assert client.get("/api/knowledge").status_code==200
     assert client.get("/",headers={"Host":"example.com"}).status_code==403

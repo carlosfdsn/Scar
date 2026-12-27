@@ -24,7 +24,7 @@ def chrome_path():
 
 @pytest.mark.skipif(chrome_path() is None,reason="Installed Windows Chrome required for visual smoke test")
 def test_context_panel_in_browser(tmp_path):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright, expect
 
     root=tmp_path.resolve()
     work=root/"projects";work.mkdir()
@@ -71,7 +71,33 @@ def test_context_panel_in_browser(tmp_path):
                 page.locator("#app-menu-open").click()
                 assert page.locator('#app-menu-panel a[href="https://github.com/carlosfdsn"]').is_visible()
                 assert page.locator('#app-menu-panel a[href="https://github.com/carlosfdsn/Scar"]').is_visible()
+                page.locator("#center-search").fill("conhecimento")
+                assert page.locator("#knowledge-open").is_visible()
+                assert page.locator("#todo-open").is_hidden()
+                page.locator("#center-search").fill("")
+                page.locator("#appearance-open").click()
+                page.locator('[data-theme-choice="dark"]').click()
+                assert page.locator("html").get_attribute("data-theme")=="dark"
+                page.locator("#center-accent").select_option("blue")
+                assert page.locator("html").get_attribute("data-accent")=="blue"
+                page.locator("#center-compact").check()
+                assert page.locator("#app-menu-panel").get_attribute("data-compact")=="true"
+                page.locator("#center-compact").uncheck()
+                page.locator("#privacy-open").click()
+                page.locator("#center-context-enabled").wait_for()
+                page.locator("#center-context-enabled").uncheck()
+                expect(page.locator("#center-privacy-status")).to_have_text("Registro pausado.")
+                page.locator("#center-context-enabled").check()
+                expect(page.locator("#center-privacy-status")).to_have_text("Registro ativo.")
+                page.locator('[data-center-command="plans"]').click()
+                page.locator("#center-data-body").get_by_text("Nenhum registro.").wait_for()
+                page.locator('[data-center-command="help"]').click()
+                page.locator("#center-data-body").get_by_text("unzip recent",exact=True).wait_for()
+                page.locator("#todo-open").click()
+                page.locator("#todo-list").get_by_text("Review main.py").wait_for()
+                assert page.locator("#app-menu-panel #todo-panel").is_visible()
                 page.locator("#knowledge-open").click()
+                assert page.locator("#app-menu-panel #knowledge-panel").is_visible()
                 graph=page.locator("#knowledge-graph")
                 graph.locator("canvas").wait_for()
                 graph.locator(".graph-search").fill("Example")
@@ -83,7 +109,8 @@ def test_context_panel_in_browser(tmp_path):
                 pause.click()
                 assert graph.get_by_role("button",name="Ativar física").get_attribute("aria-pressed")=="true"
                 page.locator("#knowledge-close").click()
-                page.locator("#app-menu-open").click()
+                assert page.locator("#knowledge-graph canvas").count()==0
+                assert page.locator("#app-menu-panel").is_visible()
                 page.locator("#context-open").click()
                 page.locator("#context-focus").get_by_text("Review main.py").wait_for()
                 page.locator("#context-focus").get_by_text("main.py needs tests").first.wait_for()
@@ -96,6 +123,7 @@ def test_context_panel_in_browser(tmp_path):
                 page.locator("#context-graph canvas").wait_for()
                 page.locator("#context-close").click()
                 assert page.locator("#context-panel").is_hidden()
+                page.locator("#app-menu-close").click()
                 page.set_viewport_size({"width":390,"height":844})
                 page.locator("#app-menu-open").click()
                 assert page.locator("#app-menu-panel").is_visible()

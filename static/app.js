@@ -28,9 +28,11 @@ const projectCopy = {
   en: {projects:'Projects',projectsEyebrow:'LOCAL REPOSITORIES',projectName:'Name',projectPath:'Path',saveProject:'Save project',selectProject:'Select',editProject:'Edit',deleteProject:'Remove',activeProject:'Active',leaveProject:'Leave',leaveProjectTitle:'Deactivate project',validRepo:'Valid Git',invalidRepo:'Invalid Git',noProjects:'No projects registered.',noActiveProject:'No active project',deleteProjectConfirm:'Remove this project from the list?',projectLoadError:'Could not load projects.'}
 };
 const menuCopy = {
-  pt:{appMenu:'Menu',workspaceMenu:'Área de trabalho',knowledgeMenu:'Conhecimento',plansMenu:'Planos',localSkillsMenu:'Skills locais',automationMenu:'Automações',toolsMenu:'Ferramentas',timelineMenu:'Linha do tempo',themeMenu:'Alternar tema',createdBy:'Criado por',repositoryMenu:'Repositório GitHub ↗',refreshGraph:'Atualizar'},
+  pt:{appMenu:'Menu',workspaceMenu:'Organização',knowledgeMenu:'Conhecimento',plansMenu:'Planos',localSkillsMenu:'Skills locais',automationMenu:'Automações',toolsMenu:'Recursos',timelineMenu:'Linha do tempo',themeMenu:'Alternar tema',createdBy:'Criado por',repositoryMenu:'Repositório GitHub ↗',refreshGraph:'Atualizar'},
   en:{appMenu:'Menu',workspaceMenu:'Workspace',knowledgeMenu:'Knowledge',plansMenu:'Plans',localSkillsMenu:'Local skills',automationMenu:'Automations',toolsMenu:'Tools',timelineMenu:'Timeline',themeMenu:'Toggle theme',createdBy:'Created by',repositoryMenu:'GitHub repository ↗',refreshGraph:'Refresh'}
 };
+Object.assign(menuCopy.pt,{centerTitle:'Central de controle',appearanceMenu:'Aparência',privacyMenu:'Privacidade',aboutMenu:'Sobre o Scar',noMenuResults:'Nenhuma função encontrada.',centerWelcome:'Gerencie seu trabalho e personalize seu assistente.',privacyInfo:'Controle a memória contextual local. A auditoria independente, tarefas e notas são preservadas.',recordContext:'Registrar contexto',clearContext:'Limpar histórico contextual',clearContextAction:'Limpar',accentMenu:'Cor de destaque',accentRed:'Vermelho',accentBlue:'Azul',accentGreen:'Verde',accentPurple:'Roxo',compactMenu:'Menu compacto'});
+Object.assign(menuCopy.en,{centerTitle:'Control center',appearanceMenu:'Appearance',privacyMenu:'Privacy',aboutMenu:'About Scar',noMenuResults:'No matching features.',centerWelcome:'Manage your work and customize your assistant.',privacyInfo:'Control local contextual memory. The independent audit, tasks and notes are preserved.',recordContext:'Record context',clearContext:'Clear contextual history',clearContextAction:'Clear',accentMenu:'Accent color',accentRed:'Red',accentBlue:'Blue',accentGreen:'Green',accentPurple:'Purple',compactMenu:'Compact menu'});
 const t = key => copy[language][key] ?? settingsCopy[language][key] ?? projectCopy[language][key] ?? menuCopy[language][key] ?? key;
 
 function setLanguage(value) {
@@ -465,6 +467,7 @@ async function ensureConversation() {
 }
 async function execute(command) {
   command = command.trim(); if (!command || isSending) return;
+  document.dispatchEvent(new Event('scar-center-command'));
   isSending = true;
   setMascot();
   openConversation();
@@ -1020,59 +1023,166 @@ $('#project-form').addEventListener('submit', async event => {
   $('#language').addEventListener('change',()=>{localize();hint();if(!panel.classList.contains('hidden'))reload();});
 })();
 
-// Central navigation, separate from the conversation sidebar.
+// Central control: the original feature panels become pages, retaining their handlers.
 (() => {
-  const menu=$('#app-menu-panel'),trigger=$('#app-menu-open'),knowledge=$('#knowledge-panel');
-  let revision=0,dispose=null;
+  const menu=$('#app-menu-panel'),trigger=$('#app-menu-open'),content=$('#center-content'),knowledge=$('#knowledge-panel');
+  const nav=$('.app-menu-body'),search=$('#center-search');
   const tr=(pt,en)=>language==='pt'?pt:en;
-  function closeMenu(focus=true){
-    menu.classList.add('hidden');trigger.setAttribute('aria-expanded','false');
-    if(focus)trigger.focus();
+  const routes={'todo-open':'todo','projects-open':'projects','knowledge-open':'knowledge','context-open':'context','context-hint':'context','automation-open':'automation','skills-open':'skills','extensions-open':'extensions','settings-open':'settings'};
+  const panels=Object.values(routes).filter((v,i,a)=>a.indexOf(v)===i).map(name=>$('#'+name+'-panel'));
+  for(const panel of panels){
+    panel.setAttribute('role','region');panel.removeAttribute('aria-modal');panel.classList.add('center-embedded');content.append(panel);
+  }
+  const pages=[...content.querySelectorAll(':scope > .center-page'),...panels];
+  let current=null,revision=0,dispose=null,activeData=null,closingPage=false;
+  const navButtons=[...nav.querySelectorAll('.app-menu-grid>button')];
+  function closeKnowledge(){
+    revision++;if(dispose)dispose();dispose=null;
+    $('#knowledge-graph').replaceChildren();knowledge.classList.add('hidden');
+  }
+  function deactivate(){
+    revision++;
+    const previous=current;current=null;activeData=null;
+    closingPage=true;
+    try{
+      if(previous===knowledge)closeKnowledge();
+      else if(previous===$('#context-panel'))$('#context-close').click();
+      else if(previous)previous.classList.add('hidden');
+    }finally{closingPage=false;}
+  }
+  function select(page,button){
+    if(current!==page)deactivate();
+    for(const p of pages)if(p!==page)p.classList.add('hidden');
+    current=page;page.classList.remove('hidden');
+    navButtons.forEach(b=>{if(b===button)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    content.scrollTop=0;
+  }
+  function home(){select($('#center-home'),$('#about-open'));}
+  function closeMenu(){
+    deactivate();menu.classList.add('hidden');trigger.setAttribute('aria-expanded','false');trigger.focus();
+  }
+  function normalize(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+  function filter(){
+    const query=normalize(search.value.trim());
+    navButtons.forEach(button=>button.hidden=!normalize(button.textContent).includes(query));
+    nav.querySelectorAll('.app-menu-section').forEach(group=>group.hidden=![...group.querySelectorAll('.app-menu-grid>button')].some(b=>!b.hidden));
+    $('#center-no-results').classList.toggle('hidden',navButtons.some(b=>!b.hidden));
   }
   function openMenu(){
     $('#sidebar').classList.remove('open');
-    menu.classList.remove('hidden');trigger.setAttribute('aria-expanded','true');$('#app-menu-close').focus();
+    menu.classList.remove('hidden');trigger.setAttribute('aria-expanded','true');
+    search.value='';filter();home();$('#app-menu-close').focus();
   }
   trigger.addEventListener('click',openMenu);
-  $('#app-menu-close').addEventListener('click',()=>closeMenu());
+  $('#app-menu-close').addEventListener('click',closeMenu);
   menu.addEventListener('click',e=>{if(e.target===menu)closeMenu();});
-  // Close before existing button listeners open their own dialogs or execute commands.
-  menu.addEventListener('click',e=>{
-    const button=e.target.closest('button');
-    if(button&&button.id!=='theme'&&button.id!=='app-menu-close')closeMenu(false);
+  search.addEventListener('input',filter);
+  search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();navButtons.find(b=>!b.hidden)?.click();}});
+  // Existing button handlers load their original views after this capture handler selects the page.
+  nav.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(routes[b.id]){
+      const page=$('#'+routes[b.id]+'-panel');
+      select(page,b.id==='context-hint'?$('#context-open'):b);
+      return;
+    }
+    if(b.id==='about-open')home();
+    if(b.id==='appearance-open'){select($('#center-appearance'),b);syncAppearance();}
+    if(b.id==='privacy-open'){select($('#center-privacy'),b);refreshPrivacy();}
+    if(b.dataset.centerCommand){select($('#center-data'),b);activeData=b.dataset.centerCommand;refreshData();}
   },true);
-  function closeKnowledge(){
-    revision++;if(dispose)dispose();dispose=null;
-    $('#knowledge-graph').replaceChildren();knowledge.classList.add('hidden');trigger.focus();
-  }
+  // A close within a feature returns to the overview, rather than stacking dialogs.
+  content.addEventListener('click',e=>{
+    if(!closingPage&&e.target.closest('.center-embedded button[id$="-close"]'))home();
+  });
+  document.addEventListener('scar-center-command',()=>{if(!menu.classList.contains('hidden'))closeMenu();});
   async function refreshKnowledge(){
-    const current=++revision,status=$('#knowledge-status'),target=$('#knowledge-graph');
+    const token=++revision,status=$('#knowledge-status'),target=$('#knowledge-graph');
     if(dispose)dispose();dispose=null;target.replaceChildren();
-    status.textContent=tr('Carregando grafo…','Loading graph…');
-    $('#knowledge-refresh').disabled=true;
+    status.textContent=tr('Carregando grafo…','Loading graph…');$('#knowledge-refresh').disabled=true;
     try{
       const graph=await api('/api/knowledge');
-      if(current!==revision||knowledge.classList.contains('hidden'))return;
-      status.textContent='';
-      dispose=renderGraph(target,{graph},{large:true});
-    }catch(error){if(current===revision)status.textContent=error.message;}
-    finally{if(current===revision)$('#knowledge-refresh').disabled=false;}
+      if(token!==revision||current!==knowledge)return;
+      status.textContent='';dispose=renderGraph(target,{graph},{large:true});
+    }catch(error){if(token===revision)status.textContent=error.message;}
+    finally{if(token===revision)$('#knowledge-refresh').disabled=false;}
   }
-  $('#knowledge-open').addEventListener('click',()=>{knowledge.classList.remove('hidden');$('#knowledge-close').focus();refreshKnowledge();});
+  $('#knowledge-open').addEventListener('click',refreshKnowledge);
   $('#knowledge-close').addEventListener('click',closeKnowledge);
   $('#knowledge-refresh').addEventListener('click',refreshKnowledge);
-  knowledge.addEventListener('click',e=>{if(e.target===knowledge)closeKnowledge();});
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){
-      if(!knowledge.classList.contains('hidden'))closeKnowledge();
-      else if(!menu.classList.contains('hidden'))closeMenu();
-      else if($('#sidebar').classList.contains('open'))$('#sidebar').classList.remove('open');
-    }
-    if(e.key==='Tab'&&!menu.classList.contains('hidden')){
-      const targets=[...menu.querySelectorAll('button:not([disabled]),a[href]')].filter(el=>el.getClientRects().length);
-      const first=targets[0],last=targets[targets.length-1];
-      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
-      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
-    }
+  // Appearance settings reuse the same persisted theme, glow and motion controls.
+  const accent=$('#center-accent'),compact=$('#center-compact');
+  const accents=['red','blue','green','purple'];
+  function syncAppearance(){
+    const theme=$('#theme-preference').value;
+    document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===theme)));
+  }
+  const savedAccent=localStorage.getItem('scar-accent');
+  accent.value=accents.includes(savedAccent)?savedAccent:'red';
+  document.documentElement.dataset.accent=accent.value;
+  compact.checked=localStorage.getItem('scar-compact-menu')==='true';
+  menu.dataset.compact=String(compact.checked);
+  accent.addEventListener('change',()=>{document.documentElement.dataset.accent=accent.value;localStorage.setItem('scar-accent',accent.value);document.dispatchEvent(new Event('scar-theme-changed'));});
+  compact.addEventListener('change',()=>{menu.dataset.compact=String(compact.checked);localStorage.setItem('scar-compact-menu',String(compact.checked));});
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.themeChoice)));
+  document.addEventListener('scar-theme-changed',syncAppearance);
+  syncAppearance();
+  async function refreshPrivacy(){
+    const token=++revision,input=$('#center-context-enabled'),clear=$('#center-context-clear'),status=$('#center-privacy-status');
+    input.disabled=clear.disabled=true;status.textContent=tr('Carregando…','Loading…');
+    try{const data=await api('/api/center/privacy');if(token!==revision)return;input.checked=data.enabled;input.disabled=clear.disabled=false;status.textContent=data.enabled?tr('Registro ativo.','Recording enabled.'):tr('Registro pausado.','Recording paused.');}
+    catch(err){if(token===revision)status.textContent=err.message;}
+  }
+  async function changePrivacy(clear=false){
+    const input=$('#center-context-enabled'),button=$('#center-context-clear'),status=$('#center-privacy-status');
+    if(clear&&!confirm(tr('Limpar o histórico usado pelo Contexto? Tarefas, notas e auditoria serão preservadas.','Clear contextual history? Tasks, notes and audit remain.')))return;
+    const token=++revision;input.disabled=button.disabled=true;
+    try{await api('/api/context',clear?undefined:{enabled:input.checked},clear?'DELETE':'PATCH');document.dispatchEvent(new Event('scar-context-changed'));if(token===revision)await refreshPrivacy();}
+    catch(err){if(token===revision){status.textContent=err.message;if(!clear)input.checked=!input.checked;input.disabled=button.disabled=false;}}
+  }
+  $('#center-context-enabled').addEventListener('change',()=>changePrivacy());
+  $('#center-context-clear').addEventListener('click',()=>changePrivacy(true));
+  async function refreshData(){
+    const kind=activeData;if(!kind)return;
+    const token=++revision,body=$('#center-data-body'),title=$('#center-data-title');
+    const labels={plans:t('plansMenu'),timeline:t('timelineMenu'),help:t('helpLabel'),sys:t('statusLabel')};
+    title.textContent=labels[kind];body.replaceChildren(element('p',tr('Carregando…','Loading…')));
+    const endpoints={plans:'/api/center/plans',timeline:'/api/center/timeline',help:'/api/center/commands',sys:'/api/system?language='+language};
+    try{
+      const data=await api(endpoints[kind]);if(token!==revision||current!==$('#center-data'))return;
+      body.replaceChildren();
+      if(kind==='sys')body.append(element('h3',data.message||''));
+      const values=data.items||[];
+      if(!values.length)body.append(element('p',tr('Nenhum registro.','No records.')));
+      for(const item of values){
+        const row=element('div','','center-data-row');
+        if(kind==='plans'){
+          row.append(element('strong','#'+item.id+' · '+item.goal),element('p',item.status+' · '+item.cursor+'/'+item.steps.length));
+          const list=element('ul');item.steps.forEach(step=>list.append(element('li',typeof step==='string'?step:JSON.stringify(step))));row.append(list);
+          const b=element('button',tr('Revisar no chat','Review in chat'));b.type='button';b.addEventListener('click',()=>execute('plan show '+item.id));row.append(b);
+        }else if(kind==='timeline'){
+          row.append(element('strong',item.kind+(item.project?' · '+item.project:'')),element('p',item.at+' · '+(item.detail||'')));
+        }else if(kind==='help'){
+          row.append(element('code',String(item)));if(!String(item).startsWith('Português:'))row.append(helpButton(String(item)));
+        }else row.append(element('p',String(item)));
+        body.append(row);
+      }
+    }catch(err){if(token===revision)body.replaceChildren(element('p',err.message));}
+  }
+  $('#center-data-refresh').addEventListener('click',refreshData);
+  $('#language').addEventListener('change',()=>{
+    search.placeholder=tr('Pesquisar funções…','Search features…');search.setAttribute('aria-label',search.placeholder);filter();
   });
+  search.placeholder=tr('Pesquisar funções…','Search features…');search.setAttribute('aria-label',search.placeholder);
+  // Escape is handled before legacy panel listeners so active graphs are disposed exactly once.
+  document.addEventListener('keydown',e=>{
+    if(menu.classList.contains('hidden')||!$('#help-panel').classList.contains('hidden'))return;
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeMenu();}
+    else if(e.key==='Tab'){
+      const targets=[...menu.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')].filter(el=>el.getClientRects().length);
+      if(!targets.length)return;
+      if(e.shiftKey&&document.activeElement===targets[0]){e.preventDefault();targets.at(-1).focus();}
+      else if(!e.shiftKey&&document.activeElement===targets.at(-1)){e.preventDefault();targets[0].focus();}
+    }
+  },true);
 })();

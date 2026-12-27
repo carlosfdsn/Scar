@@ -84,7 +84,7 @@ To update a clone, exit Scar, run `git pull --ff-only origin main` and `uv sync`
 
 ## First steps
 
-1. Open Scar. The sidebar contains only **New conversation** and saved conversations. On narrow screens, use the top-left conversation button to show it. Open **Menu** in the top-right for Tasks, Projects, Context, Knowledge, Plans, Skills, Automations, tools and Settings, plus the author and repository links.
+1. Open Scar. The sidebar contains only **New conversation** and saved conversations. On narrow screens, use the top-left conversation button to show it. Open the searchable **Menu** control center in the top-right for Tasks, Projects, Context, Knowledge, Plans, Skills, Automations, tools and Settings, plus the author and repository links.
 2. Type `help` in the main command box. Select `?` beside a command to see its purpose and examples. The **Skills** panel documents slash commands.
 3. Try `status` for a computer summary or `note buy milk` to save a note.
 4. To use Git, register and select a repository in **Projects**, then type `git status` in the main command box.

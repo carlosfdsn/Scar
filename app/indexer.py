@@ -6,6 +6,7 @@ import sqlite3
 import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from itertools import chain
 from pathlib import Path
 
 from watchdog.events import FileSystemEventHandler
@@ -122,13 +123,13 @@ class FileIndex:
                         return
                     folder = Path(current)
                     dirs[:] = [name for name in dirs if not (folder / name).is_symlink()]
-                    for name in [*dirs, *files]:
+                    for name in chain(dirs, files):
                         row = self._row(folder / name, root, generation)
                         if row:
                             batch.append(row)
-                    if len(batch) >= 500:
-                        self._write_batch(batch)
-                        batch.clear()
+                            if len(batch) >= 500:
+                                self._write_batch(batch)
+                                batch.clear()
                 if batch:
                     self._write_batch(batch)
                 with self.lock, self._connect() as db:

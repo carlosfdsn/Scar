@@ -1,12 +1,30 @@
 # Scar
 
-Veja as [novidades do Scar 0.2.0](docs/0.2.0-local.md): automações, busca FTS5, contexto, planejamento e skills locais.
-
 **Idioma:** Português (Brasil) | [English](README.md)
 
-O Scar é um assistente de comandos locais com interface web. Ele interpreta comandos definidos no próprio código, executa operações no computador e apresenta o resultado em uma conversa. Não utiliza modelo de linguagem nem exige uma API paga. O servidor escuta somente em `127.0.0.1`.
+> Um assistente local de comandos para reduzir o trabalho repetitivo de quem desenvolve e usa o computador diariamente — sem depender de um modelo de linguagem.
 
-O aplicativo para Windows inclui um ícone na bandeja do sistema e uma barra rápida global. Também é possível executar a interface web diretamente pelo código-fonte. Recursos de pesquisa na web, tradução, Git e notificações usam serviços ou programas externos quando acionados.
+## O problema
+
+A rotina de desenvolvimento envolve pequenas tarefas que interrompem o foco: encontrar um arquivo perdido entre pastas, abrir um projeto, consultar o Git, extrair um ZIP, lembrar de uma tarefa ou verificar o estado do computador. Muitas dessas operações exigem alternar entre o terminal, o explorador de arquivos, o navegador e várias ferramentas.
+
+Assistentes que dependem de modelos de linguagem também podem introduzir custos de API, latência e dependência de serviços externos, mesmo para tarefas que poderiam ser resolvidas por regras simples e previsíveis.
+
+## A solução
+
+O Scar reúne essas operações em uma interface de comandos local, com uma barra rápida global no Windows. Em vez de um LLM, utiliza um interpretador determinístico, SQLite, ferramentas locais e automações explícitas. Os dados ficam no computador; operações sensíveis exigem confirmação.
+
+| Problema | Como o Scar resolve |
+| --- | --- |
+| Perder tempo procurando arquivos | Índice local de nomes e busca de conteúdo opcional com FTS5. |
+| Alternar entre terminal e vários projetos | Cadastro de projetos, comandos Git e ferramentas de desenvolvimento. |
+| Repetir tarefas manuais | Automações por horário, intervalo, evento de arquivo ou execução manual. |
+| Esquecer tarefas e perder contexto | Tarefas, lembretes, histórico, memória e grafo de conhecimento local. |
+| Depender de IA para comandos previsíveis | Regras determinísticas, sem LLM nem API paga obrigatória. |
+
+O Scar foi pensado para continuar disponível no segundo plano. A bandeja e o atalho global permanecem ativos, enquanto a barra rápida, bibliotecas de pesquisa, tradução e automação de navegador carregam apenas quando necessárias. Pesquisa web, tradução, Git remoto e notificações Push podem usar serviços externos quando acionados. O servidor escuta somente em `127.0.0.1`.
+
+**Versão 0.2.0:** [veja as novidades completas](docs/0.2.0-local.md).
 
 ## Sumário
 
@@ -18,6 +36,7 @@ O aplicativo para Windows inclui um ícone na bandeja do sistema e uma barra rá
 - [Skills com barra](#skills-com-barra)
 - [Tarefas, lembretes e notificações](#tarefas-lembretes-e-notificações)
 - [Barra rápida e configurações](#barra-rápida-e-configurações)
+- [Desempenho e memória](#desempenho-e-memória)
 - [Dados locais e arquitetura](#dados-locais-e-arquitetura)
 - [Segurança e limites](#segurança-e-limites)
 - [Testes e releases](#testes-e-releases)
@@ -160,6 +179,29 @@ Em **Configurações**, você pode alterar idioma, tema, etapas do comando, anim
 
 Para alterar as pastas de busca, aliases ou o editor, edite `~/.scar/settings.json` com o Scar encerrado. O arquivo é criado quando uma configuração é salva. As chaves principais são `directories` (`downloads`, `documents`, `desktop`, `projects`, `backups`), `watched`, `aliases` e `editor`. As pastas padrão usam os diretórios correspondentes dentro da pasta pessoal do usuário. `watch <caminho>` adiciona uma pasta à lista `watched` com o Scar aberto. As operações locais que procuram arquivos só aceitam caminhos nas raízes configuradas; o cadastro de projetos Git possui validação própria e pode apontar para outra pasta.
 
+## Desempenho e memória
+
+- A interface nativa Qt é criada apenas ao abrir a barra rápida pela primeira vez. O atalho e a bandeja já funcionam antes disso.
+- Pesquisa web, tradução, detecção de idioma, Playwright e chaves criptográficas Push são carregados sob demanda.
+- A indexação grava lotes de até 500 arquivos, mesmo em pastas extensas, e o grafo limita a consulta de tarefas antes de carregá-las.
+- Os sprites nativos são armazenados no tamanho da tela; a consulta de eventos da barra é desacelerada quando ela está oculta.
+
+Medição de inicialização em Linux, Python 3.12, Qt offscreen, em processo novo e com diretório de dados temporário (RSS, sem navegador nem serviços em execução):
+
+| Cenário | Antes | Depois |
+| --- | ---: | ---: |
+| API carregada | 71,1 MiB | 44,3 MiB |
+| API + bandeja, como entregue ao usuário em repouso inicial | 149,1 MiB (Qt criado) | 47,5 MiB (Qt adiado) |
+| API + bandeja + barra rápida criada | 149,1 MiB | 118,0 MiB |
+
+Esses valores são uma referência de componentes, não a medição do processo completo no Windows. Depois do primeiro uso, o Qt permanece carregado até o Scar sair; pesquisas, PDFs, navegador e o volume dos dados podem aumentar a memória. Para repetir a medição no seu PC:
+
+```powershell
+uv run python scripts/measure_memory.py --quickbar
+```
+
+Para executar sem a interface nativa e bandeja, use o modo web por Uvicorn descrito acima. Compare o consumo do processo no Gerenciador de Tarefas antes e depois de abrir a barra rápida, com as mesmas pastas e sem contar o navegador.
+
 ## Dados locais e arquitetura
 
 Por padrão, os dados ficam em `~/.scar/` (`C:\Users\<usuário>\.scar` no Windows). Defina `SCAR_DATA_DIR` antes da inicialização para usar outra pasta. `SCAR_PORT` altera a porta local, cujo padrão é `8765`.
@@ -177,6 +219,8 @@ Por padrão, os dados ficam em `~/.scar/` (`C:\Users\<usuário>\.scar` no Window
 | `web-push-private.pem` | Chave privada usada para notificações Push. |
 
 O índice percorre as pastas configuradas ao iniciar, acompanha alterações e faz uma reconciliação periódica. `main.py` fornece a API local FastAPI e os arquivos da interface em `static/`. `app/engine.py` interpreta os comandos, `app/actions.py` executa ações, `app/projects.py` gerencia os projetos e `skills/` registra os comandos com barra. `launcher.py` coordena o servidor, a bandeja e a barra rápida. Os testes ficam em `tests/`.
+
+O armazenamento da versão 0.2.0 também inclui bancos SQLite de automações, planos, extensões, grafo de conhecimento, conteúdo indexado, linha do tempo e diário de movimentos; veja [os detalhes](docs/0.2.0-local.md).
 
 ## Segurança e limites
 

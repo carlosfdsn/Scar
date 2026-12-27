@@ -11,7 +11,7 @@ os.environ.setdefault("QT_API", "pyside6")
 
 import qtawesome as qta
 from PySide6.QtCore import QEasingCurve, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImageReader, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QPushButton, QStyle, QStyledItemDelegate, QWidget
 
 BG, PANEL, TEXT, MUTED, ACCENT = "#20201f", "#292928", "#f1f0ec", "#a19e99", "#e9473e"
@@ -255,7 +255,7 @@ class Mascot(QWidget):
         self.animate = animate
         self.setFixedSize(60, 60)
         names = ["scar-idle.png"] + [f"scar-working-{n:02d}.png" for n in range(1, 5)]
-        self.sources = [QPixmap(str(sprites / name)) for name in names]
+        self.sources = [sprites / name for name in names]
         self.frames: list[QPixmap] = []
         self.ratio = 0.0
         self.busy = False
@@ -291,10 +291,13 @@ class Mascot(QWidget):
         if ratio != self.ratio:
             self.ratio = ratio
             box = round(52 * ratio)
-            self.frames = [source.scaled(box, box, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-                           for source in self.sources]
-            for frame in self.frames:
+            self.frames = []
+            for source in self.sources:
+                reader = QImageReader(str(source))
+                reader.setScaledSize(reader.size().scaled(box, box, Qt.KeepAspectRatio))
+                frame = QPixmap.fromImage(reader.read())
                 frame.setDevicePixelRatio(ratio)
+                self.frames.append(frame)
         return self.frames
 
     def paintEvent(self, _event) -> None:

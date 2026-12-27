@@ -2,9 +2,27 @@
 
 **Documentation:** English | [Português (Brasil)](README.pt-BR.md)
 
-Scar is a deterministic, local command companion with a web interface. It uses FastAPI, a rule parser, and local tools, without an LLM or paid API. It runs on your own machine and listens on `127.0.0.1`.
+> A local command companion for repetitive everyday computer and developer tasks — without relying on a language model.
 
-The Windows application provides a system tray icon and a global quick bar. Some commands use external programs or services when you invoke them, including Git, web search, translation, and browser Push.
+## The problem
+
+Developers routinely lose focus switching between terminals, file explorers, browsers and separate utilities to find files, open projects, inspect Git, extract archives, remember tasks or check system status. Language-model assistants can introduce API costs, latency and external dependencies even for operations that could be handled by simple, predictable rules.
+
+## The solution
+
+Scar combines these operations in a local command interface with a global Windows quick bar. It uses deterministic command parsing, SQLite, native tools and explicit automations instead of an LLM. Data stays on your computer, and sensitive operations require confirmation.
+
+| Problem | How Scar helps |
+| --- | --- |
+| Finding scattered files | Local filename index and optional FTS5 content search. |
+| Switching terminals and projects | Project registration, Git commands and developer tools. |
+| Repeating manual tasks | Manual, scheduled, interval and file-triggered automations. |
+| Forgetting tasks and losing context | Tasks, reminders, history, memory and a local knowledge graph. |
+| Relying on AI for predictable commands | Deterministic rules without an LLM or mandatory paid API. |
+
+Scar stays available in the background. The Windows tray and global shortcut remain available while Qt, network search, translation and browser automation libraries load only when needed. Web search, translation, remote Git and browser Push may use external services when invoked. The server listens only on `127.0.0.1`.
+
+**Version 0.2.0:** [see the full feature overview](docs/0.2.0-local.md).
 
 ## Contents
 
@@ -16,6 +34,7 @@ The Windows application provides a system tray icon and a global quick bar. Some
 - [Slash skills](#slash-skills)
 - [Tasks and notifications](#tasks-notifications-and-conversations)
 - [Quick bar and settings](#quick-bar)
+- [Performance and memory](#performance-and-memory)
 - [Local data and architecture](#local-data-and-architecture)
 - [Security and releases](#security-and-releases)
 - [Troubleshooting](#troubleshooting)
@@ -181,6 +200,29 @@ Only bare `git pull` and bare `git commit` or `git commit -m/--message` use thes
 
 Slash commands live in `skills/`. Add a Python file defining a function that takes `(query, engine)` and is decorated with `@skill("name")`. Files in that directory load at startup.
 
+## Performance and memory
+
+- Qt is initialized only when the quick bar is first opened; the tray and shortcut are ready before that.
+- Network search, translation, language detection, Playwright and Push cryptographic keys load on demand.
+- The file index writes batches of at most 500 entries, including in very wide directories; the knowledge graph limits task retrieval before loading it.
+- Native sprites are cached at screen size, and hidden quick-bar event polling slows down.
+
+Startup component measurements in Linux, Python 3.12, offscreen Qt, a fresh process and temporary data (RSS; excludes browser and running background services):
+
+| Scenario | Before | After |
+| --- | ---: | ---: |
+| API imported | 71.1 MiB | 44.3 MiB |
+| API + tray at initial idle | 149.1 MiB (Qt created) | 47.5 MiB (Qt deferred) |
+| API + tray + quick bar constructed | 149.1 MiB | 118.0 MiB |
+
+These are component-level measurements, not full Windows process measurements. Qt stays loaded after first use until Scar exits. Browser automation, document parsing, research and dataset size can raise usage. Repeat the measurement on your PC:
+
+```powershell
+uv run python scripts/measure_memory.py --quickbar
+```
+
+For a web-only session without the native UI or tray, use the Uvicorn command above. For real-world usage, compare working sets in Windows Task Manager before and after opening the quick bar with the same indexed folders, excluding the browser.
+
 ## Local data and architecture
 
 By default, local files live in `~/.scar/` (`C:\Users\<user>\.scar` on Windows). Set `SCAR_DATA_DIR` before starting Scar to use a different location.
@@ -198,6 +240,8 @@ By default, local files live in `~/.scar/` (`C:\Users\<user>\.scar` on Windows).
 | `web-push-private.pem` | Private key for browser Push notifications. |
 
 `main.py` exposes the local FastAPI service and serves the interface in `static/`. `app/engine.py` parses commands, `app/actions.py` runs actions, `app/projects.py` stores projects, and `skills/` registers slash commands. `launcher.py` starts the server, Windows tray, and quick bar. Tests are in `tests/`.
+
+Version 0.2.0 also stores automation, plan, extension, knowledge graph, content index, timeline and move-journal SQLite databases; see [feature details](docs/0.2.0-local.md).
 
 ## Security and releases
 

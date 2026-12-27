@@ -47,6 +47,54 @@ def open_when_ready(server=None) -> None:
         time.sleep(0.1)
 
 
+class DeferredQuickBar:
+    """Load Qt on the main thread only when the hotkey or tray requests it."""
+
+    def __init__(self, factory):
+        self._factory = factory
+        self._condition = threading.Condition()
+        self._requested = False
+        self._stopping = False
+        self._bar = None
+
+    def request_show(self) -> None:
+        with self._condition:
+            if self._stopping:
+                return
+            if self._bar is not None:
+                self._bar.request_show()
+            else:
+                self._requested = True
+                self._condition.notify()
+
+    def request_stop(self) -> None:
+        with self._condition:
+            self._stopping = True
+            if self._bar is not None:
+                self._bar.request_stop()
+            self._condition.notify()
+
+    def run(self) -> None:
+        with self._condition:
+            self._condition.wait_for(lambda: self._requested or self._stopping)
+            if self._stopping:
+                return
+        # Construct Qt outside the lock, so exit can still be requested.
+        bar = self._factory()
+        try:
+            with self._condition:
+                if self._stopping:
+                    return
+                self._bar = bar
+                bar.request_show()
+            bar.run()
+        finally:
+            with self._condition:
+                self._bar = None
+                self._stopping = True
+            bar.close()
+
+
 def run(background: bool = False) -> None:
     if not windows_available():
         from main import app
@@ -65,10 +113,13 @@ def run(background: bool = False) -> None:
         import main
         from main import app, settings
         from app.hotkey import HotkeyService
-        from app.quickbar import QuickBar
         from app.tray import TrayApp
 
-        quickbar = QuickBar(settings, lambda: open_when_ready(server), URL)
+        def build_quickbar():
+            from app.quickbar import QuickBar
+            return QuickBar(settings, lambda: open_when_ready(server), URL)
+
+        quickbar = DeferredQuickBar(build_quickbar)
         hotkey = HotkeyService(settings.quickbar_hotkey, quickbar.request_show)
         hotkey.start()
         main.hotkey_service = hotkey
@@ -112,7 +163,6 @@ def run(background: bool = False) -> None:
             main.hotkey_service = None
             server.should_exit = True
             server_thread.join(timeout=10)
-            quickbar.close()
 
 
 if __name__ == "__main__":

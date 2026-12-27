@@ -6,9 +6,6 @@ import json
 import threading
 from pathlib import Path
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-
 from app.config import DATA_DIR
 
 
@@ -21,9 +18,13 @@ class PushService:
         self.key_path = self.data_dir / "web-push-private.pem"
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self._private_key = self._load_key()
+        self._private_key = None
+        self._key_lock = threading.Lock()
 
     def _load_key(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+
         self.data_dir.mkdir(parents=True, exist_ok=True)
         if self.key_path.exists():
             return serialization.load_pem_private_key(self.key_path.read_bytes(), password=None)
@@ -35,9 +36,17 @@ class PushService:
         ))
         return key
 
+    def _get_key(self):
+        with self._key_lock:
+            if self._private_key is None:
+                self._private_key = self._load_key()
+            return self._private_key
+
     @property
     def public_key(self) -> str:
-        raw = self._private_key.public_key().public_bytes(
+        from cryptography.hazmat.primitives import serialization
+
+        raw = self._get_key().public_key().public_bytes(
             serialization.Encoding.X962,
             serialization.PublicFormat.UncompressedPoint,
         )
@@ -70,6 +79,7 @@ class PushService:
         payload = json.dumps({"title":"Scar · Lembrete","body":text,"todo_id":todo_id})
         for raw in self.store.subscriptions():
             try:
+                self._get_key()
                 from pywebpush import webpush
                 webpush(subscription_info=json.loads(raw),data=payload,
                         vapid_private_key=str(self.key_path),

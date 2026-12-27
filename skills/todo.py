@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -45,10 +46,15 @@ class TodoStore:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
 
+    @contextmanager
     def _db(self):
         db = sqlite3.connect(self.path, timeout=10)
-        db.execute("PRAGMA foreign_keys=ON")
-        return db
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            with db:
+                yield db
+        finally:
+            db.close()
 
     def add(self, text: str, reminders: list[str] | None = None, project_id: str = "") -> int:
         with self._db() as db:
@@ -56,9 +62,11 @@ class TodoStore:
             self._replace_reminders(db, task_id, reminders or [])
             return task_id
 
-    def list(self) -> list[dict]:
+    def list(self, limit: int | None = None) -> list[dict]:
         with self._db() as db:
-            rows = db.execute("SELECT id,text,completed,created_at,updated_at,project_id FROM todos ORDER BY completed,id DESC").fetchall()
+            query = "SELECT id,text,completed,created_at,updated_at,project_id FROM todos ORDER BY completed,id DESC"
+            rows = db.execute(query if limit is None else query + " LIMIT ?",
+                              () if limit is None else (max(0, limit),)).fetchall()
             return [self._item(db, row) for row in rows]
 
     def get(self, task_id: int) -> dict | None:

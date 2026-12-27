@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright, Error as PlaywrightError
 from app.progress import report
 from . import skill
 
@@ -24,6 +23,8 @@ def browser(command: str, engine) -> dict:
         raise ValueError("Use uma URL http ou https completa.")
     if len(url) > 1500 or len(selector) > 200:
         raise ValueError("URL ou seletor muito longo.")
+    from playwright.sync_api import sync_playwright, Error as PlaywrightError
+
     report("opening_page", parsed.hostname or "")
     workspace_browsers = Path(__file__).resolve().parents[1] / ".tmp" / "playwright-browsers"
     if workspace_browsers.is_dir():

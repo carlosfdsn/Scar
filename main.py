@@ -65,7 +65,7 @@ for topic in ("file.created","file.modified","file.deleted","file.moved"):
     events.subscribe(topic, lambda path, kind=topic: engine.timeline.file_event(kind,path,settings,projects))
 events.subscribe("file.created",automations.file_created)
 events.subscribe("file.moved",automations.file_created)
-events.subscribe("index.refreshed",lambda _: engine.knowledge.refresh())
+events.subscribe("index.refreshed",lambda _: engine.knowledge.refresh(return_graph=False))
 push_service = PushService(todos, state, settings=settings)
 automations.notify = push_service.notify
 hotkey_service = None

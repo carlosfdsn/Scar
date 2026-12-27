@@ -324,6 +324,7 @@ class QuickBar:
         self._animate_window(self.window.windowOpacity(), 0.0, position, position + QPoint(0, -10), 120)
 
     def _show(self) -> None:
+        self.poll_timer.setInterval(40)
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         area = screen.availableGeometry()
         self.closing = False
@@ -356,6 +357,7 @@ class QuickBar:
             self.closing = False
             self.mascot.stop()
             self.window.hide()
+            self.poll_timer.setInterval(250)
 
     def _poll(self) -> None:
         try:

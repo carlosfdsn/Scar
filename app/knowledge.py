@@ -21,7 +21,7 @@ class Knowledge:
             db.execute("CREATE TABLE IF NOT EXISTS nodes(id TEXT PRIMARY KEY,payload TEXT)")
             db.execute("CREATE TABLE IF NOT EXISTS edges(source TEXT,target TEXT,relation TEXT,PRIMARY KEY(source,target,relation))")
 
-    def refresh(self):
+    def refresh(self, *, return_graph=True):
         nodes,edges={},set()
         def node(identifier,kind,label,detail="",**extras):
             nodes[identifier]={"id":identifier,"type":kind,"label":str(label)[:120],"detail":str(detail)[:500],**extras}
@@ -65,7 +65,7 @@ class Knowledge:
                     edge(identifier,identifier_s,"cites")
         for e in graph["edges"]:
             edge("memory:"+e["source"],"memory:"+e["target"],"shared_title_topic")
-        for task in self.todos.list()[:80]:
+        for task in self.todos.list(limit=80):
             identifier=node(key("task",task["id"]),"task",task["text"],"Done" if task["completed"] else "Pending")
             edge(projects_by_id.get(task.get("project_id"),root),identifier,"task")
         for entry in self.timeline.recent(50):
@@ -75,7 +75,7 @@ class Knowledge:
             db.execute("DELETE FROM edges");db.execute("DELETE FROM nodes")
             db.executemany("INSERT INTO nodes VALUES (?,?)",((k,json.dumps(v,ensure_ascii=False)) for k,v in nodes.items()))
             db.executemany("INSERT INTO edges VALUES (?,?,?)",sorted(edges))
-        return self.graph()
+        return self.graph() if return_graph else None
 
     def graph(self):
         with self.lock,closing(sqlite3.connect(self.path)) as db:

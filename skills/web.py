@@ -8,14 +8,33 @@ from html.parser import HTMLParser
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-from ddgs import DDGS
-from deep_translator import GoogleTranslator, MyMemoryTranslator
-from langdetect import detect, DetectorFactory
 from app.locale import current_language
 from app.progress import report
 
-DetectorFactory.seed = 0
 from . import skill
+
+# Keep optional network and language packages out of the idle process.
+# These entry points also allow tests to replace the external providers.
+def DDGS(*args, **kwargs):
+    from ddgs import DDGS as provider
+    return provider(*args, **kwargs)
+
+
+def GoogleTranslator(*args, **kwargs):
+    from deep_translator import GoogleTranslator as provider
+    return provider(*args, **kwargs)
+
+
+def MyMemoryTranslator(*args, **kwargs):
+    from deep_translator import MyMemoryTranslator as provider
+    return provider(*args, **kwargs)
+
+
+def detect(text):
+    from langdetect import detect as provider, DetectorFactory
+    DetectorFactory.seed = 0
+    return provider(text)
+
 
 STOP = {"o", "a", "os", "as", "de", "da", "do", "em", "na", "no", "um", "uma", "com", "que", "é", "qual", "the", "what", "is", "in", "and"}
 TOPICS = {

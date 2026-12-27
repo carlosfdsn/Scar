@@ -31,3 +31,7 @@ html{overflow-x:hidden}
 @media(max-width:700px){.hero-trust{margin-bottom:12px}.hero-art{margin-top:48px}.floating-top{right:4px}.floating-bottom{left:4px}.download-note{overflow-wrap:anywhere}.download-note code{word-break:break-word}.preview-window{transform:rotate(1deg)}}
 @media(max-width:420px){.hero h1{font-size:clamp(50px,12.5vw,58px)}.hero-art{margin-top:58px}.preview-intro strong{font-size:17px}.floating-top{top:3px}.floating-bottom{bottom:0}}
 @media(prefers-reduced-motion:reduce){.preview-intro .scar-mascot,.hero-art .orbit,.floating-label,.signal,.live-dot{animation:none}}
+
+.preview-file-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.preview-file-list span{padding:6px 8px;border:1px solid #ffffff24;border-radius:6px;background:#ffffff0a;color:#cfc6cf;font:10px monospace}.preview-file-list span:last-child{border-color:#f249426e;color:#ffaaa4}
+.reveal-ready{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.8,.2,1)}.reveal-ready.reveal-visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.reveal-ready{opacity:1;transform:none;transition:none}}

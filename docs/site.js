@@ -66,3 +66,14 @@ setInterval(() => {
   frameIndex = (frameIndex + 1) % frames.length;
   mascot.src = `assets/${frames[frameIndex]}`;
 }, 900);
+
+// Reveal sections once as they enter the viewport.
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const targets = document.querySelectorAll('.section-heading,.feature-card,.workflow-layout,.download-card,.closing');
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add('reveal-visible');
+    observer.unobserve(entry.target);
+  }), {threshold:.12});
+  targets.forEach(target => { target.classList.add('reveal-ready'); observer.observe(target); });
+}

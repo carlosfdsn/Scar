@@ -8,6 +8,11 @@ from collections.abc import Callable
 ROUTES: dict[str, Callable] = {}
 
 DESCRIPTIONS = {
+    'context': {"pt": ('Contexto de trabalho', 'Projetos recentes, tarefas, arquivos e notas relacionados.', 'Projetos recentes, tarefas, arquivos e notas relacionados.', ['/context']), "en": ('Work context', 'Recent projects, related tasks, files and notes.', 'Recent projects, related tasks, files and notes.', ['/context'])},
+    'recent': {"pt": ('Atividades recentes', 'Mostra atividades observadas nos últimos 30 dias.', 'Mostra atividades observadas nos últimos 30 dias.', ['/recent']), "en": ('Recent activity', 'Shows observed activity over the past 30 days.', 'Shows observed activity over the past 30 days.', ['/recent'])},
+    'resume': {"pt": ('Retomar projeto', 'Seleciona o projeto recente ou indicado, sem repetir comandos.', 'Seleciona o projeto recente ou indicado, sem repetir comandos.', ['/resume', '/resume Scar']), "en": ('Resume project', 'Selects a recent or specified project without replaying commands.', 'Selects a recent or specified project without replaying commands.', ['/resume', '/resume Scar'])},
+    'suggest': {"pt": ('Sugestões', 'Mostra regras de inferência baseadas no contexto local.', 'Mostra regras de inferência baseadas no contexto local.', ['/suggest']), "en": ('Suggestions', 'Shows rule-based suggestions using local context.', 'Shows rule-based suggestions using local context.', ['/suggest'])},
+    'habits': {"pt": ('Hábitos', 'Identifica comandos usados pelo menos três vezes em dois dias diferentes.', 'Identifica comandos usados pelo menos três vezes em dois dias diferentes.', ['/habits']), "en": ('Habits', 'Finds commands used at least three times on two different days.', 'Finds commands used at least three times on two different days.', ['/habits'])},
     "compare": {
         "pt": ("Comparar temas", "Coloca duas pesquisas com fontes lado a lado.", "Pesquisa cada tema separadamente e mostra os resultados com referências numeradas. Útil para comparar definições e usos sem misturar afirmações de fontes diferentes.", ["/compare Python | golang", "/compare SQLite | PostgreSQL"]),
         "en": ("Compare topics", "Shows two sourced searches side by side.", "Researches each topic separately and shows both results with numbered references. Useful for comparing definitions and uses without mixing claims from different sources.", ["/compare Python | golang", "/compare SQLite | PostgreSQL"]),
@@ -47,9 +52,9 @@ def skill(name: str):
 
 def load_skills() -> None:
     # Static imports make the built-in skills visible to frozen-app analyzers.
-    from . import browser, compare, graph, inspect, todo, web  # noqa: F401
+    from . import browser, compare, context, graph, inspect, todo, web  # noqa: F401
     # Frozen builds cannot enumerate modules stored in PyInstaller's archive.
-    bundled = {"browser", "compare", "graph", "inspect", "todo", "web"}
+    bundled = {"browser", "compare", "context", "graph", "inspect", "todo", "web"}
     discovered = {module.name for module in pkgutil.iter_modules(__path__)
                   if not module.name.startswith("_")}
     for name in sorted(bundled | discovered):

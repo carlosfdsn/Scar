@@ -64,6 +64,17 @@ class Planner:
             db.row_factory = sqlite3.Row
             return [self._view(row) for row in db.execute("SELECT * FROM plans ORDER BY id DESC LIMIT 40")]
 
+    def context_plans(self, project: Path):
+        root = str(project.resolve())
+        import os
+        prefix = root.rstrip(os.sep) + os.sep
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT id,goal,target,cursor,status FROM plans WHERE status!='done' "
+                              "AND (target=? OR substr(target,1,length(?))=?) ORDER BY id DESC LIMIT 12",
+                              (root,prefix,prefix)).fetchall()
+            return [dict(row) for row in rows]
+
     def _checkpoint(self, identifier, cursor, status, history):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE plans SET cursor=?,status=?,history=? WHERE id=?", (cursor,status,json.dumps(history,ensure_ascii=False),identifier))

@@ -34,6 +34,7 @@ Scar stays available in the background. The Windows tray and global shortcut rem
 - [Slash skills](#slash-skills)
 - [Tasks and notifications](#tasks-notifications-and-conversations)
 - [Quick bar and settings](#quick-bar)
+- [Scar Context](#scar-context)
 - [Performance and memory](#performance-and-memory)
 - [Local data and architecture](#local-data-and-architecture)
 - [Security and releases](#security-and-releases)
@@ -199,6 +200,29 @@ Only bare `git pull` and bare `git commit` or `git commit -m/--message` use thes
 ## Extend Scar
 
 Slash commands live in `skills/`. Add a Python file defining a function that takes `(query, engine)` and is decorated with `@skill("name")`. Files in that directory load at startup.
+
+## Scar Context
+
+Scar Context uses the existing SQLite activity timeline, stable project IDs and local inference rules. It uses no LLM, captures no keystrokes, windows or other applications' content, and adds no monitoring service. It uses command categories (without their arguments), project selections and filesystem events from watched folders.
+
+- **Recent projects:** identifies registered projects with observed activity over the past 30 days, including renamed projects.
+- **Relationships:** combines permitted recent files, explicitly project-linked tasks and notes, and unfinished plans. Graph edges also connect tasks/notes to files when an exact filename is mentioned.
+- **Habits:** detects successful commands used at least three times on two different days in 30 days. It suggests shortcuts and review actions without executing them.
+- **Resume:** restores the last recorded action, tasks, notes, files and plans to review. Resuming selects the Git project; it does not reopen files, replay commands or execute plans. Review `plan show ID` before approving an existing plan.
+- **Privacy:** pause new context records or clear the history used by Context. The independent audit timeline, tasks, notes and plans are preserved. Hidden, generated and commonly sensitive filenames are excluded; file changes are observations, not proof of human activity.
+
+Open **Context** in the sidebar or use:
+
+| Command | Action |
+| --- | --- |
+| `/context` | Show context, relationships and graph. |
+| `/recent` | Show recent activities. |
+| `/habits` | Show evidence-based habits. |
+| `/suggest` | Show rule-based suggestions. |
+| `/resume` | Select the recent project and recover its context. |
+| `/resume Project name` | Resume a specific registered project. |
+
+Select a project and use `/todo project Review main.py` or `note project main.py needs tests` to create explicit relationships. The task form also supports **Link to active project**. Register a directory with `watch <folder>` to observe permitted file changes. Graphs are generated on demand with bounded results, rather than kept in memory. Suggestions appear in the context panel and sidebar shortcut.
 
 ## Performance and memory
 

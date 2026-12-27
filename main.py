@@ -30,7 +30,7 @@ from app.content_search import ContentSearch
 from app.planning import Planner
 from app.extensions import Extensions
 from app.knowledge import Knowledge
-from app.context import snapshot as context_snapshot
+from app.context import ContextStore
 from app.developer import Servers
 from app.events import EventBus
 from skills import catalog
@@ -55,6 +55,7 @@ engine.actions.move_journal = MoveJournal(DATA_DIR / 'moves.sqlite3', settings)
 engine.timeline = Timeline(DATA_DIR / 'timeline.sqlite3')
 engine.planner = Planner(DATA_DIR / 'plans.sqlite3', settings, engine.actions)
 engine.actions.planner = engine.planner
+engine.context = ContextStore(engine.timeline, projects, todos, memory, settings, engine.planner)
 engine.actions.servers = Servers()
 engine.extensions = Extensions(DATA_DIR / 'extensions.sqlite3', settings, engine.actions, state)
 engine.knowledge = Knowledge(DATA_DIR / 'knowledge.sqlite3', projects, memory, todos, file_index, engine.timeline)
@@ -201,8 +202,49 @@ def get_knowledge():
 
 
 @app.get("/api/context")
-def get_context():
-    return context_snapshot(projects, todos, engine.timeline)
+def get_context(language: Literal["pt","en"]="pt", project_id: str | None=None):
+    try:
+        return engine.context.dashboard(language, project_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.get("/api/context/hint")
+def context_hint(language: Literal["pt","en"]="pt"):
+    if not engine.context.settings_view()["enabled"]:
+        return {"message":""}
+    recent = engine.context.recent_projects()
+    active = engine.context.projects.active_id
+    if recent and recent[0]["id"] != active:
+        return {"message":("Retomar: " if language=="pt" else "Resume: ")+recent[0]["name"]}
+    habits = engine.context.habits()
+    if habits:
+        top = habits[0]
+        return {"message":(f"{top['kind']}: {top['count']} usos recentes" if language=="pt"
+                           else f"{top['kind']}: {top['count']} recent uses")}
+    return {"message":""}
+
+
+class ContextPreferences(BaseModel):
+    enabled: bool
+
+
+@app.patch("/api/context")
+def configure_context(payload: ContextPreferences):
+    return engine.context.configure(payload.enabled)
+
+
+@app.delete("/api/context")
+def clear_context():
+    return engine.context.clear()
+
+
+@app.post("/api/context/resume/{project_id}")
+def resume_context(project_id: str):
+    try:
+        return engine.context.resume(project_id)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 class Command(BaseModel):
@@ -224,6 +266,7 @@ class DesktopSettingsUpdate(BaseModel):
 
 
 class TodoCreate(BaseModel):
+    active_project: bool = False
     text: str = Field(min_length=1, max_length=500)
     reminders: list[str] = Field(default_factory=list, max_length=20)
 
@@ -329,7 +372,9 @@ def delete_project(project_id: str):
 @app.put("/api/projects/{project_id}/active")
 def activate_project(project_id: str):
     try:
-        return projects.activate(project_id)
+        item = projects.activate(project_id)
+        engine.context.record_project(item)
+        return item
     except KeyError as error:
         raise HTTPException(404, str(error)) from error
     except ValueError as error:
@@ -349,7 +394,10 @@ def deactivate_project(project_id: str):
 
 @app.post("/api/todos", status_code=201)
 def create_todo(payload: TodoCreate):
-    task_id = todos.add(payload.text, payload.reminders)
+    scope = projects.active_id if payload.active_project else ""
+    if payload.active_project and not scope:
+        raise HTTPException(400, "Select a project first.")
+    task_id = todos.add(payload.text, payload.reminders, project_id=scope)
     return todos.get(task_id)
 
 
@@ -516,11 +564,13 @@ def command(payload: Command):
 
 @app.post("/api/confirm")
 def confirm(payload: Confirmation):
+    action = None
     try:
         action = state.consume(payload.token)
         if payload.conversation_id and conversations.exists(payload.conversation_id):
             conversations.add(payload.conversation_id, "user", "Confirmar")
         output = engine.actions.execute_confirmed(action)
+        engine.finish_activity(action,output.get("ok",False))
         if output.get("ok") and action.get("then"):
             next_output = engine.execute(action["then"])
             output = {**next_output, "steps": [output, next_output]}
@@ -529,6 +579,8 @@ def confirm(payload: Confirmation):
             conversations.add(payload.conversation_id, "assistant", output)
         return output
     except Exception as exc:
+        if action:
+            engine.finish_activity(action,False)
         return {"ok": False, "message": str(exc), "state": "idle"}
 
 

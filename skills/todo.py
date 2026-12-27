@@ -69,6 +69,17 @@ class TodoStore:
                               () if limit is None else (max(0, limit),)).fetchall()
             return [self._item(db, row) for row in rows]
 
+    def context_tasks(self, project_id: str, limit: int = 20) -> list[dict]:
+        with self._db() as db:
+            return [dict(id=row[0], text=row[1], completed=bool(row[2]), updated_at=row[3])
+                    for row in db.execute("SELECT id,substr(text,1,500),completed,updated_at FROM todos "
+                                          "WHERE project_id=? ORDER BY completed,updated_at DESC,id DESC LIMIT ?",
+                                          (project_id, limit))]
+
+    def pending_count(self) -> int:
+        with self._db() as db:
+            return db.execute("SELECT count(*) FROM todos WHERE completed=0").fetchone()[0]
+
     def get(self, task_id: int) -> dict | None:
         with self._db() as db:
             row = db.execute("SELECT id,text,completed,created_at,updated_at,project_id FROM todos WHERE id=?", (task_id,)).fetchone()

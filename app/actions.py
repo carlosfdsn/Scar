@@ -306,7 +306,7 @@ class Actions:
         if isinstance(found, dict):
             return found
         open_path(found)
-        return result(f"Opened {found}.")
+        return result(f"Opened {found}.", opened_path=str(found))
 
     def organize(self, confirmed: bool = False) -> dict:
         folder = self.settings.allowed(Path(self.settings.data["directories"]["downloads"]))

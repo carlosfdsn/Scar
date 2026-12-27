@@ -112,6 +112,13 @@ class MemoryStore:
             rows = db.execute(f"SELECT m.id,m.kind,m.title,m.content,m.sources,m.updated_at,COUNT(*) AS score FROM memory_terms t JOIN memories m ON m.id=t.memory_id WHERE t.term IN ({placeholders}) AND (? IS NULL OR m.project_id=?) GROUP BY m.id ORDER BY score DESC,m.updated_at DESC LIMIT ?", (*tags, project_id, project_id, limit)).fetchall()
         return [{**dict(row), "sources": json.loads(row["sources"])} for row in rows]
 
+    def context_notes(self, project_id: str, limit: int = 12) -> list[dict]:
+        with self._db() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT id,title,substr(content,1,500) AS content,updated_at FROM memories "
+                "WHERE kind='note' AND project_id=? ORDER BY updated_at DESC,id DESC LIMIT ?",
+                (project_id, limit))]
+
     def graph(self, limit: int | None = None) -> dict:
         with self._db() as db:
             sql = "SELECT id,kind,title,content,sources,updated_at,project_id FROM memories ORDER BY updated_at DESC,id DESC"

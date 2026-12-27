@@ -36,6 +36,7 @@ O Scar foi pensado para continuar disponível no segundo plano. A bandeja e o at
 - [Skills com barra](#skills-com-barra)
 - [Tarefas, lembretes e notificações](#tarefas-lembretes-e-notificações)
 - [Barra rápida e configurações](#barra-rápida-e-configurações)
+- [Scar Context](#scar-context)
 - [Desempenho e memória](#desempenho-e-memória)
 - [Dados locais e arquitetura](#dados-locais-e-arquitetura)
 - [Segurança e limites](#segurança-e-limites)
@@ -178,6 +179,29 @@ No Windows, pressione **Ctrl+Alt+S** ou escolha **Barra rápida** no menu da ban
 Em **Configurações**, você pode alterar idioma, tema, etapas do comando, animações, brilho do cursor, pausa de avisos, inicialização com o Windows e atalho da barra rápida. O atalho aceita duas ou três teclas entre Ctrl, Alt e Shift combinadas com Espaço, uma letra, um número ou F1–F12. Algumas opções só aparecem quando o Scar é iniciado por `Scar.exe` ou `launcher.py` no Windows. Preferências visuais ficam no navegador; opções do sistema ficam em `settings.json`.
 
 Para alterar as pastas de busca, aliases ou o editor, edite `~/.scar/settings.json` com o Scar encerrado. O arquivo é criado quando uma configuração é salva. As chaves principais são `directories` (`downloads`, `documents`, `desktop`, `projects`, `backups`), `watched`, `aliases` e `editor`. As pastas padrão usam os diretórios correspondentes dentro da pasta pessoal do usuário. `watch <caminho>` adiciona uma pasta à lista `watched` com o Scar aberto. As operações locais que procuram arquivos só aceitam caminhos nas raízes configuradas; o cadastro de projetos Git possui validação própria e pode apontar para outra pasta.
+
+## Scar Context
+
+O Scar Context usa a linha do tempo SQLite existente, IDs persistentes de projetos e regras de inferência locais. Não utiliza LLM, não captura teclas, janelas ou conteúdo de outros aplicativos e não cria um serviço de monitoramento adicional. Usa categorias de comandos (sem seus argumentos), seleções de projeto e eventos de arquivos das pastas monitoradas.
+
+- **Projetos recentes:** mostra projetos cadastrados com atividade observada nos últimos 30 dias, mesmo após renomeá-los.
+- **Vínculos:** reúne arquivos recentes permitidos, tarefas e anotações explicitamente vinculadas ao projeto e planos pendentes. O grafo também relaciona tarefas/anotações a arquivos quando o nome completo do arquivo aparece no texto.
+- **Hábitos:** identifica comandos bem-sucedidos usados pelo menos três vezes em dois dias diferentes, num período de 30 dias; sugere atalhos e ações de revisão, sem executá-las automaticamente.
+- **Retomada:** recupera a última ação registrada, tarefas, notas, arquivos e planos a revisar. Retomar seleciona o projeto Git, sem reabrir arquivos, repetir comandos ou executar planos. Para um plano existente, revise `plan show ID` antes de autorizar a execução.
+- **Privacidade:** o painel permite pausar novos registros contextuais ou limpar o histórico usado pelo Context. A linha do tempo de auditoria independente, tarefas, notas e planos são preservados. Arquivos ocultos, gerados e nomes comuns de segredos são excluídos do contexto; alterações de arquivos são observações, não prova de uso humano.
+
+Abra **Contexto** na barra lateral ou use os comandos:
+
+| Comando | Ação |
+| --- | --- |
+| `/context` | Mostrar contexto, vínculos e grafo. |
+| `/recent` | Mostrar atividades recentes. |
+| `/habits` | Mostrar hábitos sustentados por evidências. |
+| `/suggest` | Mostrar sugestões por regras. |
+| `/resume` | Selecionar o projeto recente e recuperar seu contexto. |
+| `/resume Nome do projeto` | Retomar um projeto cadastrado específico. |
+
+Para criar vínculos explícitos, selecione um projeto e digite `/todo project Revisar main.py` ou `note project main.py precisa de testes`. O formulário de tarefas também permite marcar **Vincular ao projeto ativo**. Registre a pasta com `watch <pasta>` para observar alterações nos arquivos permitidos. O grafo é gerado sob demanda com limites de resultados, sem manter tudo na RAM. Sugestões aparecem no painel e no atalho contextual da barra lateral.
 
 ## Desempenho e memória
 

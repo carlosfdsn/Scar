@@ -11,7 +11,7 @@ from .locale import current_language, language as request_language
 from .memory import MemoryStore
 from .progress import report, track
 from .projects import ProjectStore
-from .context import snapshot as context_snapshot
+from .context import CONTEXT_COMMANDS
 from skills import ROUTES, load_skills, route
 
 
@@ -98,6 +98,7 @@ class Engine:
         command = command.strip()
         if not command:
             return {"ok": False, "message": "Enter a command.", "state": "idle"}
+        activity_part = None
         try:
             if len(command) > 2048:
                 raise ValueError("Command is too long.")
@@ -109,6 +110,7 @@ class Engine:
             index = 0
             while index < len(parts):
                 part = parts[index]
+                activity_part = part
                 # "unzip recent && open" means open the extracted destination.
                 if part.lower() == "unzip recent" and index + 1 < len(parts) and parts[index + 1].lower() == "open":
                     output = self.actions.unzip("recent", open_after=True)
@@ -118,6 +120,8 @@ class Engine:
                     output = self.one(part)
                     index += 1
                 outputs.append(output)
+                self._record_activity(part, output)
+                activity_part = None
                 if output.get("confirm") or output.get("options") or not output.get("ok"):
                     if output.get("confirm") and index < len(parts):
                         token = output["confirm"]
@@ -129,20 +133,54 @@ class Engine:
                 final = {**final, "steps": outputs}
         except Exception as exc:
             final = {"ok": False, "message": str(exc), "state": "idle"}
+            if activity_part:
+                self._record_activity(activity_part, final)
         self.state.record(command, final)
-        timeline = getattr(self, "timeline", None)
-        if timeline:
-            try:
-                # Store the command category, never its arguments (which may contain secrets).
-                with self.projects.lock:
-                    active = next((p["name"] for p in self.projects.projects if p["id"] == self.projects.active_id), "")
-                category = normalize_command(command).split()[0].casefold()
-                known = {part.split()[0] for part in HELP} | {"/" + name for name in ROUTES} | {"undo", "timeline", "dev"}
-                timeline.record(category if category in known else "other", active, final.get("ok", False) and not final.get("confirm"))
-            except (OSError, ValueError, sqlite3.Error):
-                pass
         self.state.mascot = final.get("state", "idle")
         return final
+
+    def _record_activity(self, command, output):
+        timeline = getattr(self, "timeline", None)
+        if not timeline:
+            return
+        try:
+            with self.projects.lock:
+                active = next((p for p in self.projects.projects if p["id"] == self.projects.active_id), {})
+            parts = command.split()
+            category = parts[0].casefold()
+            if category.lstrip("/") in CONTEXT_COMMANDS or category in {"timeline","knowledge","help","?","skills"}:
+                return
+            known = {part.split()[0] for part in HELP} | {"/" + name for name in ROUTES} | {"undo","dev"}
+            if category in {"git","dev"} and len(parts)>1:
+                sub = parts[1].casefold()
+                if sub in {"status","diff","log","pull","push","commit","deps","test","servers","server"}:
+                    category += " " + sub
+            elif category not in known:
+                category = "other"
+            outcome = "pending" if output.get("confirm") or output.get("options") else ("ok" if output.get("ok") else "failed")
+            identifier = timeline.record(category, active.get("name",""), outcome=="ok",
+                                         project_id=active.get("id",""), outcome=outcome)
+            if output.get("confirm"):
+                with self.state.lock:
+                    pending = self.state.pending.get(output["confirm"])
+                    if pending:
+                        pending[1]["_context_activity_id"] = identifier
+            if category=="open" and outcome=="ok" and output.get("opened_path"):
+                from pathlib import Path
+                path = Path(output["opened_path"])
+                if path.is_file():
+                    timeline.file_event("file.opened",path,self.settings,self.projects)
+        except (OSError, ValueError, sqlite3.Error):
+            # Audit failure must not convert a successful action into a failure.
+            pass
+
+    def finish_activity(self, action, ok):
+        identifier = action.get("_context_activity_id")
+        if identifier and getattr(self,"timeline",None):
+            try:
+                self.timeline.finish(identifier,ok)
+            except (OSError,sqlite3.Error):
+                pass
 
     def expand_alias(self, command: str) -> str:
         for _ in range(5):
@@ -193,11 +231,8 @@ class Engine:
                 query = query[9:].strip()
             matches = self.memory.search(query, project_id=project_id)
             return result(f"{len(matches)} memórias encontradas", items=[{"title": row["title"], "content": row["content"], "kind": row["kind"]} for row in matches], state="thinking")
-        if lower == "context":
-            if not getattr(self, "timeline", None) or not getattr(self, "todos", None):
-                return result("Context is unavailable.")
-            data = context_snapshot(self.projects, self.todos, self.timeline)
-            return result("Local activity context", items=data["suggestions"])
+        if lower.split()[0] in CONTEXT_COMMANDS:
+            return route("/"+command,self)
         if lower == "knowledge":
             if not getattr(self, "knowledge", None):
                 return result("Knowledge graph is unavailable.")

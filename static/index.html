@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=11">
+  <link rel="stylesheet" href="/static/style.css?v=12">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -40,7 +40,8 @@
       <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button>
       <button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label">Automações</span></button>
       <button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span>Skills locais</span></button>
-      <button class="projects-open" type="button" data-command="context"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span>Contexto</span></button>
+      <button id="context-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span id="context-label">Contexto</span></button>
+      <button id="context-hint" class="context-hint hidden" type="button"></button>
       <button class="projects-open" type="button" data-command="knowledge"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span>Conhecimento</span></button>
       <button class="projects-open" type="button" data-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span>Planos</span></button>
       <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
@@ -95,6 +96,7 @@
         <form id="todo-form" class="todo-form">
           <input id="todo-id" type="hidden">
           <label><span data-i18n="taskText">Tarefa</span><input id="todo-text" required maxlength="500" autocomplete="off" placeholder="O que precisa ser feito?"></label>
+          <label class="context-task-scope" id="todo-scope-label"><input id="todo-project" type="checkbox"><span id="todo-project-label">Vincular ao projeto ativo</span></label>
           <div class="reminder-heading"><span data-i18n="reminderTimes">Horários de lembrete</span><button id="add-reminder" type="button" data-i18n="addTime">+ Adicionar horário</button></div>
           <div id="reminder-fields" class="reminder-fields"></div>
           <div class="todo-form-actions"><button id="todo-cancel-edit" type="button" class="secondary hidden" data-i18n="cancel">Cancelar</button><button type="submit" data-i18n="saveTask">Salvar tarefa</button></div>
@@ -102,6 +104,25 @@
           <p id="notification-status" class="notification-status"></p>
         </form>
         <div class="todo-list-wrap"><p id="todo-summary" class="todo-summary"></p><div id="todo-list" class="todo-list"></div></div>
+      </div>
+    </div>
+  </section>
+  <section id="context-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="context-title">
+    <div class="todo-window context-window">
+      <header class="todo-header"><h2 id="context-title">Scar Context</h2><button id="context-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="context-tools"><label><input id="context-enabled" type="checkbox"><span id="context-tracking-label">Registrar contexto</span></label><button type="button" id="context-clear">Limpar contexto</button><button type="button" id="context-refresh">Atualizar</button></div>
+      <p id="context-status" class="context-status" role="status"></p>
+      <div class="context-layout">
+        <aside class="context-column">
+          <h3 id="context-projects-title">Projetos recentes</h3><div id="context-projects" class="context-list"></div>
+          <h3 id="context-habits-title">Hábitos</h3><div id="context-habits" class="context-list"></div>
+          <h3 id="context-suggestions-title">Sugestões</h3><div id="context-suggestions" class="context-list"></div>
+        </aside>
+        <div class="context-column">
+          <h3 id="context-focus-title">Retomar trabalho</h3><div id="context-focus"></div>
+          <div id="context-graph"></div>
+          <h3 id="context-recent-title">Atividades recentes</h3><div id="context-recent" class="context-list"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -163,6 +184,6 @@
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=16"></script>
+  <script src="/static/app.js?v=17"></script>
 </body>
 </html>

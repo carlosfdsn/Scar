@@ -306,7 +306,7 @@ function addReminderField(value = '') {
 }
 
 function resetTodoForm() {
-  $('#todo-id').value = ''; $('#todo-text').value = ''; $('#reminder-fields').replaceChildren();
+  $('#todo-id').value = ''; $('#todo-text').value = ''; $('#todo-project').checked = false; $('#todo-project').disabled = false; $('#reminder-fields').replaceChildren();
   $('#todo-cancel-edit').classList.add('hidden');
 }
 
@@ -340,7 +340,7 @@ async function refreshTodos() {
     check.addEventListener('click', event => { event.stopPropagation(); toggle(); });
     card.addEventListener('click', event => { if (!event.target.closest('.todo-card-actions')) toggle(); });
     card.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button')) { event.preventDefault(); toggle(); } });
-    edit.addEventListener('click', event => { event.stopPropagation(); $('#todo-id').value = item.id; $('#todo-text').value = item.text; $('#reminder-fields').replaceChildren(); item.reminders.forEach(value => addReminderField(localDateTime(value.remind_at))); $('#todo-cancel-edit').classList.remove('hidden'); $('#todo-text').focus(); });
+    edit.addEventListener('click', event => { event.stopPropagation(); $('#todo-id').value = item.id; $('#todo-text').value = item.text; $('#todo-project').checked = !!item.project_id; $('#todo-project').disabled = true; $('#reminder-fields').replaceChildren(); item.reminders.forEach(value => addReminderField(localDateTime(value.remind_at))); $('#todo-cancel-edit').classList.remove('hidden'); $('#todo-text').focus(); });
     remove.addEventListener('click', async event => { event.stopPropagation(); if (!confirm(language === 'pt' ? 'Excluir esta tarefa?' : 'Delete this task?')) return; await api(`/api/todos/${item.id}`, undefined, 'DELETE'); await refreshTodos(); });
     actions.append(edit, remove); card.append(check, body, actions); list.append(card);
   });
@@ -491,6 +491,7 @@ async function execute(command) {
     const response = await api('/api/command', {command, conversation_id: threadId, language, progress_id: progressId});
     loading.closest('.chat-row').remove();
     showResult(response);
+    document.dispatchEvent(new Event('scar-context-changed'));
     await refreshConversationList();
     await refresh();
   } catch (error) {
@@ -553,7 +554,8 @@ $('#todo-form').addEventListener('submit', async event => {
   const reminders = [...document.querySelectorAll('#reminder-fields input')].filter(input => input.value).map(input => new Date(input.value).toISOString());
   const payload = {text:$('#todo-text').value.trim(), reminders};
   if (!payload.text) return;
-  await api(id ? `/api/todos/${id}` : '/api/todos', payload, id ? 'PATCH' : 'POST');
+  if (!id) payload.active_project = $('#todo-project').checked;
+  try { await api(id ? `/api/todos/${id}` : '/api/todos', payload, id ? 'PATCH' : 'POST'); } catch (error) { $('#notification-status').textContent = error.message; return; }
   resetTodoForm(); await refreshTodos();
 });
 $('#enable-notifications').addEventListener('click', () => enablePushNotifications().catch(error => { $('#notification-status').textContent = error.message; }));
@@ -623,14 +625,14 @@ setMascot();
 function renderGraph(container, data) {
   const wrap = element('div', '', 'graph-card');
   const heading = element('div', '', 'graph-toolbar');
-  heading.append(element('strong', 'Mapa interativo'));
+  heading.append(element('strong', language === 'pt' ? 'Mapa interativo' : 'Interactive map'));
   if (data.download_url) {
     const link = element('a', language === 'pt' ? 'Baixar vault .zip ↗' : 'Download vault .zip ↗');
     link.href = data.download_url; link.target = '_blank'; link.rel = 'noopener';
     heading.append(link);
   }
   wrap.append(heading);
-  const detail = element('div', 'Clique em um nó para ler os detalhes.', 'graph-detail');
+  const detail = element('div', language === 'pt' ? 'Clique em um nó para ler os detalhes.' : 'Click a node to view details.', 'graph-detail');
   wrap.append(detail);
   container.append(wrap);
   if (!window.d3) { wrap.append(element('pre', data.markdown || '')); return; }
@@ -642,8 +644,8 @@ function renderGraph(container, data) {
   svg.call(d3.zoom().scaleExtent([0.5, 3]).on('zoom', event => layer.attr('transform', event.transform)));
   const lines = layer.append('g').selectAll('line').data(links).join('line').attr('stroke','var(--line)').attr('stroke-width',1.5);
   const groups = layer.append('g').selectAll('g').data(nodes).join('g').attr('class', d => `graph-node ${d.type}`);
-  groups.append('circle').attr('r', d => d.type === 'root' ? 24 : d.type === 'section' ? 18 : 12).attr('fill', d => d.type === 'root' ? 'var(--accent)' : d.type === 'source' ? 'var(--muted)' : 'var(--panel)') .attr('stroke','var(--accent)').attr('stroke-width',1.5);
-  groups.append('text').text(d => d.label.length > 22 ? d.label.slice(0, 20) + '…' : d.label).attr('y', d => d.type === 'root' ? 39 : 31).attr('text-anchor','middle').attr('fill','var(--text)').attr('font-size',11);
+  groups.append('circle').attr('r', d => ['root','project'].includes(d.type) ? 24 : d.type === 'section' ? 18 : 12).attr('fill', d => ['root','project'].includes(d.type) ? 'var(--accent)' : d.type === 'source' ? 'var(--muted)' : 'var(--panel)') .attr('stroke','var(--accent)').attr('stroke-width',1.5);
+  groups.append('text').text(d => d.label.length > 22 ? d.label.slice(0, 20) + '…' : d.label).attr('y', d => ['root','project'].includes(d.type) ? 39 : 31).attr('text-anchor','middle').attr('fill','var(--text)').attr('font-size',11);
   groups.on('click', (_, d) => {
     detail.replaceChildren(element('strong', d.label), element('p', d.detail || (d.type === 'source' ? d.url : 'Parte do grafo.')));
     if (d.url && /^https?:\/\//.test(d.url)) { const a = element('a','Abrir fonte ↗'); a.href=d.url; a.target='_blank'; a.rel='noopener noreferrer'; detail.append(a); }
@@ -657,7 +659,8 @@ function renderGraph(container, data) {
       lines.attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
       groups.attr('transform', d => `translate(${Math.max(38,Math.min(width-38,d.x))},${Math.max(30,Math.min(height-45,d.y))})`);
     });
-  groups.call(d3.drag().on('start',(event,d)=>{if(!event.active)simulation.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y;}).on('end',(event,d)=>{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
+  groups.call(d3.drag().on('start',(event,d)=>{if(!event.active)simulation.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y;}) .on('end',(event,d)=>{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
+  return () => simulation.stop();
 }
 
 function showSkill(skill, buttons) {
@@ -750,7 +753,7 @@ async function refreshProjects() {
       select.type = 'button'; select.disabled = !project.active && !project.valid;
       select.addEventListener('click', async () => {
         if (project.active) { await leaveProject(project.id); return; }
-        try { await api(`/api/projects/${encodeURIComponent(project.id)}/active`, undefined, 'PUT'); await refreshProjects(); await refresh(); }
+        try { await api(`/api/projects/${encodeURIComponent(project.id)}/active`, undefined, 'PUT'); document.dispatchEvent(new Event('scar-context-changed')); await refreshProjects(); await refresh(); }
         catch (error) { $('#project-error').textContent = error.message; }
       });
       const edit = element('button', t('editProject')); edit.type = 'button';
@@ -939,4 +942,113 @@ $('#project-form').addEventListener('submit', async event => {
       e.target.reset(); await refreshExtensions();
     }catch(e){error.textContent=e.message;}
   });
+})();
+
+// Context is loaded on demand. No extra periodic polling or graph simulation when closed.
+(() => {
+  const panel = $('#context-panel');
+  const label = (pt,en) => language === 'pt' ? pt : en;
+  let selected = null, generation = 0, stopGraph = null;
+  const close = () => {
+    generation++; if (stopGraph) stopGraph(); stopGraph = null;
+    $('#context-graph').replaceChildren();
+    panel.classList.add('hidden'); $('#context-open').focus();
+  };
+  const localize = () => {
+    for (const [id,pt,en] of [
+      ['context-label','Contexto','Context'], ['context-tracking-label','Registrar contexto','Record context'],
+      ['context-clear','Limpar contexto','Clear context'], ['context-refresh','Atualizar','Refresh'],
+      ['context-projects-title','Projetos recentes','Recent projects'],['context-habits-title','Hábitos','Habits'],
+      ['context-suggestions-title','Sugestões','Suggestions'],['context-focus-title','Retomar trabalho','Resume work'],
+      ['context-recent-title','Atividades recentes','Recent activity'], ['todo-project-label','Vincular ao projeto ativo','Link to active project']
+    ]) $('#'+id).textContent=label(pt,en);
+  };
+  const fill = (id,rows,render) => {
+    const box = $(id); box.replaceChildren();
+    if (!rows.length) box.append(element('p',label('Nenhum registro ainda.','No records yet.'),'context-empty'));
+    else rows.forEach(row => box.append(render(row)));
+  };
+  const button = (text, callback) => {
+    const b = element('button',text,'context-action'); b.type='button';
+    b.addEventListener('click', async () => {
+      b.disabled=true; try { await callback(); } catch(err) { $('#context-status').textContent=err.message; } finally { b.disabled=false; }
+    }); return b;
+  };
+  const card = (title,meta) => {
+    const node=element('article','','context-card'); node.append(element('strong',title));
+    if (meta) node.append(element('small',meta)); return node;
+  };
+  const reload = async () => {
+    localize(); const token=++generation;
+    $('#context-status').textContent=label('Carregando contexto…','Loading context…');
+    if (stopGraph) stopGraph(); stopGraph=null; $('#context-graph').replaceChildren();
+    try {
+      const data = await api('/api/context?language='+language+(selected?'&project_id='+encodeURIComponent(selected):''));
+      if (token!==generation || panel.classList.contains('hidden')) return;
+      $('#context-enabled').checked=data.enabled;
+      $('#context-status').textContent=label('Histórico de 30 dias. Alterações de arquivos são observações, não prova de atividade humana.','30-day history. File changes are observations, not proof of human activity.')
+        + (!data.enabled?label(' Registro pausado; a auditoria existente continua.',' Recording paused; the existing audit continues.'):'');
+      fill('#context-projects',data.recent_projects,p=>{
+        const node=card(p.name,readableDate(p.last_at)+' · '+p.events+label(' eventos',' events'));
+        if (data.active_project?.id===p.id) node.append(element('small',label('Projeto ativo','Active project')));
+        node.append(button(label('Ver contexto','View context'),async()=>{selected=p.id;await reload();}),
+                    button(label('Retomar','Resume'),async()=>{await resume(p.id);}));
+        return node;
+      });
+      fill('#context-habits',data.habits,h=>card(h.kind,h.count+'× · '+h.days+label(' dias',' days')+(h.project?' · '+h.project:'')));
+      fill('#context-suggestions',data.suggestions,text=>card(text,''));
+      fill('#context-recent',data.recent,row=>card(row.kind+(row.project?' · '+row.project:''),readableDate(row.at)+' · '+row.outcome+(row.detail?' · '+row.detail:'')));
+      const focus=$('#context-focus');focus.replaceChildren();
+      const f=data.focus;
+      if (!f) focus.append(element('p',label('Selecione um projeto para ver seus vínculos.','Select a project to see its links.'),'context-empty'));
+      else {
+        focus.append(card(f.project.name,f.project.path),button(label('Retomar projeto','Resume project'),()=>resume(f.project.id)));
+        if (f.last_activity) focus.append(card(label('Última ação','Last action')+': '+f.last_activity.kind,readableDate(f.last_activity.at)+' · '+f.last_activity.outcome));
+        const group=(title,rows,draw)=>{
+          focus.append(element('h4',title));
+          if (!rows.length) focus.append(element('p',label('Nenhum registro.','No records.'),'context-empty'));
+          else rows.forEach(item=>focus.append(draw(item)));
+        };
+        group(label('Tarefas','Tasks'),f.tasks,item=>card((item.completed?'✓ ':'○ ')+'#'+item.id+' · '+item.text,''));
+        group(label('Anotações','Notes'),f.notes,item=>card(item.title,item.content));
+        group(label('Arquivos recentes','Recent files'),f.files,item=>card(item.name,item.path));
+        group(label('Planos que precisam de revisão','Plans to review'),f.plans,item=>{
+          const node=card('#'+item.id+' · '+item.goal,item.status+' · '+item.cursor+label(' etapas concluídas',' steps completed'));
+          node.append(button(label('Revisar plano','Review plan'),async()=>{close();await execute('plan show '+item.id);}));
+          return node;
+        });
+        stopGraph=renderGraph($('#context-graph'),{graph:f.graph});
+      }
+    } catch (err) { if (token===generation) $('#context-status').textContent=err.message; }
+  };
+  const resume=async id=>{
+    await api('/api/context/resume/'+encodeURIComponent(id),{},'POST');
+    selected=id; await reload(); await refresh(); await hint();
+  };
+  const open=()=>{selected=null;panel.classList.remove('hidden');$('#sidebar').classList.remove('open');$('#context-close').focus();reload();};
+  $('#context-open').addEventListener('click',open); $('#context-hint').addEventListener('click',open);
+  $('#context-close').addEventListener('click',close);
+  $('#context-refresh').addEventListener('click',reload);
+  panel.addEventListener('click',e=>{if(e.target===panel)close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.classList.contains('hidden'))close();});
+  $('#context-enabled').addEventListener('change',async e=>{
+    const input=e.target;input.disabled=true;
+    try { await api('/api/context',{enabled:input.checked},'PATCH'); await reload(); await hint(); }
+    catch(err) {input.checked=!input.checked;$('#context-status').textContent=err.message;}
+    finally {input.disabled=false;}
+  });
+  $('#context-clear').addEventListener('click',async()=>{
+    if(!confirm(label('Limpar o histórico usado pelo Contexto? A linha do tempo, tarefas e notas serão preservadas.','Clear history used by Context? Timeline, tasks and notes will be preserved.')))return;
+    try {await api('/api/context',undefined,'DELETE');selected=null;await reload();await hint();} catch(err){$('#context-status').textContent=err.message;}
+  });
+  async function hint(){
+    try {
+      const data=await api('/api/context/hint?language='+language);
+      const node=$('#context-hint');node.textContent=data.message||'';node.classList.toggle('hidden',!data.message);
+    } catch(_) { $('#context-hint').classList.add('hidden'); }
+  }
+  let lastHint=0;
+  document.addEventListener('scar-context-changed',()=>{if(Date.now()-lastHint>15000){lastHint=Date.now();hint();}});
+  localize(); hint();
+  $('#language').addEventListener('change',()=>{localize();hint();if(!panel.classList.contains('hidden'))reload();});
 })();

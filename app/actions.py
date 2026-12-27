@@ -143,6 +143,20 @@ class Actions:
 
     def execute_confirmed(self, action: dict) -> dict:
         op = action["op"]
+        if op in {"dev_test","dev_server"}:
+            from .developer import run_tests
+            path = self.projects.active_path()
+            if str(path) != action["path"]:
+                raise ValueError("Active project changed. Review the action again.")
+            if op == "dev_test":
+                return run_tests(path)
+            pid = self.servers.start(path,action["kind"],action["port"])
+            return result(f"Started server PID {pid}: http://127.0.0.1:{action['port']}")
+        if op == "plan_run":
+            plan = self.planner.execute(action["id"])
+            return {"ok":plan["status"] == "done", "message":f"Plan #{plan['id']} — {plan['status']}", "items":[step["step"]+": "+step["message"] for step in plan["history"]], "state":"idle"}
+        if op == "undo":
+            return self.move_journal.undo(action["batch"])
         if op == "extract":
             path = self.settings.allowed(Path(action["path"]))
             stem = path.name
@@ -175,6 +189,11 @@ class Actions:
             return self.organize(confirmed=True)
         if op == "rename":
             return self.batch_rename(action["folder"], confirmed=True)
+        if op == "git_command":
+            folder = self.projects.active_path()
+            if str(folder) != action["folder"]:
+                raise ValueError("Active project changed. Run Git again.")
+            return result(run(["git", *action["args"]], cwd=folder, timeout=120) or "Git command completed.", state="coding")
         if op == "git_pull":
             folder = self.projects.active_path()
             if str(folder) != action["folder"]:
@@ -255,6 +274,8 @@ class Actions:
             name = f"{found.name}-{datetime.now():%Y%m%d-%H%M%S}.zip"
         else:
             target_dir, name = found.parent, found.name + ".zip"
+        if found == target_dir or found in target_dir.parents:
+            raise ValueError("Backup destination must be outside source folder.")
         target = unique_path(target_dir / name)
         with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as output:
             for item in found.rglob("*"):
@@ -297,10 +318,19 @@ class Actions:
                  for name, extensions in groups.items() if p.suffix.lower() in extensions]
         if not confirmed:
             return self.state.confirm(f"Move {len(files)} loose files into type folders?", {"op": "organize"})
+        from uuid import uuid4
+        batch = uuid4().hex
+        journal = getattr(self, "move_journal", None)
         for path, name in files:
-            destination = folder / name
+            if path.is_symlink():
+                continue
+            destination = self.settings.allowed(folder / name)
             destination.mkdir(exist_ok=True)
-            shutil.move(str(path), str(unique_path(destination / path.name)))
+            target = unique_path(destination / path.name)
+            if journal:
+                journal.move(path, target, batch)
+            else:
+                shutil.move(str(path), str(target))
         return result(f"Organized {len(files)} files.", state="coding")
 
     def status(self) -> dict:
@@ -343,8 +373,17 @@ class Actions:
         changes = [(p, name) for p, name in changes if name != p.name]
         if not confirmed:
             return self.state.confirm(f"Rename {len(changes)} files in {found}?", {"op": "rename", "folder": str(found)})
+        from uuid import uuid4
+        batch = uuid4().hex
+        journal = getattr(self, "move_journal", None)
         for path, name in changes:
-            path.rename(unique_path(path.with_name(name)))
+            if path.is_symlink():
+                continue
+            target = unique_path(path.with_name(name))
+            if journal:
+                journal.move(path, target, batch)
+            else:
+                path.rename(target)
         return result(f"Renamed {len(changes)} files.", state="coding")
 
     def watch(self, query: str) -> dict:
@@ -396,6 +435,8 @@ class Actions:
                arg == "--git-dir" or arg.startswith("--git-dir=") or
                arg == "--work-tree" or arg.startswith("--work-tree=") for arg in args):
             raise ValueError("Git directory overrides are not supported. Select the project in Projects.")
+        if args[0].startswith("-") or any(arg == "--output" or arg.startswith("--output=") for arg in args):
+            raise ValueError("Git global overrides and arbitrary output files are not supported.")
         if args == ["pull"]:
             return self.state.confirm(f"Run git pull --ff-only in {repo}?",
                                       {"op": "git_pull", "folder": str(repo)})
@@ -407,12 +448,36 @@ class Actions:
             if plan["skipped"]:
                 preview["output"] = "Excluded sensitive paths: " + ", ".join(plan["skipped"])
             return preview
-        output = run(["git", *args], cwd=repo, timeout=120 if args[0] in {"push", "pull", "fetch", "clone"} else 30)
+        if args == ["push"] and not run(["git","remote"],cwd=repo):
+            raise ValueError("No Git remote is configured.")
+        readonly = {"status","diff","log","show","rev-parse","ls-files"}
+        if args[0] not in readonly and args != ["branch"] and args != ["remote"]:
+            return self.state.confirm("Run git "+ " ".join(args)+" in "+str(repo)+"?", {"op":"git_command","folder":str(repo),"args":args})
+        output = run(["git", *args], cwd=repo, timeout=30)
         return result(output or "Git command completed successfully.", state="coding")
 
+    def developer_status(self) -> dict:
+        items = []
+        with self.projects.lock:
+            registered = list(self.projects.projects)[:30]
+        for project in registered:
+            path = Path(project["path"])
+            try:
+                from .projects import git_status
+                valid, detail = git_status(path)
+                if not valid:
+                    raise ValueError(detail)
+                output = run(["git", "status", "--porcelain", "--branch"], cwd=path, timeout=5)
+                lines = output.splitlines()
+                label = lines[0] if lines else "unknown branch"
+                items.append({"text": project["name"] + " · " + label + " · " + str(max(0,len(lines)-1)) + " changed paths", "at": str(path)})
+            except (OSError, ValueError) as exc:
+                items.append({"text": project["name"] + " · " + str(exc), "at": str(path)})
+        return result(f"{len(items)} registered projects", items=items)
+
     def new(self, kind: str, name: str) -> dict:
-        if kind != "python":
-            raise ValueError("Currently supported: new python <name>.")
+        if kind not in {"python","go","rust","javascript"}:
+            raise ValueError("Supported project types: python, go, rust, javascript.")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", name):
             raise ValueError("Use a simple project name with letters, numbers, dashes, or underscores.")
         root = self.settings.allowed(Path(self.settings.data["directories"]["projects"]))
@@ -420,10 +485,23 @@ class Actions:
         target = root / name
         if target.exists():
             raise ValueError("Project already exists.")
-        if not shutil.which("uv"):
-            raise ValueError("uv is not on PATH.")
-        run(["uv", "init", str(target)], timeout=30)
-        (target / "tests").mkdir(exist_ok=True)
+        if kind == "python":
+            if not shutil.which("uv"):
+                raise ValueError("uv is not on PATH.")
+            run(["uv", "init", str(target)], timeout=30)
+            (target / "tests").mkdir(exist_ok=True)
+        else:
+            target.mkdir()
+            if kind == "go":
+                (target/"go.mod").write_text(f"module {name}\n\ngo 1.22\n",encoding="utf-8")
+                (target/"main.go").write_text('package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("Hello") }\n',encoding="utf-8")
+            elif kind == "rust":
+                (target/"src").mkdir()
+                (target/"Cargo.toml").write_text(f'[package]\nname = "{name.lower()}"\nversion = "0.1.0"\nedition = "2021"\n',encoding="utf-8")
+                (target/"src"/"main.rs").write_text('fn main() { println!("Hello"); }\n',encoding="utf-8")
+            else:
+                (target/"package.json").write_text(json.dumps({"name":name.lower(),"version":"0.1.0","private":True,"scripts":{"start":"node index.js","test":"node --test"}},indent=2)+"\n",encoding="utf-8")
+                (target/"index.js").write_text('console.log("Hello");\n',encoding="utf-8")
         return result(f"Created {target}", state="coding", path=str(target))
 
     def password(self, length: int) -> dict:
@@ -528,6 +606,10 @@ class Actions:
         seconds = int(match[1]) * {"s": 1, "m": 60, "h": 3600}[match[2]]
         if not 1 <= seconds <= 86400:
             raise ValueError("Timer must be between 1 second and 24 hours.")
+        if getattr(self, 'automations', None):
+            import time
+            self.automations.save(text[:100], 'notify', text, 'once', str(time.time() + seconds), enabled=True)
+            return result(f"Persistent reminder set for {duration}: {text}")
         timer = threading.Timer(seconds, lambda: self.state.event("timer", text))
         timer.daemon = True
         timer.start()
@@ -560,6 +642,8 @@ class Actions:
 
     def find_files(self, query: str) -> dict:
         matches = self.settings.find(query)
+        if not matches and self.settings.index is not None and "/" not in query and "\\" not in query and len(query.strip())>=3:
+            matches = self.settings.index.search(query, fuzzy=True)
         return result(f"{len(matches)} resultados", items=[str(path) for path in matches], state="thinking")
 
     def calculate(self, expression: str) -> dict:

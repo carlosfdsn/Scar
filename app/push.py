@@ -65,25 +65,22 @@ class PushService:
         while not self._stop.wait(10):
             self.deliver_due()
 
+    def notify(self, text, todo_id=None):
+        self.state.event("timer", text)
+        payload = json.dumps({"title":"Scar · Lembrete","body":text,"todo_id":todo_id})
+        for raw in self.store.subscriptions():
+            try:
+                from pywebpush import webpush
+                webpush(subscription_info=json.loads(raw),data=payload,
+                        vapid_private_key=str(self.key_path),
+                        vapid_claims={"sub":"mailto:scar@localhost"},timeout=10)
+            except Exception:
+                # The local event remains available if the push service is offline.
+                continue
+
     def deliver_due(self):
         if self.settings is not None and self.settings.alerts_paused:
             return
         for reminder in self.store.due_reminders():
-            self.state.event("timer", reminder["text"])
-            payload = json.dumps({"title": "Scar · Lembrete", "body": reminder["text"],
-                                  "todo_id": reminder["todo_id"]})
-            for raw in self.store.subscriptions():
-                try:
-                    from pywebpush import WebPushException, webpush
-                    webpush(
-                        subscription_info=json.loads(raw),
-                        data=payload,
-                        vapid_private_key=str(self.key_path),
-                        vapid_claims={"sub": "mailto:scar@localhost"},
-                    )
-                except (ValueError, json.JSONDecodeError):
-                    continue
-                except Exception:
-                    # An in-page event still remains available if a push service is offline.
-                    continue
+            self.notify(reminder["text"],reminder["todo_id"])
             self.store.mark_notified(reminder["id"])

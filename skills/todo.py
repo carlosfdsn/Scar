@@ -24,6 +24,8 @@ class TodoStore:
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
             columns = {row[1] for row in db.execute("PRAGMA table_info(todos)")}
+            if "project_id" not in columns:
+                db.execute("ALTER TABLE todos ADD COLUMN project_id TEXT NOT NULL DEFAULT ''")
             if "completed" not in columns:
                 db.execute("ALTER TABLE todos ADD COLUMN completed INTEGER NOT NULL DEFAULT 0")
             if "updated_at" not in columns:
@@ -48,20 +50,20 @@ class TodoStore:
         db.execute("PRAGMA foreign_keys=ON")
         return db
 
-    def add(self, text: str, reminders: list[str] | None = None) -> int:
+    def add(self, text: str, reminders: list[str] | None = None, project_id: str = "") -> int:
         with self._db() as db:
-            task_id = db.execute("INSERT INTO todos(text) VALUES(?)", (text,)).lastrowid
+            task_id = db.execute("INSERT INTO todos(text,project_id) VALUES(?,?)", (text, project_id)).lastrowid
             self._replace_reminders(db, task_id, reminders or [])
             return task_id
 
     def list(self) -> list[dict]:
         with self._db() as db:
-            rows = db.execute("SELECT id,text,completed,created_at,updated_at FROM todos ORDER BY completed,id DESC").fetchall()
+            rows = db.execute("SELECT id,text,completed,created_at,updated_at,project_id FROM todos ORDER BY completed,id DESC").fetchall()
             return [self._item(db, row) for row in rows]
 
     def get(self, task_id: int) -> dict | None:
         with self._db() as db:
-            row = db.execute("SELECT id,text,completed,created_at,updated_at FROM todos WHERE id=?", (task_id,)).fetchone()
+            row = db.execute("SELECT id,text,completed,created_at,updated_at,project_id FROM todos WHERE id=?", (task_id,)).fetchone()
             return self._item(db, row) if row else None
 
     def update(self, task_id: int, *, text: str | None = None, completed: bool | None = None,
@@ -75,7 +77,7 @@ class TodoStore:
                 db.execute("UPDATE todos SET completed=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (int(completed), task_id))
             if reminders is not None:
                 self._replace_reminders(db, task_id, reminders)
-            row = db.execute("SELECT id,text,completed,created_at,updated_at FROM todos WHERE id=?", (task_id,)).fetchone()
+            row = db.execute("SELECT id,text,completed,created_at,updated_at,project_id FROM todos WHERE id=?", (task_id,)).fetchone()
             return self._item(db, row)
 
     def delete(self, task_id: int) -> bool:
@@ -93,7 +95,7 @@ class TodoStore:
         reminders = [{"id": item[0], "remind_at": item[1], "notified": bool(item[2])}
                      for item in db.execute("SELECT id,remind_at,notified FROM todo_reminders WHERE todo_id=? ORDER BY remind_at", (row[0],))]
         return {"id": row[0], "text": row[1], "completed": bool(row[2]),
-                "created_at": row[3], "updated_at": row[4], "reminders": reminders}
+                "created_at": row[3], "updated_at": row[4], "project_id":row[5], "reminders": reminders}
 
     def due_reminders(self, now: str | None = None) -> list[dict]:
         now = now or datetime.now(timezone.utc).isoformat()
@@ -169,5 +171,13 @@ def todo(query: str, engine) -> dict:
         return result(("Tarefa atualizada" if pt else "Task updated") + f": #{updated['id']} {updated['text']}")
     if len(query) > 500:
         raise ValueError("Tarefa muito longa." if pt else "Task is too long.")
-    task_id = store.add(query)
+    scope = ""
+    if query.casefold().startswith("project "):
+        scope = engine.projects.active_id
+        if not scope:
+            raise ValueError("Select a project first.")
+        query = query[8:].strip()
+        if not query:
+            raise ValueError("Task text is required.")
+    task_id = store.add(query, project_id=scope)
     return result(("Tarefa adicionada" if pt else "Task added") + f": #{task_id} {query}")

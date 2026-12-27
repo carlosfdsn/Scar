@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 
+from app.automations import AutomationStore
 from app.command_help import command_help
 from app.config import DATA_DIR, Settings
 from app.conversations import Conversations
@@ -23,6 +24,15 @@ from app.memory import MemoryStore
 from app.progress import current as current_progress
 from app.push import PushService
 from app.state import State
+from app.undo import MoveJournal
+from app.timeline import Timeline
+from app.content_search import ContentSearch
+from app.planning import Planner
+from app.extensions import Extensions
+from app.knowledge import Knowledge
+from app.context import snapshot as context_snapshot
+from app.developer import Servers
+from app.events import EventBus
 from skills import catalog
 from skills.todo import TodoStore
 
@@ -31,6 +41,7 @@ settings = Settings()
 state = State()
 file_index = FileIndex(settings, state)
 settings.index = file_index
+file_index.content_index = ContentSearch(DATA_DIR / "content.sqlite3", settings)
 memory = MemoryStore()
 memory.import_notes(state.data.get("notes", []))
 engine = Engine(settings, state, memory)
@@ -38,7 +49,25 @@ projects = engine.projects
 conversations = Conversations()
 todos = TodoStore()
 engine.todos = todos
+automations = AutomationStore(DATA_DIR / 'automations.sqlite3', settings, engine.actions, state)
+engine.actions.automations = automations
+engine.actions.move_journal = MoveJournal(DATA_DIR / 'moves.sqlite3', settings)
+engine.timeline = Timeline(DATA_DIR / 'timeline.sqlite3')
+engine.planner = Planner(DATA_DIR / 'plans.sqlite3', settings, engine.actions)
+engine.actions.planner = engine.planner
+engine.actions.servers = Servers()
+engine.extensions = Extensions(DATA_DIR / 'extensions.sqlite3', settings, engine.actions, state)
+engine.knowledge = Knowledge(DATA_DIR / 'knowledge.sqlite3', projects, memory, todos, file_index, engine.timeline)
+file_index.automations = automations
+events = EventBus(lambda topic, exc: state.event("automation", f"{topic}: {exc}"))
+file_index.event_bus = events
+for topic in ("file.created","file.modified","file.deleted","file.moved"):
+    events.subscribe(topic, lambda path, kind=topic: engine.timeline.file_event(kind,path,settings,projects))
+events.subscribe("file.created",automations.file_created)
+events.subscribe("file.moved",automations.file_created)
+events.subscribe("index.refreshed",lambda _: engine.knowledge.refresh())
 push_service = PushService(todos, state, settings=settings)
+automations.notify = push_service.notify
 hotkey_service = None
 STATIC = Path(__file__).parent / "static"
 
@@ -47,14 +76,17 @@ STATIC = Path(__file__).parent / "static"
 async def lifespan(app: FastAPI):
     file_index.start()
     push_service.start()
+    automations.start()
     try:
         yield
     finally:
+        automations.stop()
+        engine.actions.servers.close()
         push_service.stop()
         file_index.stop()
 
 
-app = FastAPI(title="Scar", lifespan=lifespan)
+app = FastAPI(title="Scar", version="0.2.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -68,6 +100,109 @@ async def local_only(request: Request, call_next):
     if origin and urlparse(origin).netloc.lower() != host_header.lower():
         return JSONResponse({"detail": "Invalid origin."}, status_code=403)
     return await call_next(request)
+
+
+
+class AutomationPayload(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    action: Literal["notify", "status", "backup", "unzip", "organize", "script"]
+    argument: str = Field(default="", max_length=2048)
+    trigger: Literal["manual", "interval", "daily", "file"]
+    schedule: str = Field(default="", max_length=2048)
+    enabled: bool = False
+    approve_script: bool = False
+
+
+@app.get("/api/automations")
+def list_automations():
+    return automations.list()
+
+
+@app.post("/api/automations", status_code=201)
+def create_automation(payload: AutomationPayload):
+    try:
+        return {"id": automations.save(**payload.model_dump())}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.put("/api/automations/{job_id}")
+def update_automation(job_id: int, payload: AutomationPayload):
+    try:
+        return {"id": automations.save(**payload.model_dump(), job_id=job_id)}
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(400 if isinstance(exc, ValueError) else 404, str(exc)) from exc
+
+
+@app.delete("/api/automations/{job_id}")
+def delete_automation(job_id: int):
+    try:
+        automations.delete(job_id)
+        return {"ok": True}
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.post("/api/automations/{job_id}/run")
+def run_automation(job_id: int):
+    try:
+        automations.run_now(job_id)
+        return {"ok": True}
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(400 if isinstance(exc, ValueError) else 404, str(exc)) from exc
+
+
+
+class ExtensionCreate(BaseModel):
+    manifest: dict | None = None
+    github_url: str | None = Field(default=None, max_length=2048)
+
+
+class ExtensionApproval(BaseModel):
+    permissions: list[str] = Field(max_length=10)
+    enabled: bool
+
+
+@app.get("/api/extensions")
+def list_extensions():
+    return {"extensions": engine.extensions.list()}
+
+
+@app.post("/api/extensions", status_code=201)
+def create_extension(payload: ExtensionCreate):
+    try:
+        if (payload.manifest is None) == (payload.github_url is None):
+            raise ValueError("Supply one manifest or GitHub URL.")
+        return engine.extensions.create(payload.manifest) if payload.manifest is not None else engine.extensions.import_github(payload.github_url)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.put("/api/extensions/{name}")
+def approve_extension(name: str, payload: ExtensionApproval):
+    try:
+        return engine.extensions.approve(name, payload.permissions, payload.enabled)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.delete("/api/extensions/{name}")
+def delete_extension(name: str):
+    try:
+        engine.extensions.delete(name)
+        return {"ok": True}
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.get("/api/knowledge")
+def get_knowledge():
+    return engine.knowledge.refresh()
+
+
+@app.get("/api/context")
+def get_context():
+    return context_snapshot(projects, todos, engine.timeline)
 
 
 class Command(BaseModel):
@@ -291,7 +426,7 @@ def quick_search(q: str = ""):
         return {"results": []}
     return {"results": [{"name": path.name, "path": str(path),
                          "folder": str(path.parent), "kind": "folder" if path.is_dir() else "file"}
-                        for path in file_index.search(query)]}
+                        for path in file_index.search(query,fuzzy=True)]}
 
 
 @app.get("/api/state")

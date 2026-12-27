@@ -509,7 +509,7 @@ function renderEvents(events) {
   const box = $('#events'); box.replaceChildren();
   events.slice(0,3).forEach(event => {
     const card = element('div','','event');
-    card.append(element('strong', event.kind === 'download' ? t('download') : t('reminder')), element('p',event.message));
+    card.append(element('strong', event.kind === 'download' ? t('download') : event.kind === 'automation' ? 'Scar Automations' : t('reminder')), element('p',event.message));
     const actions = element('div','','event-actions');
     if (event.kind === 'download' && event.path) {
       if (/\.(zip|tar|tgz|gz)$/i.test(event.path)) {
@@ -796,4 +796,147 @@ $('#project-form').addEventListener('submit', async event => {
     if (!frame) frame = requestAnimationFrame(() => { glow.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`; frame = 0; });
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => glow.classList.remove('on'));
+})();
+
+/* Scar Automations — persistent local job dashboard. */
+(() => {
+  const panel = $('#automation-panel');
+  const form = $('#automation-form');
+  const error = $('#automation-error');
+  const trigger = $('#automation-trigger');
+  const schedule = $('#automation-schedule');
+  const reset = () => { form.reset(); $('#automation-id').value = ''; error.textContent = ''; configure(); };
+  function configure() {
+    const isScript = $('#automation-action').value === 'script';
+    $('#script-approval-label').classList.toggle('hidden', !isScript);
+    $('#script-approval').required = isScript;
+    if (!isScript) $('#script-approval').checked = false;
+    schedule.disabled = trigger.value === 'manual';
+    schedule.required = !schedule.disabled;
+    schedule.placeholder = ({interval:'60',daily:'08:00',file:'C:\\Users\\user\\Downloads'})[trigger.value] || '';
+    $('#automation-enabled').disabled = trigger.value === 'manual';
+    if (trigger.value === 'manual') $('#automation-enabled').checked = false;
+  }
+  function button(label, handler) {
+    const btn = element('button', label, 'secondary');
+    btn.type = 'button';
+    btn.addEventListener('click', async () => {
+      try { error.textContent = ''; await handler(); await refreshAutomations(); }
+      catch (e) { error.textContent = e.message; }
+    });
+    return btn;
+  }
+  async function refreshAutomations() {
+    const data = await api('/api/automations');
+    const list = $('#automation-list'), runs = $('#automation-runs');
+    list.replaceChildren(); runs.replaceChildren();
+    if (!data.jobs.length) list.append(element('p', 'Nenhuma automação cadastrada.'));
+    data.jobs.forEach(job => {
+      const card = element('article', '', 'automation-card');
+      card.append(element('strong', job.name), element('p', job.action + ' · ' + job.trigger + ' · ' + (job.enabled ? 'Ativa' : 'Inativa')));
+      if (job.next_run) card.append(element('small', 'Próxima execução: ' + new Date(job.next_run * 1000).toLocaleString()));
+      const controls = element('div', '', 'automation-controls');
+      if (job.trigger !== 'once') controls.append(button('Editar', () => {
+        $('#automation-id').value = job.id;
+        $('#automation-name').value = job.name;
+        $('#automation-action').value = job.action;
+        trigger.value = job.trigger;
+        $('#automation-argument').value = job.argument;
+        schedule.value = job.schedule;
+        $('#automation-enabled').checked = Boolean(job.enabled);
+        $('#script-approval').checked = false;
+        configure();
+      }));
+      if (job.trigger !== 'once' && !(job.action === 'unzip' && job.trigger === 'file')) controls.append(button('Executar agora', () => api('/api/automations/' + job.id + '/run', {})));
+      controls.append(button('Excluir', async () => { if (confirm('Excluir esta automação?')) { await api('/api/automations/' + job.id, undefined, 'DELETE'); reset(); } }));
+      card.append(controls); list.append(card);
+    });
+    if (!data.runs.length) runs.append(element('p', 'Nenhuma execução registrada.'));
+    data.runs.forEach(run => {
+      const card = element('article', '', 'automation-card');
+      card.append(element('strong', run.name + ' · ' + ({ok:'Concluída',failed:'Falhou',queued:'Na fila',running:'Executando',cancelled:'Cancelada',interrupted:'Interrompida'}[run.status] || run.status)),
+        element('small', new Date(run.created * 1000).toLocaleString()), element('p', run.detail || ''));
+      runs.append(card);
+    });
+  }
+  $('#automation-open').addEventListener('click', () => {
+    panel.classList.remove('hidden'); $('#sidebar').classList.remove('open');
+    refreshAutomations().catch(e => error.textContent = e.message);
+    $('#automation-name').focus();
+  });
+  $('#automation-close').addEventListener('click', () => panel.classList.add('hidden'));
+  panel.addEventListener('click', e => { if (e.target === panel) panel.classList.add('hidden'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.classList.add('hidden'); });
+  trigger.addEventListener('change', configure);
+  $('#automation-action').addEventListener('change', configure);
+  $('#automation-reset').addEventListener('click', reset);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = $('#automation-id').value;
+    try {
+      await api('/api/automations' + (id ? '/' + id : ''), {
+        name:$('#automation-name').value, action:$('#automation-action').value,
+        argument:$('#automation-argument').value, trigger:trigger.value,
+        schedule:schedule.disabled ? '' : schedule.value, enabled:$('#automation-enabled').checked, approve_script:$('#script-approval').checked
+      }, id ? 'PUT' : 'POST');
+      reset(); await refreshAutomations();
+    } catch (e) { error.textContent = e.message; }
+  });
+  setInterval(() => { if (!panel.classList.contains('hidden')) refreshAutomations().catch(e => error.textContent = e.message); }, 4000);
+  configure();
+})();
+
+/* Manager for declarative local skills; installed manifests start disabled. */
+(() => {
+  const panel = $('#extensions-panel'), error = $('#extensions-error');
+  const btn = (label, handler) => {
+    const node = element('button', label, 'secondary'); node.type = 'button';
+    node.addEventListener('click', async () => {
+      try { error.textContent = ''; await handler(); await refreshExtensions(); }
+      catch (e) { error.textContent = e.message; }
+    });
+    return node;
+  };
+  async function refreshExtensions() {
+    const {extensions} = await api('/api/extensions');
+    const list = $('#extensions-list'); list.replaceChildren();
+    if (!extensions.length) list.append(element('p','Nenhuma skill local instalada.'));
+    extensions.forEach(item => {
+      const card = element('article','','automation-card');
+      card.append(element('strong',item.name + (item.enabled ? ' · Ativa' : ' · Inativa')),
+                  element('p',item.manifest.description),element('small',item.source));
+      const steps = element('ul');
+      item.manifest.steps.forEach(step => steps.append(element('li',step.action + (step.argument ? ' · '+step.argument : ''))));
+      card.append(steps);
+      const checks = [];
+      item.required.forEach(permission => {
+        const label = element('label','','extension-permission'), check=document.createElement('input');
+        check.type='checkbox'; check.checked=item.permissions.includes(permission); check.value=permission;
+        label.append(check,document.createTextNode(' '+permission)); checks.push(check); card.append(label);
+      });
+      const controls = element('div','','automation-controls');
+      controls.append(btn('Autorizar e ativar',()=>api('/api/extensions/'+encodeURIComponent(item.name),{
+        enabled:true,permissions:checks.filter(c=>c.checked).map(c=>c.value)
+      },'PUT')));
+      if(item.enabled){
+        controls.append(btn('Desativar',()=>api('/api/extensions/'+encodeURIComponent(item.name),{enabled:false,permissions:[]},'PUT')));
+        controls.append(btn('Executar',()=>{panel.classList.add('hidden'); setCommand('extension run '+item.name); return execute('extension run '+item.name);}));
+      }
+      controls.append(btn('Excluir',async()=>{if(confirm('Excluir esta skill?')) await api('/api/extensions/'+encodeURIComponent(item.name),undefined,'DELETE');}));
+      card.append(controls); list.append(card);
+    });
+  }
+  $('#extensions-open').addEventListener('click',()=>{panel.classList.remove('hidden'); $('#sidebar').classList.remove('open'); refreshExtensions().catch(e=>error.textContent=e.message);});
+  $('#extensions-close').addEventListener('click',()=>panel.classList.add('hidden'));
+  panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.add('hidden');});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')panel.classList.add('hidden');});
+  $('#extensions-form').addEventListener('submit',async e=>{
+    e.preventDefault(); error.textContent='';
+    const raw=$('#extensions-manifest').value.trim(),url=$('#extensions-url').value.trim();
+    try{
+      if(Boolean(raw)===Boolean(url))throw new Error('Informe um manifesto ou uma URL.');
+      await api('/api/extensions',raw?{manifest:JSON.parse(raw)}:{github_url:url});
+      e.target.reset(); await refreshExtensions();
+    }catch(e){error.textContent=e.message;}
+  });
 })();

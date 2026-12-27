@@ -19,6 +19,9 @@ from .state import State
 class FileIndex:
     def __init__(self, settings: Settings, state: State, interval: int = 300) -> None:
         self.settings, self.state, self.interval = settings, state, interval
+        self.automations = None
+        self.content_index = None
+        self.event_bus = None
         self.db_path = DATA_DIR / "files.sqlite3"
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
@@ -89,11 +92,15 @@ class FileIndex:
                     extension=excluded.extension, type=excluded.type, size=excluded.size,
                     modified=excluded.modified, parent=excluded.parent,
                     generation=excluded.generation""", row)
+        if self.content_index:
+            self.content_index.upsert(path)
 
     def remove(self, path: Path) -> None:
         with self.lock, self._connect() as db:
             prefix = str(path) + os.sep
             db.execute("DELETE FROM files WHERE path=? OR substr(path,1,length(?))=?", (str(path), prefix, prefix))
+        if self.content_index:
+            self.content_index.remove(path)
 
     def scan(self) -> None:
         self.scanning = True
@@ -126,8 +133,12 @@ class FileIndex:
                     self._write_batch(batch)
                 with self.lock, self._connect() as db:
                     db.execute("DELETE FROM files WHERE root=? AND generation != ?", (str(root), generation))
+            if self.content_index and not self.stop_event.is_set():
+                self.content_index.refresh_all()
             self.last_scan = datetime.now(timezone.utc).isoformat(timespec="seconds")
             self.ready = True
+            if self.event_bus:
+                self.event_bus.publish("index.refreshed",None)
         finally:
             self.scanning = False
             if self.state.mascot == "thinking":
@@ -141,7 +152,7 @@ class FileIndex:
                 size=excluded.size, modified=excluded.modified, parent=excluded.parent,
                 generation=excluded.generation""", rows)
 
-    def search(self, query: str, kind: str = "any") -> list[Path]:
+    def search(self, query: str, kind: str = "any", fuzzy: bool = False) -> list[Path]:
         needle = Path(query).name.casefold()
         type_filter = "AND type = 'folder'" if kind == "dir" else "AND type != 'folder'" if kind == "file" else ""
         # Exact names first, then bounded substring matches. All values are parameterized.
@@ -150,6 +161,12 @@ class FileIndex:
             rows = db.execute(f"""SELECT path FROM files WHERE name_lower LIKE ? ESCAPE '\\'
                 {type_filter} ORDER BY CASE WHEN name_lower = ? THEN 0 ELSE 1 END,
                 LENGTH(path), modified DESC LIMIT 30""", (f"%{escaped}%", needle)).fetchall()
+        if fuzzy and not rows and len(needle) >= 3:
+            from difflib import SequenceMatcher
+            with self.lock, self._connect() as db:
+                candidates = db.execute(f"SELECT path,name_lower FROM files WHERE 1=1 {type_filter} ORDER BY modified DESC LIMIT 3000").fetchall()
+            ranked = [(SequenceMatcher(None, needle, row["name_lower"]).ratio(), row) for row in candidates]
+            rows = [row for score,row in sorted(ranked,key=lambda pair:pair[0],reverse=True)[:30] if score >= .72]
         found = []
         for row in rows:
             path = Path(row["path"])
@@ -158,6 +175,39 @@ class FileIndex:
                 if allowed.exists():
                     found.append(allowed)
             except ValueError:
+                continue
+        return found
+
+    def search_content(self, query: str) -> list[dict]:
+        # Opt-in, bounded text search. No file contents are kept in the database.
+        query = query.strip().casefold()
+        if self.content_index and self.content_index.roots():
+            return self.content_index.search(query)
+        if len(query) < 2 or len(query) > 200:
+            raise ValueError("Enter 2–200 characters.")
+        extensions = (".txt", ".md", ".py", ".go", ".rs", ".js", ".ts", ".html", ".css", ".json", ".csv")
+        with self.lock, self._connect() as db:
+            rows = db.execute("SELECT path FROM files WHERE type='file' AND size<=131072 AND extension IN ("+
+                              ",".join("?" for _ in extensions)+") ORDER BY modified DESC LIMIT 1000", extensions).fetchall()
+        found = []
+        for row in rows:
+            raw = Path(row["path"])
+            if raw.is_symlink() or any(part.startswith(".") or part.casefold() in {"node_modules","venv","__pycache__"} for part in raw.parts):
+                continue
+            if any(word in raw.name.casefold() for word in ("secret","credential","password","token","private_key")):
+                continue
+            try:
+                path = self.settings.allowed(raw)
+                with path.open("rb") as file:
+                    data = file.read(131073)
+                if len(data) > 131072:
+                    continue
+                text = data.decode("utf-8-sig")
+                if query in text.casefold():
+                    found.append({"path": str(path)})
+                    if len(found) == 30:
+                        break
+            except (OSError, ValueError, UnicodeError):
                 continue
         return found
 
@@ -220,22 +270,39 @@ class _Handler(FileSystemEventHandler):
     def __init__(self, index: FileIndex):
         self.index = index
 
+    def publish(self, topic, path):
+        if self.index.event_bus:
+            self.index.event_bus.publish(topic,path)
+
     def on_created(self, event):
         path = Path(event.src_path)
         self.index.upsert(path)
+        if not event.is_directory:
+            self.publish("file.created",path)
+            if self.index.automations and not self.index.event_bus:
+                self.index.automations.file_created(path)
         if not event.is_directory and (path.suffix.lower() in DOWNLOAD_TYPES or path.name.lower().endswith(".tar.gz")):
             self.index.state.event("download", f"New file: {path.name}", path=str(path))
 
     def on_modified(self, event):
         self.index.upsert(Path(event.src_path))
+        if not event.is_directory:
+            self.publish("file.modified",Path(event.src_path))
 
     def on_deleted(self, event):
         self.index.remove(Path(event.src_path))
+        if not event.is_directory:
+            self.publish("file.deleted",Path(event.src_path))
 
     def on_moved(self, event):
         self.index.remove(Path(event.src_path))
         destination = Path(event.dest_path)
         self.index.upsert(destination)
+        if not event.is_directory:
+            self.publish("file.deleted",Path(event.src_path))
+            self.publish("file.moved",destination)
+            if self.index.automations and not self.index.event_bus:
+                self.index.automations.file_created(destination)
         if event.is_directory:
             for current, dirs, files in os.walk(destination, followlinks=False):
                 folder = Path(current)

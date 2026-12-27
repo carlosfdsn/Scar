@@ -20,6 +20,18 @@ from .locale import current_language
 
 # topic: (purpose pt, how to use pt, purpose en, how to use en)
 TOPICS = {
+    'undo': ('Desfazer o último lote de movimentações de arquivos.', 'Digite undo, revise e confirme.', 'Undo the latest file move batch.', 'Type undo, review and confirm.'),
+    'timeline': ('Consultar o histórico persistente de categorias de comandos.', 'Digite timeline.', 'Review the persistent command category history.', 'Type timeline.'),
+    'context': ('Ver sugestões baseadas em tarefas e atividades recentes.', 'Digite context.', 'See suggestions from recent tasks and activity.', 'Type context.'),
+    'knowledge': ('Visualizar relações entre arquivos, projetos, tarefas e memórias.', 'Digite knowledge.', 'View the local knowledge graph.', 'Type knowledge.'),
+    'plan': ('Criar e executar planos determinísticos para preparar, revisar ou copiar projetos.', 'Digite plan backup | caminho; depois plan run ID e confirme.', 'Create and execute deterministic project plans.', 'Type plan backup | path; then plan run ID and confirm.'),
+    'plans': ('Listar planos persistentes.', 'Digite plans.', 'List persistent plans.', 'Type plans.'),
+    'extension': ('Executar uma skill declarativa habilitada.', 'Abra Skills locais, revise e habilite; digite extension run nome.', 'Execute an enabled declarative extension.', 'Review and enable a local skill; type extension run name.'),
+    'dev': ('Consultar projetos, dependências, testes e servidores locais.', 'Use dev status, dev deps, dev test, dev servers ou dev server start static 8000.', 'Inspect projects, dependencies, tests and local servers.', 'Use dev status, dev deps, dev test, dev servers or dev server start static 8000.'),
+    'find-content': ('Pesquisar palavras em arquivos locais.', 'Digite find content texto. Para índice completo, use index content caminho.', 'Search text in local files.', 'Type find content text. Use index content path for opt-in indexing.'),
+    'index-content': ('Indexar o conteúdo de uma pasta local com FTS5.', 'Digite index content caminho absoluto.', 'Index content in an explicitly selected folder.', 'Type index content absolute path.'),
+    'unindex-content': ('Excluir conteúdo indexado de uma pasta.', 'Digite unindex content caminho absoluto.', 'Remove indexed content for a folder.', 'Type unindex content absolute path.'),
+
     'sys': ('Acompanhar o desempenho do computador: CPU, RAM, disco e os 5 processos que mais usam memória. É o primeiro comando a usar quando o computador fica lento: mostra quanto está em uso e quem está consumindo.', 'Digite sys (ou sistema, ou pc) e aperte Enter. Os valores se atualizam sozinhos. Use Pausar para congelar, Retomar para continuar e Parar para encerrar.', 'Watching how the computer is doing: CPU, RAM, disk and the 5 processes using the most memory. Start here when the computer feels slow: it shows what is in use and who is using it.', 'Type sys and press Enter. Values refresh on their own. Use Pause to freeze, Resume to continue and Stop to end.'),
     'status': ('Ver rapidamente se o computador está sobrecarregado, em uma linha. É uma foto do momento: não lista processos e não se atualiza sozinho.', 'Digite status (ou estado) e aperte Enter. Para acompanhar ao vivo, use sys.', 'A one-line check of whether the computer is overloaded. A snapshot: it lists no processes and does not refresh.', 'Type status and press Enter. For a live view, use sys.'),
     'unzip-open': ('Extrair o último ZIP ou TAR baixado e já abrir a pasta. Junta duas etapas em uma, útil logo depois de um download.', 'Baixe o arquivo para Downloads, digite o comando e aperte Enter.', 'Extracting the last downloaded ZIP or TAR and opening the folder. Two steps in one, handy right after a download.', 'Download the file to Downloads, type the command and press Enter.'),
@@ -43,13 +55,13 @@ TOPICS = {
     'git-diff': ('Comparar alterações no projeto ativo.', 'Selecione um projeto em Projetos e digite git diff.', 'Compare changes in the active project.', 'Select a project in Projects and type git diff.'),
     'git-log': ('Consultar o histórico do projeto ativo.', 'Selecione um projeto em Projetos e digite git log.', 'View the active project history.', 'Select a project in Projects and type git log.'),
     'git-push': ('Enviar commits do projeto ativo ao remoto.', 'Selecione um projeto em Projetos e digite git push.', 'Push active project commits to its remote.', 'Select a project in Projects and type git push.'),
-    'new': ('Criar um projeto Python já configurado. O projeto já vem com a pasta de testes.', 'Digite new python seguido do nome, sem espaços. É preciso ter o uv instalado.', 'Creating a ready-to-use Python project. The project includes a tests folder.', 'Type new python and a name without spaces. Requires uv.'),
+    'new': ('Criar um projeto Python, Go, Rust ou JavaScript com estrutura inicial.', 'Digite new python, new go, new rust ou new javascript e o nome. Python requer uv.', 'Create a starter project for Python, Go, Rust or JavaScript.', 'Type new python, new go, new rust or new javascript and a name. Python requires uv.'),
     'password': ('Criar uma senha forte e aleatória. A senha não aparece na tela nem fica no histórico do Scar.', 'Digite password (ou senha); opcionalmente informe de 12 a 128 caracteres. Depois é só colar.', 'Making a strong random password. The password is not shown or kept in history.', 'Type password, optionally with a length from 12 to 128. Then paste it.'),
     'clip': ('Trabalhar com o texto copiado: ver histórico, formatar JSON, juntar linhas ou converter Base64. O resultado transformado substitui o que estava copiado.', 'Copie o texto, digite clip e a operação (json, oneline, base64 encode ou base64 decode) e cole o resultado.', 'Working with copied text: history, JSON formatting, joining lines or Base64. The transformed result replaces the clipboard.', 'Copy the text, type clip and the operation (json, oneline, base64 encode or base64 decode), then paste.'),
     'qr': ('Passar um link ou texto para o celular. A imagem é gerada no próprio computador.', 'Digite qr seguido do texto e leia o código com a câmera.', 'Sending a link or text to your phone. The image is generated locally.', 'Type qr and the text, then scan the code.'),
     'convert': ('Trocar o formato de imagens e tabelas. Não precisa de sites de conversão, seu arquivo não sai do computador.', 'Digite convert, o arquivo, to e o formato. O original é mantido.', 'Changing the format of images and tables. No conversion sites: the file stays on this computer.', 'Type convert, the file, to and the format. The original is kept.'),
     'note': ('Guardar uma informação para consultar depois. As notas também entram na busca da memória.', 'Digite note (ou nota) seguido do texto. Veja com notes.', 'Keeping information for later. Notes are also searchable in memory.', 'Type note and the text. Read it back with notes.'),
-    'remind': ('Receber um aviso daqui a algum tempo, até 24 horas. Os lembretes se perdem se o Scar for fechado.', 'Digite remind (ou lembrar), o tempo (30s, 10m ou 1h) e o texto. O Scar precisa ficar aberto.', 'Getting an alert after a while, up to 24 hours. Reminders are lost if Scar closes.', 'Type remind, the delay (30s, 10m or 1h) and the text. Scar must stay open.'),
+    'remind': ('Receber um aviso daqui a algum tempo, até 24 horas. Os lembretes persistem se o Scar for fechado.', 'Digite remind (ou lembrar), o tempo (30s, 10m ou 1h) e o texto. O Scar precisa ficar aberto.', 'Getting an alert after a while, up to 24 hours. Reminders persist when Scar closes.', 'Type remind, the delay (30s, 10m or 1h) and the text. Scar must stay open.'),
     'search': ('Pesquisar no Google, YouTube ou GitHub direto pelo Scar. Economiza abrir o navegador, o site e digitar lá.', 'Digite google, yt ou gh seguido do que procura. O navegador abre com a busca.', 'Searching Google, YouTube or GitHub from Scar. Saves opening the browser and the site first.', 'Type google, yt or gh and your query. The browser opens.'),
     'docs': ('Abrir a documentação oficial de uma tecnologia. Leva direto à fonte oficial, sem anúncios ou tutoriais desatualizados.', 'Digite docs seguido de fastapi, go, javascript, mdn, playwright, python, react ou uv.', 'Opening official documentation. Goes straight to the official source.', 'Type docs and fastapi, go, javascript, mdn, playwright, python, react or uv.'),
     'ip': ('Saber o endereço do computador na rede local e na internet. O local serve para acessar dentro da sua rede; o público é como a internet vê você.', 'Digite ip e aperte Enter. O endereço público é consultado no api.ipify.org.', "Finding this computer's local and internet address. Local is for your network; public is how the internet sees you.", 'Type ip and press Enter. The public address comes from api.ipify.org.'),
@@ -72,6 +84,18 @@ TOPICS = {
 
 # (command, pt, en). An example is skipped when this computer has nothing for a {token}.
 EXAMPLES = {
+    'undo': [],
+    'timeline': [],
+    'context': [],
+    'knowledge': [],
+    'plan': [],
+    'plans': [],
+    'extension': [],
+    'dev': [],
+    'find-content': [],
+    'index-content': [],
+    'unindex-content': [],
+
     'sys': [
         ('sys', 'Abre o monitor ao vivo.', 'Opens the live monitor.'),
         ('sistema', 'Mesma coisa, em português.', 'Same thing, Portuguese name.'),
@@ -290,6 +314,8 @@ EXAMPLES = {
 
 # Longest prefixes first, so "unzip recent && open" wins over "unzip".
 PREFIXES = [
+('find content', 'find-content'), ('index content', 'index-content'), ('unindex content', 'unindex-content'), ('undo', 'undo'), ('timeline', 'timeline'), ('context', 'context'), ('knowledge', 'knowledge'), ('plans', 'plans'), ('plan', 'plan'), ('extension', 'extension'), ('dev', 'dev'), ('new go', 'new'), ('new rust', 'new'), ('new javascript', 'new'),
+
     ("unzip recent && open", "unzip-open"), ("unzip", "unzip"), ("zip", "zip"), ("backup", "backup"),
     ("open", "open"), ("organize downloads", "organize"), ("status", "status"), ("largest", "largest"),
     ("clean temp", "clean-temp"), ("clean cache", "clean-cache"), ("sys", "sys"), ("empty trash", "empty-trash"),

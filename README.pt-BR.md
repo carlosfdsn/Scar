@@ -1,5 +1,7 @@
 # Scar
 
+Veja as [novidades do Scar 0.2.0](docs/0.2.0-local.md): automações, busca FTS5, contexto, planejamento e skills locais.
+
 **Idioma:** Português (Brasil) | [English](README.md)
 
 O Scar é um assistente de comandos locais com interface web. Ele interpreta comandos definidos no próprio código, executa operações no computador e apresenta o resultado em uma conversa. Não utiliza modelo de linguagem nem exige uma API paga. O servidor escuta somente em `127.0.0.1`.
@@ -102,7 +104,7 @@ git push
 
 O Scar executa comandos Git usando o caminho do projeto ativo como diretório de trabalho. Sem projeto ativo válido, o comando retorna um erro. `status` sozinho informa o estado do computador; `git status` informa o estado do repositório. Opções Git que alteram o diretório de trabalho, como `-C`, `--git-dir` e `--work-tree`, são rejeitadas para evitar que o comando saia do projeto selecionado.
 
-`git pull` sem argumentos pede confirmação e executa `git pull --ff-only`. `git commit` sem argumentos propõe uma mensagem Conventional Commits, lista os arquivos incluídos e pede confirmação. Use `git commit --message "feat: melhorar busca"` para informar a mensagem e manter a prévia. Esse fluxo ignora nomes comuns de arquivos secretos, recusa conflitos e alterações já preparadas, e exige nova prévia caso os arquivos mudem antes da confirmação. Os demais comandos e variações de Git são passados ao executável Git diretamente; por exemplo, `git push` não pede confirmação adicional no Scar.
+`git pull` sem argumentos pede confirmação e executa `git pull --ff-only`. `git commit` sem argumentos propõe uma mensagem Conventional Commits, lista os arquivos incluídos e pede confirmação. Use `git commit --message "feat: melhorar busca"` para informar a mensagem e manter a prévia. Esse fluxo ignora nomes comuns de arquivos secretos, recusa conflitos e alterações já preparadas, e exige nova prévia caso os arquivos mudem antes da confirmação. Mutações Git e envio ao remoto passam por confirmação no Scar.
 
 O comando `new python <nome>` cria uma pasta de projeto com `uv init` dentro do diretório `projects` configurado. O cadastro no modal e a seleção ativa são etapas separadas. `backup <pasta>` também é separado: cria um ZIP com data e hora na pasta Backups configurada e procura a pasta nas raízes indexadas.
 
@@ -148,7 +150,7 @@ O botão **Tarefas** abre o gerenciador para criar, editar, concluir e remover t
 
 Para receber notificações do navegador, clique em **Ativar notificações do navegador** no painel de tarefas e conceda a permissão solicitada. O navegador precisa oferecer suporte a Push, e o Scar precisa continuar em execução para enviar os avisos. Se o navegador ou o serviço de Push estiver indisponível, os eventos ainda podem aparecer na página. **Pausar avisos**, na bandeja ou em Configurações, suspende a entrega de lembretes até a retomada.
 
-`remind 10m texto` é um temporizador simples em memória: ele expira quando o Scar é encerrado. Use uma tarefa com horário para um lembrete persistente.
+`remind 10m texto` agenda um lembrete persistente local.
 
 ## Barra rápida e configurações
 

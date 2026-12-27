@@ -40,6 +40,8 @@ class MemoryStore:
             db.execute("CREATE TABLE IF NOT EXISTS memory_terms (memory_id INTEGER NOT NULL, term TEXT NOT NULL, PRIMARY KEY(memory_id,term), FOREIGN KEY(memory_id) REFERENCES memories(id) ON DELETE CASCADE)")
             db.execute("CREATE INDEX IF NOT EXISTS memory_terms_term ON memory_terms(term,memory_id)")
             db.execute("CREATE INDEX IF NOT EXISTS memories_updated ON memories(updated_at DESC)")
+            if "project_id" not in {row[1] for row in db.execute("PRAGMA table_info(memories)")}:
+                db.execute("ALTER TABLE memories ADD COLUMN project_id TEXT NOT NULL DEFAULT ''")
 
     @contextmanager
     def _db(self):
@@ -56,7 +58,7 @@ class MemoryStore:
         finally:
             db.close()
 
-    def save(self, kind: str, key: str, title: str, content: str, sources: list[dict] | None = None, ttl_minutes: int | None = None) -> int:
+    def save(self, kind: str, key: str, title: str, content: str, sources: list[dict] | None = None, ttl_minutes: int | None = None, project_id: str | None = None) -> int:
         if kind not in {"note", "web"}:
             raise ValueError("Unsupported memory type")
         stamp = now()
@@ -66,10 +68,10 @@ class MemoryStore:
             row = db.execute("SELECT id FROM memories WHERE kind=? AND key=?", (kind, key)).fetchone()
             if row:
                 memory_id = row["id"]
-                db.execute("UPDATE memories SET title=?,content=?,sources=?,updated_at=?,expires_at=? WHERE id=?", (title, content, json.dumps(sources or [], ensure_ascii=False), stamp, expires, memory_id))
+                db.execute("UPDATE memories SET title=?,content=?,sources=?,updated_at=?,expires_at=?,project_id=COALESCE(?,project_id) WHERE id=?", (title, content, json.dumps(sources or [], ensure_ascii=False), stamp, expires, project_id, memory_id))
                 db.execute("DELETE FROM memory_terms WHERE memory_id=?", (memory_id,))
             else:
-                memory_id = db.execute("INSERT INTO memories(kind,key,title,content,sources,created_at,updated_at,expires_at) VALUES(?,?,?,?,?,?,?,?)", (kind, key, title, content, json.dumps(sources or [], ensure_ascii=False), stamp, stamp, expires)).lastrowid
+                memory_id = db.execute("INSERT INTO memories(kind,key,title,content,sources,created_at,updated_at,expires_at,project_id) VALUES(?,?,?,?,?,?,?,?,?)", (kind, key, title, content, json.dumps(sources or [], ensure_ascii=False), stamp, stamp, expires, project_id or "")).lastrowid
             db.executemany("INSERT INTO memory_terms(memory_id,term) VALUES(?,?)", ((memory_id, tag) for tag in tags))
             db.commit()
         return memory_id
@@ -80,39 +82,40 @@ class MemoryStore:
             if content:
                 self.save("note", item.get("id") or item.get("at", "") + ":" + content, content[:64], content)
 
-    def cached_web(self, query: str, language: str) -> dict | None:
+    def cached_web(self, query: str, language: str, project_id: str = "") -> dict | None:
         tags = terms(query)
         if not tags:
             return None
-        key = web_key(query, language)
+        key = web_key(query, language) + (":project:" + project_id if project_id else "")
         with self._db() as db:
             row = db.execute("SELECT content,sources,expires_at FROM memories WHERE kind='web' AND key=?", (key,)).fetchone()
         if not row or not row["expires_at"] or row["expires_at"] <= now():
             return None
         return {"ok": True, "message": row["content"], "sources": json.loads(row["sources"]), "state": "thinking", "cached": True}
 
-    def save_web(self, query: str, language: str, answer: dict) -> None:
+    def save_web(self, query: str, language: str, answer: dict, project_id: str = "") -> None:
         if not answer.get("ok") or not answer.get("sources"):
             return
         tags = terms(query)
         if not tags:
             return
-        key = web_key(query, language)
+        key = web_key(query, language) + (":project:" + project_id if project_id else "")
         fresh = any(word in terms(query) for word in {"hoje", "agora", "noticia", "acidente", "tempo", "clima", "latest", "today", "news"})
-        self.save("web", key, query.strip()[:100], str(answer["message"]), answer["sources"], ttl_minutes=15 if fresh else 360)
+        self.save("web", key, query.strip()[:100], str(answer["message"]), answer["sources"], ttl_minutes=15 if fresh else 360, project_id=project_id)
 
-    def search(self, query: str, limit: int = 20) -> list[dict]:
+    def search(self, query: str, limit: int = 20, project_id: str | None = None) -> list[dict]:
         tags = terms(query)
         if not tags:
             return []
         placeholders = ",".join("?" for _ in tags)
         with self._db() as db:
-            rows = db.execute(f"SELECT m.id,m.kind,m.title,m.content,m.sources,m.updated_at,COUNT(*) AS score FROM memory_terms t JOIN memories m ON m.id=t.memory_id WHERE t.term IN ({placeholders}) GROUP BY m.id ORDER BY score DESC,m.updated_at DESC LIMIT ?", (*tags, limit)).fetchall()
+            rows = db.execute(f"SELECT m.id,m.kind,m.title,m.content,m.sources,m.updated_at,COUNT(*) AS score FROM memory_terms t JOIN memories m ON m.id=t.memory_id WHERE t.term IN ({placeholders}) AND (? IS NULL OR m.project_id=?) GROUP BY m.id ORDER BY score DESC,m.updated_at DESC LIMIT ?", (*tags, project_id, project_id, limit)).fetchall()
         return [{**dict(row), "sources": json.loads(row["sources"])} for row in rows]
 
-    def graph(self) -> dict:
+    def graph(self, limit: int | None = None) -> dict:
         with self._db() as db:
-            memories = db.execute("SELECT id,kind,title,content,sources,updated_at FROM memories ORDER BY updated_at DESC,id DESC").fetchall()
+            sql = "SELECT id,kind,title,content,sources,updated_at,project_id FROM memories ORDER BY updated_at DESC,id DESC"
+            memories = db.execute(sql + (" LIMIT ?" if limit is not None else ""), (limit,) if limit is not None else ()).fetchall()
         # Graph links use subjects named in titles, not arbitrary words buried in bodies.
         tags_by_id: dict[int, list[str]] = {}
         counts: dict[str, int] = {}
@@ -123,7 +126,7 @@ class MemoryStore:
             tags_by_id[row["id"]] = tags
             for tag in tags:
                 counts[tag] = counts.get(tag, 0) + 1
-        nodes = [{"id": f"m{row['id']}", "type": row["kind"], "label": row["title"], "detail": row["content"], "sources": json.loads(row["sources"]), "updated_at": row["updated_at"]} for row in memories]
+        nodes = [{"id": f"m{row['id']}", "type": row["kind"], "label": row["title"], "detail": row["content"], "sources": json.loads(row["sources"]), "updated_at": row["updated_at"], "project_id":row["project_id"]} for row in memories]
         edges = []
         used_topics = set()
         for row in memories:

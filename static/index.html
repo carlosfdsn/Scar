@@ -7,7 +7,7 @@
   <title>Scar · Local command companion</title>
   <link rel="icon" type="image/png" href="/static/sprites/scar-idle.png?v=1">
   <link rel="apple-touch-icon" href="/static/sprites/scar-idle.png?v=1">
-  <link rel="stylesheet" href="/static/style.css?v=9">
+  <link rel="stylesheet" href="/static/style.css?v=11">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -38,6 +38,11 @@
       <button id="new-conversation" class="new-conversation" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span><span data-i18n="newChat">Nova conversa</span></button>
       <button id="todo-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span data-i18n="tasks">Tarefas</span><b id="todo-count">0</b></button>
       <button id="projects-open" class="projects-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span data-i18n="projects">Projetos</span></button>
+      <button id="automation-open" class="todo-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-status"/></svg></span><span id="automation-label">Automações</span></button>
+      <button id="extensions-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span>Skills locais</span></button>
+      <button class="projects-open" type="button" data-command="context"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span>Contexto</span></button>
+      <button class="projects-open" type="button" data-command="knowledge"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg></span><span>Conhecimento</span></button>
+      <button class="projects-open" type="button" data-command="plans"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span><span>Planos</span></button>
       <button id="skills-open" class="skills-open" type="button"><span class="btn-ico"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span data-i18n="allSkills">Skills</span></button>
       <div class="side-section conversations-section"><div class="section-heading" data-i18n="conversations">CONVERSAS</div><div id="conversation-list" class="conversation-list"></div></div>
       <div class="side-footer"><span class="live-dot"></span><span id="background-status">Iniciando índice…</span><button id="theme" type="button" title="Tema escuro" aria-label="Tema escuro"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="settings-open" type="button" title="Configurações" aria-label="Configurações"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button></div>
@@ -100,6 +105,41 @@
       </div>
     </div>
   </section>
+  <section id="automation-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="automation-title">
+    <div class="todo-window automation-window">
+      <header class="todo-header"><h2 id="automation-title">Automações</h2><button id="automation-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="todo-layout">
+        <form id="automation-form" class="todo-form">
+          <input id="automation-id" type="hidden">
+          <label>Nome<input id="automation-name" required maxlength="100"></label>
+          <label>Ação<select id="automation-action"><option value="notify">Notificar</option><option value="status">Estado do sistema</option><option value="backup">Backup ZIP</option><option value="organize">Organizar Downloads (reversível)</option><option value="unzip">Descompactar sem sobrescrever</option><option value="script">Executar script Python/PowerShell</option></select></label>
+          <label>Mensagem ou caminho absoluto<input id="automation-argument" maxlength="2048"></label>
+          <label>Gatilho<select id="automation-trigger"><option value="manual">Manual</option><option value="interval">Intervalo (minutos)</option><option value="daily">Diário (HH:MM)</option><option value="file">Novo arquivo na pasta</option></select></label>
+          <label id="automation-schedule-label">Configuração<input id="automation-schedule" maxlength="2048"></label>
+          <label id="script-approval-label" class="automation-enabled hidden"><input id="script-approval" type="checkbox"> Revisei o script e autorizo sua execução com meus privilégios</label>
+          <label class="automation-enabled"><input id="automation-enabled" type="checkbox"> Ativar execução automática</label>
+          <div class="todo-form-actions"><button type="submit">Salvar</button><button type="button" class="secondary" id="automation-reset">Limpar</button></div>
+          <p id="automation-error" role="alert"></p>
+        </form>
+        <div class="todo-list-wrap"><h3>Automações cadastradas</h3><div id="automation-list" class="todo-list"></div><h3>Histórico de execuções</h3><div id="automation-runs" class="todo-list"></div></div>
+      </div>
+    </div>
+  </section>
+  <section id="extensions-panel" class="todo-panel hidden" role="dialog" aria-modal="true" aria-labelledby="extensions-title">
+    <div class="todo-window automation-window">
+      <header class="todo-header"><h2 id="extensions-title">Skills locais</h2><button id="extensions-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="todo-layout">
+        <form id="extensions-form" class="todo-form">
+          <label>Manifesto JSON<textarea id="extensions-manifest" rows="7" maxlength="65536" placeholder='{"name":"meu-status","description":"Ver sistema","steps":[{"action":"status","argument":""}]}'></textarea></label>
+          <label>Ou URL GitHub raw, fixada ao SHA do commit<input id="extensions-url" maxlength="2048"></label>
+          <div class="todo-form-actions"><button type="submit">Instalar desativada</button></div>
+          <p>Revise as etapas e autorize cada permissão antes de ativar. Skills JSON não executam código externo.</p>
+          <p id="extensions-error" role="alert"></p>
+        </form>
+        <div class="todo-list-wrap"><div id="extensions-list" class="todo-list"></div></div>
+      </div>
+    </div>
+  </section>
   <section id="settings-panel" class="settings-panel hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="settings-window">
       <header class="settings-header"><div><small data-i18n="preferences">PREFERÊNCIAS</small><h2 id="settings-title" data-i18n="settings">Configurações</h2></div><button id="settings-close" type="button" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
@@ -123,6 +163,6 @@
     </div>
   </section>
   <script src="/static/vendor/d3.min.js"></script>
-  <script src="/static/app.js?v=14"></script>
+  <script src="/static/app.js?v=16"></script>
 </body>
 </html>

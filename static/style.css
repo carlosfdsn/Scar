@@ -174,3 +174,18 @@ footer{padding-top:10px;padding-bottom:12px}
 #help-body{overflow-y:auto;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 #help-body h4{margin:16px 0 4px;font-size:12px;color:var(--muted)}#help-body p{margin:0}
 .help-command{display:block;margin-top:8px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;white-space:pre-wrap}
+
+/* Automations uses the same visual language as Tasks. */
+.automation-window .todo-form select { width:100%; padding:10px 12px; border:1px solid currentColor; border-radius:8px; background:inherit; color:inherit; font:inherit; }
+.automation-window .automation-enabled { display:flex; flex-direction:row; align-items:center; gap:8px; }
+.automation-window .automation-enabled input { width:auto; }
+.automation-card { border:1px solid color-mix(in srgb,currentColor 16%,transparent); border-radius:10px; padding:12px; display:grid; gap:6px; overflow-wrap:anywhere; }
+.automation-card p { margin:0; }
+.automation-card small { opacity:.75; }
+.automation-controls { display:flex; flex-wrap:wrap; gap:6px; }
+.automation-controls button { padding:6px 10px; border-radius:6px; cursor:pointer; }
+#automation-error { color:#d65c5c; overflow-wrap:anywhere; }
+.automation-window textarea { width:100%; resize:vertical; border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:8px; padding:10px; font:12px/1.5 monospace; }
+.automation-window .extension-permission { display:flex; align-items:center; gap:6px; }
+.automation-window .automation-enabled.hidden { display:none; }
+#extensions-error { color:var(--accent); overflow-wrap:anywhere; }

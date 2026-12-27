@@ -124,7 +124,7 @@ Commands beginning with `/` are also shown in **Skills**:
 
 ## File indexing and configuration
 
-Settings, command history, and the SQLite file index live in `~/.scar/`. Configure indexed folders, aliases, and the editor in `~/.scar/settings.json`. The default folders are Downloads, Documents, Desktop, Projects, and Backups. Scar indexes them in the background at startup, watches for changes, and reconciles the index every five minutes. Use `watch <folder>` to add a folder while Scar is running. `remind` timers last only while Scar is running.
+Settings, command history, and the SQLite file index live in `~/.scar/`. Configure indexed folders, aliases, and the editor in `~/.scar/settings.json`. The default folders are Downloads, Documents, Desktop, Projects, and Backups. Scar indexes them in the background at startup, watches for changes, and reconciles the index every five minutes. Use `watch <folder>` to add a folder while Scar is running. `remind` timers persist and are delivered when Scar is running.
 
 Edit `settings.json` while Scar is stopped. Its main keys are `directories` (`downloads`, `documents`, `desktop`, `projects`, `backups`), `watched`, `aliases`, and `editor`. The file is created when a setting is saved. Set `SCAR_DATA_DIR` before starting Scar to move its local data directory, or `SCAR_PORT` to change the default local port, `8765`. Registering a Git project does not add it to the file index; use `watch <path>` for that.
 
@@ -142,7 +142,9 @@ The **Tasks** button opens a task manager where you can create, edit, delete, an
 
 The notifications button registers the browser for Web Push. Alerts may appear with the page closed if Scar remains running and the browser allows background activity.
 
-In **Tasks**, select **Enable browser notifications** and allow the browser permission prompt. Each task can have multiple reminder times. Tasks and times persist across restarts in `todos.sqlite3`; `remind 10m text` is an in-memory timer that ends when Scar exits. Pausing alerts suspends reminder delivery until resumed.
+In **Tasks**, select **Enable browser notifications** and allow the browser permission prompt. Each task can have multiple reminder times. Tasks and times persist across restarts in `todos.sqlite3`; `remind 10m text` uses a persistent local automation timer. Pausing alerts suspends reminder delivery until resumed.
+
+See [Scar 0.2.0: automations, context, developer tools, planning and local skills](docs/0.2.0-local.md).
 
 Use **New conversation** to start a separate chat. The **Conversations** list restores previous chats after a restart. You can delete an individual conversation after confirmation. Chats are stored in `~/.scar/conversations.sqlite3`. Sidebar settings include language, system/light/dark theme, command steps, cursor glow, and animations; these preferences are stored in the browser.
 
@@ -169,7 +171,7 @@ Once selected, type Git commands in the main command box, such as `git status`, 
 
 `git commit` inspects changed files and new Python symbols, proposes a Conventional Commits message, and previews the files to include. Use `git commit --message "feat: improve search"` to supply a message. Confirm the preview to create a local commit; push separately. Scar excludes common secret filenames, refuses conflicts and already staged changes, and requires a fresh preview if files change before confirmation.
 
-Only bare `git pull` and bare `git commit` or `git commit -m/--message` use these special flows. Other Git commands and variants run through Git directly. Scar rejects `-C`, `--git-dir`, and `--work-tree` so commands stay in the selected directory. Review commands such as `git push` before sending them; Scar does not add a confirmation to them.
+Only bare `git pull` and bare `git commit` or `git commit -m/--message` use these special flows. Other Git mutations and variants require confirmation. Scar rejects `-C`, `--git-dir`, and `--work-tree` so commands stay in the selected directory. Review commands such as `git push` before sending them; Scar asks for confirmation before mutations and publishing.
 
 `new python <name>` creates a Python project folder in the configured Projects location. Registering and selecting it in Scar are separate steps.
 
@@ -201,7 +203,7 @@ By default, local files live in `~/.scar/` (`C:\Users\<user>\.scar` on Windows).
 
 Pull requests run tests, dependency review, and CodeQL. Dependabot proposes weekly dependency and GitHub Actions updates. Publishing a `v*` tag builds a Windows release after tests and an executable startup check. Each release contains `Scar.exe` and `SHA256SUMS.txt`.
 
-The server accepts local requests and checks their origin; do not expose it on a network. File operations stay within configured locations. Sensitive operations show a confirmation where the specific command provides one. Free-form Git commands, including `git push` and advanced `git commit` variants, run through Git directly. Web search and translation may send queries or content to external services; browser Push depends on the browser's infrastructure.
+The server accepts local requests and checks their origin; do not expose it on a network. File operations stay within configured locations. Sensitive operations show a confirmation where the specific command provides one. Git mutations, including `git push` and advanced `git commit` variants, require confirmation. Web search and translation may send queries or content to external services; browser Push depends on the browser's infrastructure.
 
 To run the test suite from source in PowerShell:
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import sqlite3
 
 from .actions import Actions, result
 from .config import Settings
@@ -10,14 +11,15 @@ from .locale import current_language, language as request_language
 from .memory import MemoryStore
 from .progress import report, track
 from .projects import ProjectStore
+from .context import snapshot as context_snapshot
 from skills import ROUTES, load_skills, route
 
 
 HELP = ["unzip recent", "unzip recent && open", "unzip <name>", "zip <folder>",
-        "open <folder|code|terminal>", "organize downloads", "status", "largest <folder>",
+        "open <folder|code|terminal>", "undo", "timeline", "context", "knowledge", "plan <goal> | <folder>", "plan run <id>", "plans", "extension run <name>", "dev status", "dev test", "dev deps", "dev servers", "dev server start <kind> <port>", "dev server stop <pid>", "find content <text>", "index content <folder>", "unindex content <folder>", "organize downloads", "status", "largest <folder>",
         "clean temp", "clean cache", "sys", "empty trash", "backup <project>", "watch <folder>",
         "batch rename <folder>", "ports", "kill <port|name>", "git status", "git diff", "git log",
-        "git pull", "git commit [--message \"feat: ...\"]", "git push", "new python <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
+        "git pull", "git commit [--message \"feat: ...\"]", "git push", "new python <name>", "new go <name>", "new rust <name>", "new javascript <name>", "password [length]", "clip [json|oneline|base64 encode|base64 decode]",
         "qr <text>", "convert <file> to <format>", "note <text>", "remind 10m <text>",
         "google/search/yt/gh <query>", "docs <library>", "ip", "ping <host>",
         "alias <name> = <command>", "aliases", "notes", "remember <query>", "find <name>", "calc <expression>", "hash <file>", "help / menu",
@@ -30,7 +32,34 @@ PT_COMMANDS = {"ajuda": "help", "menu": "help", "estado": "status", "sistema": "
                "assistir": "watch", "copia": "backup", "notas": "notes", "memoria": "remember", "encontrar": "find", "calcular": "calc", "resumo": "hash"}
 
 
+def split_chain(command: str) -> list[str]:
+    """Split only at unquoted &&, preserving exact argument text."""
+    parts, start, quote = [], 0, None
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            if ch == quote and (i == 0 or command[i-1] != "\\"):
+                quote = None
+        elif ch in {'"', "'"} and (i == 0 or command[i-1].isspace() or command[i-1] == "="):
+            quote = ch
+        elif command[i:i+2] == "&&":
+            parts.append(command[start:i].strip())
+            i += 2
+            start = i
+            continue
+        i += 1
+    if quote:
+        raise ValueError("Unclosed quoted argument.")
+    parts.append(command[start:].strip())
+    return parts
+
+
 def normalize_command(command: str) -> str:
+    intents = {"como esta meu pc":"status","como está meu pc":"status","meus projetos":"dev status",
+               "minhas tarefas":"/todo","o que estava fazendo":"context","organize meus downloads":"organize downloads"}
+    if command.casefold() in intents:
+        return intents[command.casefold()]
     head, sep, tail = command.partition(" ")
     replacement = PT_COMMANDS.get(head.casefold())
     if replacement:
@@ -52,6 +81,10 @@ class Engine:
         self.actions = Actions(settings, state)
         self.projects = ProjectStore()
         self.actions.projects = self.projects
+        self.command_registry = {
+            "status":"status", "sys":"system_info", "empty trash":"empty_trash", "notes":"notes",
+            "ports":"ports", "ip":"ip", "organize downloads":"organize",
+        }
 
     def execute(self, command: str, language: str = "pt", progress_id: str | None = None) -> dict:
         token = request_language.set(language if language in {"pt", "en"} else "pt")
@@ -69,7 +102,7 @@ class Engine:
             if len(command) > 2048:
                 raise ValueError("Command is too long.")
             expanded = self.expand_alias(command)
-            parts = [normalize_command(part.strip()) for part in expanded.split("&&")]
+            parts = [normalize_command(part) for part in split_chain(expanded)]
             if any(not part for part in parts):
                 raise ValueError("Empty command in chain.")
             outputs = []
@@ -97,6 +130,17 @@ class Engine:
         except Exception as exc:
             final = {"ok": False, "message": str(exc), "state": "idle"}
         self.state.record(command, final)
+        timeline = getattr(self, "timeline", None)
+        if timeline:
+            try:
+                # Store the command category, never its arguments (which may contain secrets).
+                with self.projects.lock:
+                    active = next((p["name"] for p in self.projects.projects if p["id"] == self.projects.active_id), "")
+                category = normalize_command(command).split()[0].casefold()
+                known = {part.split()[0] for part in HELP} | {"/" + name for name in ROUTES} | {"undo", "timeline", "dev"}
+                timeline.record(category if category in known else "other", active, final.get("ok", False) and not final.get("confirm"))
+            except (OSError, ValueError, sqlite3.Error):
+                pass
         self.state.mascot = final.get("state", "idle")
         return final
 
@@ -114,6 +158,8 @@ class Engine:
             return route(command, self)
         lower = command.lower()
         a = self.actions
+        if lower in self.command_registry:
+            return getattr(a,self.command_registry[lower])()
         if lower in {"help", "?"}:
             return result("Available commands", items=HELP, item_style="commands")
         if lower in {"skills", "habilidades"}:
@@ -126,20 +172,113 @@ class Engine:
             self.settings.data["aliases"][match[1].casefold()] = match[2].strip()
             self.settings.save()
             return result(f"Alias {match[1]} saved.")
-        if lower == "status": return a.status()
-        if lower == "sys": return a.system_info()
-        if lower == "empty trash": return a.empty_trash()
-        if lower == "notes": return a.notes()
+        if lower == "undo":
+            if not getattr(a, "move_journal", None):
+                return result("Move journal is unavailable.")
+            batch = a.move_journal.latest()
+            if not batch:
+                return result("No reversible moves.")
+            return a.state.confirm("Undo latest file move batch?", {"op": "undo", "batch": batch})
         if lower.startswith("remember "):
             if self.memory is None: return result("Memory is not configured.", items=[])
-            matches = self.memory.search(command[9:].strip())
+            query = command[9:].strip()
+            project_id = None
+            if query.lower().startswith("project "):
+                project_id = self.projects.active_id
+                if not project_id:
+                    raise ValueError("Select a project first.")
+                query = query[8:].strip()
+            elif query.lower().startswith("personal "):
+                project_id = ""
+                query = query[9:].strip()
+            matches = self.memory.search(query, project_id=project_id)
             return result(f"{len(matches)} memórias encontradas", items=[{"title": row["title"], "content": row["content"], "kind": row["kind"]} for row in matches], state="thinking")
+        if lower == "context":
+            if not getattr(self, "timeline", None) or not getattr(self, "todos", None):
+                return result("Context is unavailable.")
+            data = context_snapshot(self.projects, self.todos, self.timeline)
+            return result("Local activity context", items=data["suggestions"])
+        if lower == "knowledge":
+            if not getattr(self, "knowledge", None):
+                return result("Knowledge graph is unavailable.")
+            graph = self.knowledge.refresh()
+            return result(f"{len(graph['nodes'])} knowledge nodes", graph=graph)
+        if lower == "plans" or lower.startswith("plan "):
+            planner = getattr(self, "planner", None)
+            if not planner:
+                return result("Planner is unavailable.")
+            if lower == "plans":
+                return result("Saved plans", items=[f"#{p['id']} · {p['goal']} · {p['status']} · {p['cursor']}/{len(p['steps'])}" for p in planner.list()])
+            query = command[5:].strip()
+            if re.fullmatch(r"(run|resume|show) \d+", query, re.I):
+                operation, _, identifier = query.partition(" ")
+                plan = planner.get(int(identifier))
+                if operation.lower() == "show":
+                    return result(f"Plan #{identifier} — {plan['status']}", items=plan["steps"], output=str(plan["history"]))
+                confirmation = self.state.confirm(f"Execute plan #{identifier}: {plan['goal']} in {plan['target']}?", {"op":"plan_run","id":int(identifier)})
+                confirmation["items"] = plan["steps"][plan["cursor"]:]
+                return confirmation
+            goal, separator, target = query.partition("|")
+            if not separator:
+                target = str(self.projects.active_path())
+            plan = planner.create(goal.strip(), target.strip())
+            return result(f"Plan #{plan['id']} created. Use plan run {plan['id']} to approve.", items=plan["steps"])
+        if lower.startswith("extension run "):
+            if not getattr(self, "extensions", None):
+                return result("Extensions unavailable.")
+            return self.extensions.execute(command[14:].strip())
+        if lower == "timeline" or lower.startswith("timeline "):
+            timeline = getattr(self, "timeline", None)
+            items = timeline.recent(query=command[8:].strip()) if timeline else []
+            return result(f"{len(items)} recent activities", items=items)
+        if lower == "dev status":
+            return a.developer_status()
+        if lower == "dev test":
+            from .developer import test_command
+            path = self.projects.active_path()
+            preview = test_command(path)
+            return self.state.confirm("Run project tests: "+" ".join(preview)+"?", {"op":"dev_test","path":str(path)})
+        if lower == "dev deps":
+            from .developer import dependencies
+            items = dependencies(self.projects.active_path())
+            return result(f"{len(items)} declared dependencies",items=items)
+        if lower == "dev servers":
+            return result("Scar-managed servers",items=a.servers.list() if getattr(a,"servers",None) else [])
+        if lower.startswith("dev server start "):
+            if not getattr(a,"servers",None):
+                raise ValueError("Server manager unavailable.")
+            parts = command.split()
+            if len(parts)!=5:
+                raise ValueError("Use dev server start static|python <port>.")
+            kind,port = parts[3],int(parts[4])
+            if kind not in {"static","python"} or not 1024<=port<=65535:
+                raise ValueError("Invalid kind or port.")
+            path = self.projects.active_path()
+            return self.state.confirm(f"Start {kind} server in {path} on port {port}?",{"op":"dev_server","path":str(path),"kind":kind,"port":port})
+        if lower.startswith("dev server stop "):
+            if not getattr(a,"servers",None):
+                raise ValueError("Server manager unavailable.")
+            a.servers.stop(int(command.split()[-1]))
+            return result("Server stopped.")
+        if lower.startswith("index content ") or lower.startswith("unindex content "):
+            content_index = getattr(self.settings.index, "content_index", None)
+            if not content_index:
+                return result("Content index is unavailable.")
+            operation, _, rest = command.partition(" ")
+            _, _, argument = rest.partition(" ")
+            if operation.casefold() == "index":
+                count = content_index.add(argument.strip().strip(chr(34)))
+                return result(f"Content index enabled; {count} candidate files processed.")
+            content_index.remove_root(argument.strip().strip(chr(34)))
+            return result("Content index disabled for this folder.")
+        if lower.startswith("find content "):
+            if not self.settings.index:
+                return result("Index is not available.")
+            items = self.settings.index.search_content(command[13:].strip())
+            return result(f"{len(items)} matching files", items=items)
         if lower.startswith("find "): return a.find_files(command[5:].strip())
         if lower.startswith("calc "): return a.calculate(command[5:].strip())
         if lower.startswith("hash "): return a.hash_file(command[5:].strip())
-        if lower == "ports": return a.ports()
-        if lower == "ip": return a.ip()
-        if lower == "organize downloads": return a.organize()
         if lower.startswith("unzip "): return a.unzip(command[6:].strip())
         if lower.startswith("zip "): return a.zip(command[4:].strip())
         if lower.startswith("backup "): return a.zip(command[7:].strip(), backup=True)
@@ -162,10 +301,16 @@ class Engine:
         if match: return a.convert(match[1].strip(), match[2])
         if lower.startswith("note "):
             text = command[5:].strip()
+            scope = None
+            if text.lower().startswith("project "):
+                scope = self.projects.active_id
+                if not scope:
+                    raise ValueError("Select a project first.")
+                text = text[8:].strip()
             response = a.note(text)
             if self.memory and text:
                 item = self.state.data["notes"][0]
-                self.memory.save("note", item["id"], text[:64], text)
+                self.memory.save("note", item["id"], text[:64], text, project_id=scope)
             return response
         match = re.fullmatch(r"remind\s+(\d+[smh])\s+(.+)", command, re.I)
         if match: return a.remind(match[1], match[2])

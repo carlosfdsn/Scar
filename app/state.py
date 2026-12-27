@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from time import monotonic
 from threading import RLock
 from uuid import uuid4
 
@@ -35,13 +36,15 @@ class State:
     def confirm(self, label: str, action: dict) -> dict:
         token = uuid4().hex
         with self.lock:
-            self.pending[token] = (label, action)
+            now = monotonic()
+            self.pending = {key: item for key, item in self.pending.items() if item[1].get("_expires_at", 0) > now}
+            self.pending[token] = (label, {**action, "_expires_at": now + 300})
         return {"ok": True, "message": label, "confirm": token, "state": "thinking"}
 
     def consume(self, token: str) -> dict:
         with self.lock:
             item = self.pending.pop(token, None)
-        if not item:
+        if not item or item[1].get("_expires_at", 0) <= monotonic():
             raise ValueError("Confirmation expired or was already used.")
         return item[1]
 

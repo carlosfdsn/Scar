@@ -228,9 +228,10 @@ def web(query: str, engine) -> dict:
         return {"ok": True, "message": "Você se refere à Boa Vista em Recife (PE) ou à cidade de Boa Vista (RR)? Inclua a cidade e, se possível, a data para evitar notícias de outro local.", "state": "thinking"}
 
     memory = getattr(engine, "memory", None)
+    project_id = getattr(getattr(engine,"projects",None),"active_id",None) or ""
     if memory:
         report("memory")
-        cached = memory.cached_web(query, current_language())
+        cached = memory.cached_web(query, current_language(), project_id=project_id)
         if cached:
             return cached
 
@@ -383,5 +384,5 @@ def web(query: str, engine) -> dict:
     response = {"ok": True, "message": "\n\n".join(parts), "sources": sources, "state": "thinking"}
     if memory:
         report("saving_memory")
-        memory.save_web(query, current_language(), response)
+        memory.save_web(query, current_language(), response, project_id=project_id)
     return response

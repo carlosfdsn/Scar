@@ -44,7 +44,7 @@ def test_hotkey_conflict_keeps_previous_registration(monkeypatch):
     def unregister(_window, identifier):
         removed.append(identifier)
 
-    monkeypatch.setattr(hotkey.ctypes, "get_last_error", lambda: 1409)
+    monkeypatch.setattr(hotkey.ctypes, "get_last_error", lambda: 1409, raising=False)
     assert service._install(register, unregister, hotkey.parse_hotkey("Ctrl+Alt+Space")) is None
     error = service._install(register, unregister, hotkey.parse_hotkey("Ctrl+Shift+K"))
     assert "1409" in error
@@ -76,11 +76,11 @@ def test_quick_search_uses_existing_index_and_limits_query(tmp_path, monkeypatch
     wanted = tmp_path / "report.txt"
     wanted.write_text("example", encoding="utf-8")
     queries = []
-    index = SimpleNamespace(search=lambda query: (queries.append(query), [wanted])[1])
+    index = SimpleNamespace(search=lambda query, *, fuzzy=False: (queries.append((query,fuzzy)), [wanted])[1])
     monkeypatch.setattr(main, "file_index", index)
     assert main.quick_search(" ") == {"results": []}
     result = main.quick_search("  report  ")
-    assert queries == ["report"]
+    assert queries == [("report",True)]
     assert result["results"][0] == {"name": "report.txt", "path": str(wanted),
                                      "folder": str(tmp_path), "kind": "file"}
     with pytest.raises(HTTPException):
@@ -96,7 +96,7 @@ def test_quickbar_opens_only_containing_folder(tmp_path, monkeypatch):
     bar.settings = SimpleNamespace(allowed=lambda path: path)
     bar.hide = lambda: hidden.append(True)
     bar._set_status = lambda _value: None
-    monkeypatch.setattr(quickbar.os, "startfile", lambda path: opened.append(path))
+    monkeypatch.setattr(quickbar.os, "startfile", lambda path: opened.append(path), raising=False)
     bar._open_folder()
     assert opened == [str(tmp_path)]
     assert hidden == [True]
